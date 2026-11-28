@@ -533,9 +533,13 @@ describe('JsonStore', () => {
     // And a terminal's group: each terminal of the file is in none.
     expect(state.sessions.map((session) => session.group)).toEqual(before.sessions.map(() => null));
     const sessionsBefore = (before.sessions as object[]).map((session) => ({ ...session, fields: [], theme: null, group: null }));
+    // And what a rule says it cannot do (a webhook that is not there, or was not sent): each rule of the file says nothing.
+    expect(state.queue.rules.length).toBeGreaterThan(0);
+    expect(state.queue.rules.map((rule) => rule.problem)).toEqual(state.queue.rules.map(() => null));
+    const queueBefore = { ...before.queue, rules: (before.queue.rules as object[]).map((rule) => ({ ...rule, problem: null })) };
     // And themes proposed by agents: none wait.
     expect(state.themeProposals).toEqual({ waiting: [], decided: [] });
-    expect({ ...state, devices: undefined, themeProposals: undefined }).toEqual({ ...before, sessions: sessionsBefore, devices: undefined, themeProposals: undefined });
+    expect({ ...state, devices: undefined, themeProposals: undefined }).toEqual({ ...before, sessions: sessionsBefore, queue: queueBefore, devices: undefined, themeProposals: undefined });
 
     await store.save(state);
     const raw = JSON.parse(await readFile(store.file, 'utf8'));

@@ -170,6 +170,12 @@ Reaching this server from another device or page. Written by hand only; a wrong 
 | `access.addresses` | HTTPS origins this server also answers under, through something on this computer that carries HTTPS to it. Read when the server starts. | no entries | by hand |
 | `access.pages` | Origins of the pages of another Aubergine that may show this server. Read when the server starts. | no entries | by hand |
 
+## `webhooks`
+
+| Key | What it is | Default | Written |
+|---|---|---|---|
+| `webhooks` | Addresses a rule may send a webhook to, each `{ "name", "address", "secret" }`: a rule names one by its name. Written by hand only and read when the server starts; a wrong entry is reported and skipped. The address and the secret stay in this file; see docs/webhooks.md. | no entries | by hand |
+
 ## `shortcuts`
 
 | Key | What it is | Default | Written |

@@ -52,6 +52,16 @@ describe('every key with its value', () => {
     expect(text).toContain('2 entries: ["https://a.example.test",42]');
     expect(text).toContain('1 entry: {"palette.toggle":"Ctrl+K"}');
   });
+
+  it('prints of a webhook its name and its address\'s host, never the rest of the address or the secret', () => {
+    const webhooks = [
+      { name: 'ops', address: 'https://hooks.example.test/in/PATHKEY-41?key=QUERYKEY-42', secret: 'made-up-secret-0123456789-abcdefghij' },
+      { name: 'short', address: 'https://other.example.test/in/PATHKEY-43', secret: 'SHORTSECRET-44' },
+    ];
+    const text = formatSettings(Settings.parse({ webhooks }));
+    expect(text.split('\n').find((line) => line.slice(2).startsWith('webhooks '))).toMatch(/^\* webhooks +1 entry: \[\{"name":"ops","host":"hooks\.example\.test"\}\] +\(default: no entries\)$/);
+    for (const never of ['PATHKEY', 'QUERYKEY', 'SHORTSECRET', 'made-up-secret', 'other.example.test']) expect(text, never).not.toContain(never);
+  });
 });
 
 describe('the command', () => {

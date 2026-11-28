@@ -18,6 +18,12 @@ describe('every setting, as data', () => {
     expect(rows.shell).toMatchObject({ words: 'null', differs: false, line: '"shell": null' });
   });
 
+  it('says of the webhooks the names and hosts the server gave, and never a line that holds one', () => {
+    const rows = (webhooks: { name: string; host: string }[]) => Object.fromEntries(everySetting(DEFAULT_SETTINGS, webhooks).flatMap((group) => group.rows.map((row) => [row.key, row])));
+    expect(rows([]).webhooks).toMatchObject({ words: 'no entries', differs: false, line: '"webhooks": []', byPage: false });
+    expect(rows([{ name: 'ops', host: 'hooks.example.test' }]).webhooks).toMatchObject({ words: '1 entry', whole: '[{"name":"ops","host":"hooks.example.test"}]', differs: true, line: '"webhooks": []' });
+  });
+
   it('finds by key and by what a key is, every word, and leaves out what is empty', () => {
     const groups = everySetting(DEFAULT_SETTINGS);
     expect(findSettings(groups, '')).toHaveLength(groups.length);

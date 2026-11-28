@@ -2700,6 +2700,39 @@
         }
       }
     },
+    "webhooks": {
+      "default": [],
+      "description": "Addresses a rule may send a webhook to, each `{ \"name\", \"address\", \"secret\" }`: a rule names one by its name. Written by hand only and read when the server starts; a wrong entry is reported and skipped. The address and the secret stay in this file; see docs/webhooks.md.",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "One address a rule may send a webhook to.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$",
+            "description": "The name a rule says: a short word of letters, digits, dots, dashes and underscores."
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Where the message is sent: https, or http only to this computer’s own loopback names. It may itself be a key: only its host is ever shown."
+          },
+          "secret": {
+            "type": "string",
+            "minLength": 32,
+            "maxLength": 256,
+            "description": "What each message is signed with, for the receiver to check. Never shown anywhere."
+          }
+        },
+        "required": [
+          "name",
+          "address",
+          "secret"
+        ]
+      }
+    },
     "shortcuts": {
       "default": {},
       "description": "Keys: a command’s name to a chord (`\"Ctrl+Meta+J\"`), a list of chords, or null for no key. A wrong entry is reported and skipped.",

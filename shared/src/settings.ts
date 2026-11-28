@@ -157,6 +157,17 @@ export const Settings = z.object({
     .catch({ addresses: [], pages: [] })
     .prefault({})
     .describe('Reaching this server from another device or page. Written by hand only; a wrong entry is reported and skipped.'),
+  /**
+   * Addresses a rule may send a webhook to. No route, command or token writes them, and a rule names one by its name
+   * only. An entry that is wrong is reported and skipped (`webhookProblem`). The secret and the address stay in this
+   * file: neither is in the state, an answer, an event or a log.
+   */
+  webhooks: z
+    .array(z.unknown())
+    .max(20)
+    .catch([])
+    .default([])
+    .describe('Addresses a rule may send a webhook to, each `{ "name", "address", "secret" }`: a rule names one by its name. Written by hand only and read when the server starts; a wrong entry is reported and skipped. The address and the secret stay in this file; see docs/webhooks.md.'),
   shortcuts: ShortcutSettings.default({}).describe('Keys: a command’s name to a chord (`"Ctrl+Meta+J"`), a list of chords, or null for no key. A wrong entry is reported and skipped.'),
   shortcutsInAppWindow: ShortcutSettings.default({}).describe('Keys as `shortcuts`, applied over them only in a window of its own (an installed app).'),
   /**

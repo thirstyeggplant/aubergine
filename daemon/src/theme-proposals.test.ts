@@ -222,9 +222,10 @@ describe('a theme proposed by a program', () => {
     await call(writer.secret, 'POST', '/v1/themes/proposals', { id: 'harbor', text: HARBOR });
     const proposal = waiting()[0]!;
     expect((await asOwner('DELETE', `/v1/themes/proposals/${proposal.id}`)).status).toBe(204);
-    for (let i = 0; i < 100 && lines.length < 2; i += 1) await new Promise((resolve) => setTimeout(resolve, 20));
+    // `hello` begins every connection; then the two changes.
+    for (let i = 0; i < 100 && lines.length < 3; i += 1) await new Promise((resolve) => setTimeout(resolve, 20));
     stream.destroy();
-    expect(lines.map((line) => (JSON.parse(line.slice(6)) as { type: string }).type)).toEqual(['theme.proposed', 'theme.decided']);
+    expect(lines.map((line) => (JSON.parse(line.slice(6)) as { type: string }).type)).toEqual(['hello', 'theme.proposed', 'theme.decided']);
     // The browser's stream is the hub's: the same two changes.
     expect(events.map((event) => event.type).filter((type) => type.startsWith('theme.'))).toEqual(['theme.proposed', 'theme.decided']);
   });
