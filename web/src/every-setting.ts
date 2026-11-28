@@ -1,4 +1,4 @@
-import { sameSetting, settingGroups, settingLine, settingValue, settingWords, type PageWrittenSetting, type SettingGroup, type SettingRow, type Settings } from '@aubergine/shared';
+import { sameSetting, settingGroups, settingLine, settingValue, settingWords, type PageWrittenSetting, type SettingGroup, type SettingRow, type Settings, type WebhookShown } from '@aubergine/shared';
 import { PAGE_SETTINGS } from './servers';
 
 /**
@@ -31,17 +31,21 @@ export interface ShownGroup {
 let groups: SettingGroup[] | null = null;
 const theGroups = (): SettingGroup[] => (groups ??= settingGroups());
 
-/** Every setting, grouped as the file is, with what `settings` say of each. Pure. */
-export function everySetting(settings: Settings): ShownGroup[] {
+/**
+ * Every setting, grouped as the file is, with what `settings` say of each. The webhooks never reach the page (the
+ * settings it is given have them emptied): their row says the names and hosts the server gave beside the settings,
+ * and its line to add is the empty list, since nothing here knows an address or a secret. Pure.
+ */
+export function everySetting(settings: Settings, webhooks: readonly WebhookShown[] = []): ShownGroup[] {
   return theGroups().map((group) => ({
     key: group.key,
     description: group.description,
     pageOwn: (PAGE_SETTINGS as readonly string[]).includes(group.key),
     rows: group.rows.map((row): ShownSetting => {
-      const value = settingValue(settings, row.key);
+      const value = row.key === 'webhooks' ? webhooks.map(({ name, host }) => ({ name, host })) : settingValue(settings, row.key);
       const words = settingWords(row, value);
       const whole = value === undefined ? '' : typeof value === 'string' ? value : JSON.stringify(value);
-      return { ...row, value, differs: !sameSetting(value, row.default), words, whole, defaultWords: settingWords(row, row.default), line: settingLine(row.key, value) };
+      return { ...row, value, differs: !sameSetting(value, row.default), words, whole, defaultWords: settingWords(row, row.default), line: settingLine(row.key, row.key === 'webhooks' ? [] : value) };
     }),
   }));
 }

@@ -31,7 +31,8 @@ export function EverySettingPart() {
   useLayoutEffect(() => {
     if (at === 'all') setOpen(true);
   }, [at]);
-  const groups = useMemo(() => everySetting(settings), [settings]);
+  const webhooks = useApp((s) => s.webhooks);
+  const groups = useMemo(() => everySetting(settings, webhooks), [settings, webhooks]);
   const found = findSettings(groups, search);
   const count = groups.reduce((sum, group) => sum + group.rows.length, 0);
   const where = file ?? 'config.json in the data folder';

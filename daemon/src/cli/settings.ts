@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { entriesWords, sameSetting, settingGroups, settingValue, settingWords, showControl, type Settings } from '@aubergine/shared';
+import { entriesWords, sameSetting, settingGroups, settingShown, settingValue, settingWords, showControl, type Settings } from '@aubergine/shared';
 import { SETTINGS_FILE, loadSettings, settingsSchemaText } from '../settings';
 import { UsageError } from './commands';
 
@@ -21,7 +21,8 @@ export function parseSettingsCommand(words: readonly string[]): SettingsCommand 
 /**
  * Every key of the settings, one line each under its top-level key: the key, its value now and, where that is not the
  * default, a mark at the start and the default at the end. A list or a map is said by how many entries it holds, then
- * whole. Every value is printed through `showControl`: a file may hold anything. Pure.
+ * whole, except the webhooks: of each its name and its address's host (`settingShown`), since what this prints may be
+ * read by whatever runs in the terminal. Every value is printed through `showControl`: a file may hold anything. Pure.
  */
 export function formatSettings(settings: Settings): string {
   const lines: string[] = [];
@@ -31,7 +32,8 @@ export function formatSettings(settings: Settings): string {
     if (lines.length > 0) lines.push('');
     lines.push(group.key);
     for (const row of group.rows) {
-      const value = settingValue(settings, row.key);
+      // What may be printed of it: of a webhook its name and its address's host, never the rest of the address or the secret.
+      const value = settingShown(row.key, settingValue(settings, row.key));
       const differs = !sameSetting(value, row.default);
       // A list or a map is printed whole after its count: the entries are what was written, as given.
       const now = showControl(row.kind === 'value' || entriesWords(value) === 'no entries' ? settingWords(row, value) : `${entriesWords(value)}: ${JSON.stringify(value)}`);

@@ -4,6 +4,7 @@ import { Settings } from './settings';
 import { COMMAND_IDS } from './shortcuts';
 import { COLOR_THEMES, THEME_COLORS, THEME_ID } from './themes';
 import { FOLLOW, PLUGIN_DIGEST, PLUGIN_ID } from './plugins';
+import { WEBHOOK_ADDRESS_MAX, WEBHOOK_NAME, WEBHOOK_SECRET_MAX, WEBHOOK_SECRET_MIN, webhookEntries, webhooksShown } from './webhooks';
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 const isNode = (value: unknown): value is { [key: string]: Json } => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -114,6 +115,18 @@ export function settingsJsonSchema(): JsonSchema {
   const access = (properties.access as { properties: { [key: string]: { [key: string]: Json } } }).properties;
   for (const kind of ['addresses', 'pages'] as const) (access[kind] as { [key: string]: Json }).items = { type: 'string', description: 'An origin alone, such as "https://aubergine.example.net".' };
 
+  // A webhook's entry, as `webhookProblem` reads it.
+  (properties.webhooks as { [key: string]: Json }).items = {
+    type: 'object',
+    description: 'One address a rule may send a webhook to.',
+    properties: {
+      name: { type: 'string', pattern: WEBHOOK_NAME.source, description: 'The name a rule says: a short word of letters, digits, dots, dashes and underscores.' },
+      address: { type: 'string', maxLength: WEBHOOK_ADDRESS_MAX, description: 'Where the message is sent: https, or http only to this computer’s own loopback names. It may itself be a key: only its host is ever shown.' },
+      secret: { type: 'string', minLength: WEBHOOK_SECRET_MIN, maxLength: WEBHOOK_SECRET_MAX, description: 'What each message is signed with, for the receiver to check. Never shown anywhere.' },
+    },
+    required: ['name', 'address', 'secret'],
+  };
+
   return {
     $schema: schema.$schema ?? 'https://json-schema.org/draft/2020-12/schema',
     title: 'Aubergine settings',
@@ -196,6 +209,16 @@ export function settingValue(settings: unknown, key: string): unknown {
     at = at[part];
   }
   return at;
+}
+
+/**
+ * What of a setting's value may be shown or printed: the value as it is, except `webhooks`. A webhook's address and
+ * secret stay in the settings file, so of each entry that can be used only its name and its address's host are given,
+ * as the page, `doctor` and the server's first lines are given them. Pure.
+ */
+export function settingShown(key: string, value: unknown): unknown {
+  if (key !== 'webhooks') return value;
+  return webhooksShown(webhookEntries(Array.isArray(value) ? value : []).entries);
 }
 
 /** Whether two values of a setting are the same. Pure. */
