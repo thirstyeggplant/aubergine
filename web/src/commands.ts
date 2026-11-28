@@ -12,6 +12,7 @@ import { atThisComputer, currentCanvas, currentLayout, useApp, type AppStore } f
 import { SCOPE_FILTER } from './list-filters';
 import { listModel, listSource } from './list-model';
 import { SORTS } from './terminal-rows';
+import { toggleGroupFold } from './group-actions';
 import { runOfSession } from './workflows/run-model';
 import { removeDemo, showMeAround } from './tour/actions';
 import { startPageTour } from './tour/page-steps';
@@ -565,6 +566,28 @@ export const COMMANDS: readonly Command[] = [
     },
   },
   {
+    id: 'terminal.group',
+    title: 'Group of the terminal…',
+    description: 'Puts the terminal into a group, or takes it out of one. Terminals in a group stand together in the list and inside one outline on the canvas, and fold away as one; a group may hold terminals of several canvases.',
+    group: 'Terminals',
+    available: hasTarget,
+    run: (state) => {
+      const session = targetSession(state);
+      if (session) state.request({ kind: 'group', id: session.id });
+    },
+  },
+  {
+    id: 'group.fold',
+    title: 'Fold or open the group of the terminal',
+    description: 'Folds the terminals of the group away, in the list and on the canvas, or brings them back. They keep running.',
+    group: 'Terminals',
+    available: (state) => Boolean(targetSession(state)?.group),
+    run: (state) => {
+      const group = targetSession(state)?.group;
+      if (group) toggleGroupFold(group);
+    },
+  },
+  {
     id: 'attention.next',
     title: 'Go to the next waiting terminal',
     description: 'Goes to the next terminal that is waiting for you, on whichever canvas it is.',
@@ -734,6 +757,14 @@ export const COMMANDS: readonly Command[] = [
     group: 'List',
     available: always,
     run: (state) => state.setListView({ grouping: state.listView.grouping === 'flat' ? 'canvas' : 'flat' }),
+  },
+  {
+    id: 'list.byGroup',
+    title: 'List: by group, over every canvas',
+    description: 'Lays the terminal list out by group and looks at every canvas, so that each group is whole wherever its terminals are.',
+    group: 'List',
+    available: always,
+    run: (state) => state.setListView({ grouping: 'group', filters: state.listView.filters.filter((id) => id !== SCOPE_FILTER) }),
   },
   {
     id: 'list.sort.cycle',
@@ -923,6 +954,14 @@ export const COMMANDS: readonly Command[] = [
     run: (state) => state.showSettings('devices'),
   },
   {
+    id: 'settings.all',
+    title: 'Settings: every setting',
+    description: 'Opens the list of every key of the settings file in Settings, with the keyboard in its search: what each is, its value now and its default, and the line to copy for those written by hand.',
+    group: 'Panels',
+    available: always,
+    run: (state) => state.showSettings('all'),
+  },
+  {
     id: 'devices.add',
     title: 'Add a device…',
     description: 'Makes a code that signs in a browser on another device, once, for a few minutes, with the address to open and its QR code.',
@@ -961,6 +1000,30 @@ export const COMMANDS: readonly Command[] = [
     group: 'View',
     available: always,
     run: (state) => state.showSettings('appearance'),
+  },
+  {
+    id: 'titles.format',
+    title: 'Titles and rows: what they show',
+    description: 'Opens Settings at Titles and rows, with the keyboard in the field of a terminal’s title: what a title and a row in the list say after the name, as a template such as {state} · {folder} · {time}.',
+    group: 'View',
+    available: always,
+    run: (state) => state.showSettings('titles'),
+  },
+  {
+    id: 'appearance.stylesheet',
+    title: 'Your stylesheet',
+    description: 'Opens Settings at Your stylesheet: where your own custom.css is, whether it is drawn, the switch, Read it again, and the address of this page without it.',
+    group: 'View',
+    available: always,
+    run: (state) => state.showSettings('stylesheet'),
+  },
+  {
+    id: 'plugins.show',
+    title: 'Plugins',
+    description: 'Opens Settings at Plugins: your own code that runs in this page as you, which of it is switched on, what failed, and switching one on or off.',
+    group: 'View',
+    available: always,
+    run: (state) => state.showSettings('plugins'),
   },
   ...COLOR_THEMES.map((theme): Command => ({
     id: `theme.use.${theme.id}` as const,

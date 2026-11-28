@@ -28,7 +28,11 @@ import { Id } from './ids';
 import { FieldsInput } from './fields';
 import { Settings, ThemeSetting } from './settings';
 import { WebhookShown } from './webhooks';
-import { ColorThemeId, CursorStyle, DarkThemeId, LightThemeId } from './themes';
+import { BY_TAG_MAX, CursorStyle, ThemeId, ThemesByTag, UserTheme } from './themes';
+import { GroupName } from './groups';
+import { TEMPLATE_MAX, TemplateText } from './templates';
+import { CustomCss } from './custom-css';
+import { PluginsAnswer } from './plugins';
 
 /**
  * The wire protocol between the browser and the daemon. Bump the version and
@@ -147,6 +151,18 @@ export const StateResponse = z.object({
   defaultCanvasId: Id,
   /** True when the request came in under this computer's own name; false from an outside address, where nothing is opened on this computer's desktop. */
   here: z.boolean(),
+  /** The whole path of this server's settings file (`config.json` in its data folder), for the owner to open. Left out by an older server, and by one started without a data folder. */
+  settingsFile: z.string().max(4096).optional(),
+  /** The owner's themes of their own, read from the theme files in the data folder. Left out by an older server. */
+  themes: z.array(UserTheme).max(50).optional(),
+  /** One sentence for each theme file that was not read, and each entry of one that was skipped. */
+  themeProblems: z.array(z.string().max(1000)).max(500).optional(),
+  /** The owner's own stylesheet (`custom.css` in the data folder), as the page links it: null when there is none. Left out by an older server, and for a linked page: the file is the page's own. */
+  customCss: CustomCss.nullable().optional(),
+  /** Why a `custom.css` that is there was not read, in one sentence; left out or null otherwise. */
+  customCssProblem: z.string().max(1000).nullable().optional(),
+  /** The owner's plugins (`plugins/` in the data folder) as the server found them now, and what the settings switch on. Left out by an older server, and for a linked page: plugins are the page's own. */
+  plugins: PluginsAnswer.optional(),
 });
 export type StateResponse = z.infer<typeof StateResponse>;
 
@@ -164,8 +180,8 @@ export type ChangeDesktopSettingsRequest = z.infer<typeof ChangeDesktopSettingsR
 /** What the settings say about how the page looks, after a change. */
 export const AppearanceAnswer = z.object({
   theme: ThemeSetting.describe('`light`, `dark`, or `system` for whichever the system is set to.'),
-  light: LightThemeId.describe('The color theme drawn when the page is light.'),
-  dark: DarkThemeId.describe('The color theme drawn when the page is dark.'),
+  light: ThemeId.describe('The color theme drawn when the page is light: the ID of a built-in theme, or of a theme file of the owner’s.'),
+  dark: ThemeId.describe('The color theme drawn when the page is dark: the ID of a built-in theme, or of a theme file of the owner’s.'),
   font: z
     .object({
       family: z.string().describe("The font-family list for a terminal's text."),
@@ -174,7 +190,11 @@ export const AppearanceAnswer = z.object({
     .describe("A terminal's font."),
   cursor: CursorStyle.describe("The shape of a terminal's cursor: `block`, `bar` or `underline`."),
   cursorBlink: z.boolean().describe("Whether a terminal's cursor blinks."),
-  terminal: ColorThemeId.nullable().describe('The color theme of a terminal that has none of its own; `null`: the theme the page is drawn in.'),
+  terminal: ThemeId.nullable().describe('The color theme of a terminal that has none of its own, built-in or of a theme file; `null`: the theme the page is drawn in.'),
+  byTag: ThemesByTag.describe('Color themes for terminals by tag, in order: a terminal without one of its own is drawn in the theme of the first entry whose tag it has.'),
+  titleFormat: TemplateText.describe('What a terminal’s title says after its name: a template with placeholders such as {state} and {folder}.'),
+  rowFormat: TemplateText.describe('What a terminal’s row in the list says on its second line: a template with placeholders such as {state} and {time}.'),
+  customCss: z.boolean().describe('Whether the owner’s own stylesheet (`custom.css` in the data folder) is linked on the page.'),
 });
 export type AppearanceAnswer = z.infer<typeof AppearanceAnswer>;
 /**
@@ -194,13 +214,17 @@ export const FontFamilyChoice = z
  */
 export const ChangeAppearanceRequest = z.object({
   theme: ThemeSetting.optional().describe('`light`, `dark`, or `system` to match the system.'),
-  light: LightThemeId.optional().describe('The color theme to draw when the page is light: one whose kind is light.'),
-  dark: DarkThemeId.optional().describe('The color theme to draw when the page is dark: one whose kind is dark.'),
+  light: ThemeId.optional().describe('The color theme to draw when the page is light: one whose kind is light, built-in or a theme file the server has read. Another is refused with 400.'),
+  dark: ThemeId.optional().describe('The color theme to draw when the page is dark: one whose kind is dark, built-in or a theme file the server has read. Another is refused with 400.'),
   fontSize: z.number().int().min(8).max(32).optional().describe("The size of a terminal's text, in pixels, from 8 to 32."),
   fontFamily: FontFamilyChoice.optional().describe("The font-family list for a terminal's text: one line of at most 300 characters, without control characters or any of `;{}<>`."),
   cursor: CursorStyle.optional().describe("The shape of a terminal's cursor: `block`, `bar` or `underline`."),
   cursorBlink: z.boolean().optional().describe("Whether a terminal's cursor blinks."),
-  terminal: ColorThemeId.nullable().optional().describe('The color theme every terminal is drawn in that has none of its own: one of the IDs of the color themes, of either kind. `null`: the theme the page is drawn in.'),
+  terminal: ThemeId.nullable().optional().describe('The color theme every terminal is drawn in that has none of its own: one of the IDs of the color themes, of either kind, built-in or a theme file the server has read (another is refused with 400). `null`: the theme the page is drawn in.'),
+  titleFormat: TemplateText.optional().describe(`What a terminal’s title says after its name, on the canvas and at the head of a terminal in a browser tab of its own: a template, one line of at most ${TEMPLATE_MAX} characters without control characters (another is refused with 400), with placeholders such as {state}, {folder} and {field:Ticket}. A placeholder that is not known is kept as written and skipped where it is drawn.`),
+  rowFormat: TemplateText.optional().describe(`What a terminal’s row in the list says on its second line: a template, as \`titleFormat\` is.`),
+  customCss: z.boolean().optional().describe('Whether the owner’s own stylesheet (`custom.css` in the data folder) is linked on the page. It names nothing that is run; what the file holds is written by hand.'),
+  byTag: ThemesByTag.optional().describe(`The color themes of terminals by tag, in order, at most ${BY_TAG_MAX}: the whole list, which replaces the one there was (an empty list removes them all). The first entry whose tag a terminal has wins; a terminal’s own theme comes before all of them. A theme the server has not read is refused with 400.`),
 });
 export type ChangeAppearanceRequest = z.infer<typeof ChangeAppearanceRequest>;
 
@@ -248,9 +272,9 @@ export type CreateSessionResponse = z.infer<typeof CreateSessionResponse>;
 
 /** PATCH body: any of the fields the user can edit. */
 export const UpdateSessionRequest = z
-  .object({ name: SessionName, note: SessionNote, tags: Tags, fields: FieldsInput, theme: ColorThemeId.nullable() })
+  .object({ name: SessionName, note: SessionNote, tags: Tags, fields: FieldsInput, theme: ThemeId.nullable(), group: GroupName.nullable() })
   .partial()
-  .refine((body) => body.name !== undefined || body.note !== undefined || body.tags !== undefined || body.fields !== undefined || body.theme !== undefined, 'Nothing to update');
+  .refine((body) => body.name !== undefined || body.note !== undefined || body.tags !== undefined || body.fields !== undefined || body.theme !== undefined || body.group !== undefined, 'Nothing to update');
 export type UpdateSessionRequest = z.infer<typeof UpdateSessionRequest>;
 
 /** PUT body for a node: where it is, and optionally its color. */
@@ -699,17 +723,18 @@ export const StartSessionRequest = z.object({
 });
 export type StartSessionRequest = z.infer<typeof StartSessionRequest>;
 
-/** Body of changing a session: any of its name, its tags, its fields and its color theme. `tags` and `fields` each replace the whole list. */
+/** Body of changing a session: any of its name, its tags, its fields, its color theme and its group. `tags` and `fields` each replace the whole list. */
 export const PatchSessionRequest = z
   .object({
     name: SessionName,
     tags: Tags,
     note: SessionNote,
     fields: FieldsInput,
-    theme: ColorThemeId.nullable().describe("The color theme the terminal's body is drawn in, whatever the page is drawn in: one of the IDs of the color themes. `null` clears it: the terminal is then drawn in the default for terminals, or as the page is."),
+    theme: ThemeId.nullable().describe("The color theme the terminal's body is drawn in, whatever the page is drawn in: one of the IDs of the color themes, built-in or a theme file the server has read (another is refused with 400). `null` clears it: the terminal is then drawn in the default for terminals, or as the page is."),
+    group: GroupName.nullable().describe('The name of the group the terminal is in: terminals with the same group name (within a project) are one group, on whatever canvas they are. `null` takes the terminal out of its group.'),
   })
   .partial()
-  .refine((body) => body.name !== undefined || body.tags !== undefined || body.note !== undefined || body.fields !== undefined || body.theme !== undefined, 'Nothing to update');
+  .refine((body) => body.name !== undefined || body.tags !== undefined || body.note !== undefined || body.fields !== undefined || body.theme !== undefined || body.group !== undefined, 'Nothing to update');
 export type PatchSessionRequest = z.infer<typeof PatchSessionRequest>;
 
 /** A session together with where it is. */

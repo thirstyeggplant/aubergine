@@ -9,8 +9,11 @@ export function goTo(act: string): void {
     store.showPage(null);
     store.showSession(id);
   } else if (what === 'copy' && id) store.viewEnvironment(id);
-  else if (what === 'review') store.togglePanel('review');
-  else if (what === 'rule') {
+  else if (what === 'review') {
+    // `review:<source>:<id>`: that one is chosen when the review opens.
+    if (id) store.wantReview(act.slice('review:'.length));
+    if (store.panel !== 'review') store.togglePanel('review');
+  } else if (what === 'rule') {
     store.showPage('queue');
     store.setRunsTab('rules');
   }

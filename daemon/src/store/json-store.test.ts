@@ -34,7 +34,7 @@ function withSession(state: AppState, name: string): AppState {
       noteLog: [],
       agent: null,
       parkedFrom: null, peopleOnly: false, typedBy: null,
-    recap: null, takesMessages: false, theme: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null,
+    recap: null, takesMessages: false, theme: null, group: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null,
     lastInputAt: null,
     lastOutputAt: null,
     tags: [], fields: [],
@@ -69,6 +69,17 @@ describe('JsonStore', () => {
     expect(raw.sessions[0]).not.toHaveProperty('x');
     expect(raw.sessions[0]).not.toHaveProperty('width');
     expect(raw.canvases[0].layout.nodes[0].sessionId).toBe(raw.sessions[0].id);
+  });
+
+  it('loads a file of this version written before themes could be proposed, with none waiting, and keeps it beside', async () => {
+    const store = new JsonStore(dir);
+    await store.save(withSession(await store.load(), 'one'));
+    const raw = JSON.parse(await readFile(store.file, 'utf8'));
+    delete raw.themeProposals;
+    await writeFile(store.file, JSON.stringify(raw));
+    const loaded = await new JsonStore(dir).load();
+    expect(loaded.themeProposals).toEqual({ waiting: [], decided: [] });
+    expect(loaded.sessions.map((s) => s.name)).toEqual(['one']);
   });
 
   it('creates the data folder when it does not exist', async () => {
@@ -519,12 +530,16 @@ describe('JsonStore', () => {
     expect(state.sessions.map((session) => session.fields)).toEqual(before.sessions.map(() => []));
     // So did a terminal's own color theme: each terminal of the file has none, and is drawn in the default.
     expect(state.sessions.map((session) => session.theme)).toEqual(before.sessions.map(() => null));
-    const sessionsBefore = (before.sessions as object[]).map((session) => ({ ...session, fields: [], theme: null }));
+    // And a terminal's group: each terminal of the file is in none.
+    expect(state.sessions.map((session) => session.group)).toEqual(before.sessions.map(() => null));
+    const sessionsBefore = (before.sessions as object[]).map((session) => ({ ...session, fields: [], theme: null, group: null }));
     // And what a rule says it cannot do (a webhook that is not there, or was not sent): each rule of the file says nothing.
     expect(state.queue.rules.length).toBeGreaterThan(0);
     expect(state.queue.rules.map((rule) => rule.problem)).toEqual(state.queue.rules.map(() => null));
     const queueBefore = { ...before.queue, rules: (before.queue.rules as object[]).map((rule) => ({ ...rule, problem: null })) };
-    expect({ ...state, devices: undefined }).toEqual({ ...before, sessions: sessionsBefore, queue: queueBefore, devices: undefined });
+    // And themes proposed by agents: none wait.
+    expect(state.themeProposals).toEqual({ waiting: [], decided: [] });
+    expect({ ...state, devices: undefined, themeProposals: undefined }).toEqual({ ...before, sessions: sessionsBefore, queue: queueBefore, devices: undefined, themeProposals: undefined });
 
     await store.save(state);
     const raw = JSON.parse(await readFile(store.file, 'utf8'));

@@ -1,4 +1,4 @@
-import { CLOSE_DEVICE_REVOKED, PROJECT_HEADER, type LinkKind, type ThemeSetting, type ChangeAppearanceRequest } from '@aubergine/shared';
+import { CLOSE_DEVICE_REVOKED, PROJECT_HEADER, readSignInOffer, type LinkKind, type ThemeSetting, type ChangeAppearanceRequest, type ChangePluginRequest } from '@aubergine/shared';
 import { z, type ZodType } from 'zod';
 import { createClient } from '@aubergine/client';
 import {
@@ -346,6 +346,8 @@ export const api = guardAll({
   acceptDraft: (draftId: string, body: Parameters<typeof v1.acceptDraft>[0]['body'] = {}) => v1.acceptDraft({ draftId, body }),
   returnDraft: (draftId: string, comment: string) => v1.returnDraft({ draftId, body: { comment } }),
   discardDraft: (draftId: string) => v1.discardDraft({ draftId }),
+  acceptThemeProposal: (proposalId: string, digest: string) => v1.acceptThemeProposal({ proposalId, body: { digest } }),
+  declineThemeProposal: (proposalId: string) => v1.declineThemeProposal({ proposalId }),
   requestDraft: (body: { kind: 'workflow' | 'element'; description: string; sessionId: string; tell?: boolean }) => v1.requestDraft({ body: { tell: true, ...body } }),
   listRepositoryWorkflows: () => v1.listRepositoryWorkflows({ query: { limit: 100 } }),
   getRepositoryWorkflow: (root: string, file: string) => v1.getRepositoryWorkflow({ query: { root, file } }),
@@ -427,6 +429,14 @@ export const ownApi = {
   setTheme: (theme: ThemeSetting) => ownV1.changeAppearance({ body: { theme } }),
   /** How the page looks: only the fields that are sent are written. */
   setLook: (change: ChangeAppearanceRequest) => ownV1.changeAppearance({ body: change }),
+  /** The owner's theme files, read again by the own server: they are about the page, as the theme is. */
+  readThemes: () => ownV1.readThemes(),
+  /** The owner's own stylesheet, read again by the own server: it is the page's own, as the theme files are. */
+  readStylesheet: () => ownV1.readStylesheet(),
+  /** The owner's plugins, read again by the own server: code of the page, so the own server's whatever is shown. */
+  readPlugins: () => ownV1.readPlugins(),
+  /** Switches one plugin on (by the digest just read, or `follow`) or off (null), on the own server. */
+  changePlugin: (change: ChangePluginRequest) => ownV1.changePlugin({ body: change }),
   projects: async () => z.array(ProjectRow).parse((await ownV1.listProjects({ query: { limit: 200 } })).items),
 };
 
@@ -484,18 +494,28 @@ export async function pairWith(address: string, code: string): Promise<PairedPag
 /** How long a directory is waited for. */
 const DIRECTORY_WAIT_MS = 10_000;
 
+/** A directory answered that it asks who the person is: where its sign-in page is, or null where it did not say in a way this page knows. */
+export class DirectoryAsks extends Error {
+  constructor(readonly signIn: string | null) {
+    super('The directory asks who you are.');
+  }
+}
+
 /**
  * The text of a directory file, asked of the address it is kept at. A directory is not a server: nothing of this
- * browser is sent with the question (no cookie, no credential, no referrer), no redirect is followed, and no more
- * than `limit` characters are taken. Fails with an ApiError of status 0 where no answer could be read.
+ * browser is sent with the question (no cookie, no referrer), no redirect is followed, and no more than `limit`
+ * characters are taken. The one thing that may be sent is `token`, which that very directory's own sign-in window
+ * handed this page: as `Authorization: Bearer`, to that address alone. Fails with `DirectoryAsks` for a `401`, and
+ * with an ApiError of status 0 where no answer could be read.
  */
-export async function directoryTextAt(address: string, limit: number): Promise<string> {
+export async function directoryTextAt(address: string, limit: number, token: string | null = null): Promise<string> {
   let response: Response;
   try {
-    response = await fetch(address, { method: 'GET', headers: { accept: 'application/json' }, credentials: 'omit', redirect: 'error', mode: 'cors', referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(DIRECTORY_WAIT_MS) });
+    response = await fetch(address, { method: 'GET', headers: { accept: 'application/json', ...(token === null ? {} : { authorization: `Bearer ${token}` }) }, credentials: 'omit', redirect: 'error', mode: 'cors', referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(DIRECTORY_WAIT_MS) });
   } catch {
     throw new ApiError(0, 'network', 'No answer.');
   }
+  if (response.status === 401) throw new DirectoryAsks(readSignInOffer(await response.text().catch(() => ''), address));
   if (!response.ok) throw new ApiError(response.status, 'network', `HTTP ${response.status}`);
   const said = Number.parseInt(response.headers.get('content-length') ?? '', 10);
   if (Number.isFinite(said) && said > limit * 4) throw new ApiError(413, 'too_large', 'Too large.');
