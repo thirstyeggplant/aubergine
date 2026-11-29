@@ -158,7 +158,7 @@ A signature says that the holder of the secret made the message and when. It doe
 
 A rule whose webhook could not be sent says so **once**, as one item on your list (**For you**) and beside the rule, for as long as that lasts: not one item for each failure. It goes away when a message is sent, when you switch the rule off and on or remove it, and when the server starts again.
 
-**After five attempts in a row that failed, the rule's webhook is not tried again**, and the item says so. It is tried again once you switch the rule off and on, or once the server starts again (which is also when a changed address is read). No timer tries again by itself. The count is per rule and is of attempts that failed *in a row*: one message that is taken sets it back to nothing. A firing that was dropped for coming too fast is not an attempt and is not counted.
+**After five attempts in a row that failed, the rule's webhook is not tried again**, and the item says so. It is tried again once you switch the rule off and on (in the page, or `aubergine rule off <rule>` and then `aubergine rule on <rule>`), or once the server starts again (which is also when a changed address is read). No timer tries again by itself. The count is per rule and is of attempts that failed *in a row*: one message that is taken sets it back to nothing. A firing that was dropped for coming too fast is not an attempt and is not counted.
 
 A rule that names a webhook that is not in the settings file (it was taken out, or its entry is refused) sends nothing and says so the same way, from the start of the server on.
 

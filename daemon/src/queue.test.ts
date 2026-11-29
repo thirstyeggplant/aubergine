@@ -853,7 +853,7 @@ describe('the commands', () => {
     expect((await typed_(parseTodoCommand([]), worker)).out).toContain('Which region?');
     // What only the owner decides: said, and nothing done.
     const before = JSON.stringify(queueNow());
-    for (const command of [parseTaskCommand(['accept', 'Proposed here']), parseTaskCommand(['decline', 'Proposed here']), parseTaskCommand(['start']), parseTaskCommand(['move', 'Third', '--last']), parseTaskCommand(['clear', 'x']), parseTodoCommand(['done', 'Which']), parseRuleCommand(['add', '--when', 'task.done', '--notify']), parseRuleCommand(['list']), parseRuleCommand(['remove', '1'])]) {
+    for (const command of [parseTaskCommand(['accept', 'Proposed here']), parseTaskCommand(['decline', 'Proposed here']), parseTaskCommand(['start']), parseTaskCommand(['move', 'Third', '--last']), parseTaskCommand(['clear', 'x']), parseTodoCommand(['done', 'Which']), parseRuleCommand(['add', '--when', 'task.done', '--notify']), parseRuleCommand(['list']), parseRuleCommand(['remove', '1']), parseRuleCommand(['off', '1']), parseRuleCommand(['on', '1'])]) {
       const answer = await typed_(command, worker);
       expect(answer.code, JSON.stringify(command)).toBe(1);
       expect(answer.out).toContain('This command does nothing inside a canvas terminal');
@@ -868,6 +868,12 @@ describe('the commands', () => {
     expect((await typed_(parseTodoCommand(['add', 'Renew the certificate']))).out).toBe('Written on your list.');
     expect((await typed_(parseRuleCommand(['add', '--when', 'task.done', '--notify']))).out).toContain('Written: When a task is done, notify me in the open page.');
     expect((await typed_(parseRuleCommand(['list']))).out).toContain('1. When a task is done, notify me in the open page.');
+    expect((await typed_(parseRuleCommand(['off', '1']))).out).toBe('Off: When a task is done, notify me in the open page.');
+    expect(queueNow().rules).toMatchObject([{ on: false }]);
+    expect((await typed_(parseRuleCommand(['list']))).out).toContain('1. When a task is done, notify me in the open page.  (off)');
+    expect((await typed_(parseRuleCommand(['on', '1']))).out).toBe('On: When a task is done, notify me in the open page.');
+    expect(queueNow().rules).toMatchObject([{ on: true }]);
+    expect(() => parseRuleCommand(['off'])).toThrow(/rule off needs a rule/);
     expect((await typed_(parseRuleCommand(['remove', '1']))).out).toBe('Removed.');
     expect(queueNow().rules).toEqual([]);
     expect(() => parseRuleCommand(['add', '--when', 'task.done'])).toThrow(/needs what to do/);

@@ -1631,7 +1631,7 @@ aubergine workflow send-back <run> --to <element> --comment <text>
 aubergine task add | list | show | start | accept | decline | withdraw | move      the queue of tasks for agents
 aubergine todo [add <text> | done <item>]      what waits on you
 aubergine ask <text>           inside a session: ask your owner for something only a person can do
-aubergine rule list | add | remove      when something happens, do something
+aubergine rule list | add | remove | on | off   when something happens, do something
 aubergine schedule list | add | change | on | off | run | remove      at these times, run this there
 aubergine project list | new | rename | use | archive | reopen | remove | move-canvas      several projects in one server
 aubergine here --copy [--claude]   the same as here, in a working copy of its own

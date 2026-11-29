@@ -23,7 +23,8 @@ export type QueueCommand =
   | { action: 'ask'; text: string }
   | { action: 'rule-list' }
   | { action: 'rule-add'; event: string; notify: boolean; run: string | null; on: string | null; onNew: string | null; webhook?: string | null }
-  | { action: 'rule-remove'; query: string };
+  | { action: 'rule-remove'; query: string }
+  | { action: 'rule-switch'; query: string; on: boolean };
 
 export const RULE_ADD_FORM = 'aubergine rule add --when <event> (--notify | --webhook <name> | --run <shelf element> (--on <terminal> | --new <canvas>))';
 export const RULE_ADD_EXAMPLE = 'aubergine rule add --when task.done --notify';
@@ -117,6 +118,11 @@ export function parseRuleCommand(args: readonly string[]): QueueCommand {
     const query = words(rest, 'rule remove');
     if (query === '') throw new UsageError('rule remove needs a rule: its number in the list, or the start of its ID');
     return { action: 'rule-remove', query };
+  }
+  if (action === 'on' || action === 'off') {
+    const query = words(rest, `rule ${action}`);
+    if (query === '') throw new UsageError(`rule ${action} needs a rule: its number in the list, or the start of its ID`);
+    return { action: 'rule-switch', query, on: action === 'on' };
   }
   if (action === 'add') {
     const when = takeOption(rest, '--when');
@@ -287,7 +293,7 @@ export async function runQueueCommand(command: QueueCommand, deps: QueueCommandD
       case 'rule-list': {
         if (ownersOnly()) return 1;
         const { rules, actions } = await owner((client) => client.listRules());
-        print(rules.length === 0 ? 'No rules.' : showControl(rules.map((rule, index) => `${index + 1}. ${rule.says}  [${rule.id}]${rule.problem ? `\n   ${rule.problem}` : ''}`).join('\n')));
+        print(rules.length === 0 ? 'No rules.' : showControl(rules.map((rule, index) => `${index + 1}. ${rule.says}${rule.on ? '' : '  (off)'}  [${rule.id}]${rule.problem ? `\n   ${rule.problem}` : ''}`).join('\n')));
         print(showControl(`\nA rule is: when ${Object.values(RULE_EVENT_WORDS).join(' | ')}, then ${actions.map((action) => action.title.toLowerCase()).join(' | ')}.`));
         return 0;
       }
@@ -317,6 +323,19 @@ export async function runQueueCommand(command: QueueCommand, deps: QueueCommandD
           await client.removeRule({ ruleId: rule.id });
         });
         print('Removed.');
+        return 0;
+      }
+      case 'rule-switch': {
+        if (ownersOnly()) return 1;
+        const switched = await owner(async (client) => {
+          const { rules } = await client.listRules();
+          const byNumber = /^\d+$/.test(command.query) ? rules[Number(command.query) - 1] : undefined;
+          const rule = byNumber ?? pickBy(rules, command.query, (r) => r.says, 'rule');
+          // Sent even where the rule already is so: the server takes a switch as the moment to begin again.
+          await client.switchRule({ ruleId: rule.id, body: { on: command.on } });
+          return rule;
+        });
+        print(showControl(`${command.on ? 'On' : 'Off'}: ${switched.says}`));
         return 0;
       }
     }

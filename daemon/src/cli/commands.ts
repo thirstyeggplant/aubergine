@@ -238,6 +238,7 @@ export const USAGE = `Usage: aubergine <command>
   rule add --when <event> --run <shelf element> (--on <terminal> | --new <canvas>)
                              For example: aubergine rule add --when task.done --notify
   rule remove <rule>
+  rule off | on <rule>       Switch a rule off, and on again. A rule that is off does nothing and is kept
   project list               The projects: each has its own canvases, terminals, queue, schedules and rules
   project new "<name>" [--folder <path>] [--color <color>]
                              For example: aubergine project new "Garden site" --folder ~/work/garden
