@@ -8637,3 +8637,67 @@ test('groups of terminals: a terminal is put into a group from its title with th
   await expect(set).toHaveCount(0);
   await expect(nodes).toHaveCount(3);
 });
+
+test('a watcher: a page linked with a look-only code shows the server, says it is watching, sees a terminal and cannot type into it or make one', async ({ page }) => {
+  test.setTimeout(120_000);
+  const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+  await page.goto(`/auth?token=${token}`);
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+  const origin = new URL(page.url()).origin;
+  const secondOrigin = `http://127.0.0.1:${second.port}`;
+  const refused: string[] = [];
+  const errors: string[] = [];
+  page.on('response', (response) => {
+    if (response.url().startsWith(secondOrigin) && response.status() >= 400) refused.push(`${response.request().method()} ${new URL(response.url()).pathname} ${response.status()}`);
+  });
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(String(error)));
+
+  // The second server's own command makes a code for a page that may only look.
+  const printed = atSecond('device', 'add', '--page', origin, '--name', 'Board', '--person', 'Ada', '--watch');
+  const code = /Pairing code for the page "Board": (\S+)/.exec(printed)?.[1] ?? '';
+  expect(printed).toContain('can look');
+  await page.getByTestId('project-switcher').click();
+  await page.getByTestId('project-menu').getByTestId('server-link').click();
+  const dialog = page.getByTestId('link-server-dialog');
+  await dialog.getByTestId('link-server-address').fill(secondOrigin);
+  await dialog.getByTestId('link-server-label').fill('Watched');
+  await dialog.getByTestId('link-server-code').fill(code);
+  await dialog.getByTestId('link-server-go').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/s\/[a-z0-9]{8}\//);
+  await expect(page.getByTestId('watching')).toBeVisible();
+  // The state it is given is a watcher's view: nothing asked of that server was refused on the way in.
+  expect(refused).toEqual([]);
+  expect(errors).toEqual([]);
+
+  // What it tries to change is refused by that server, in the server's own sentence.
+  await page.getByTestId('new-terminal').locator('button').first().click();
+  await expect(page.getByText('This device may look and change nothing: it is a watcher.')).toBeVisible();
+  expect(refused).toEqual(['POST /api/v1/sessions 403']);
+
+  // A terminal made on that server by its own command: the watcher sees it, live.
+  expect(atSecond('new', 'watched one')).toContain('Started "watched one"');
+  const node = page.getByTestId('terminal-node').filter({ hasText: 'watched one' });
+  await expect(node).toBeVisible();
+  await expect.poll(() => atSecond('screen', 'watched one').trim().length, { timeout: 15_000 }).toBeGreaterThan(0);
+  await expect.poll(async () => ((await node.locator('.xterm-rows').innerText().catch(() => '')) ?? '').trim().length, { timeout: 15_000 }).toBeGreaterThan(0);
+  // Typed into from the watcher's page: nothing reaches the shell.
+  await node.locator('.node-body').click();
+  await page.keyboard.type('echo typed-by-the-watcher');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(1500);
+  expect(atSecond('screen', 'watched one')).not.toContain('typed-by-the-watcher');
+  expect(await measureLook(page)).toEqual([]);
+
+  // Unlinked: a watcher may revoke its own device, and nothing else there.
+  await page.keyboard.press('Escape');
+  await page.getByTestId('project-switcher').click();
+  await page.getByTestId('project-menu').getByTestId('server-unlink').first().click();
+  await page.getByTestId('unlink-server-go').click();
+  await expect(page.getByText('its device there is revoked')).toBeVisible();
+  await expect(page.getByTestId('watching')).toHaveCount(0);
+  expect(atSecond('device', 'list')).toMatch(/Board +Ada +page \S+, watcher +revoked/);
+});

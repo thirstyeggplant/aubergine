@@ -9,7 +9,7 @@ import { UsageError } from './commands';
  * and kept nowhere: the server holds it, as a hash, for three minutes.
  */
 
-export type DeviceCommand = { action: 'add'; name: string; page?: string; person?: string } | { action: 'list' } | { action: 'revoke'; query: string; yes: boolean };
+export type DeviceCommand = { action: 'add'; name: string; page?: string; person?: string; watch?: true } | { action: 'list' } | { action: 'revoke'; query: string; yes: boolean };
 
 /** What a new device is called when no name is given. */
 export const DEFAULT_DEVICE_NAME = 'Another device';
@@ -26,12 +26,17 @@ export function parseDeviceCommand(words: readonly string[]): DeviceCommand {
     let name: string | null = null;
     let page: string | null = null;
     let person: string | null = null;
+    let watch = false;
     for (let index = 0; index < rest.length; index += 1) {
       const word = rest[index] as string;
       if (word === '--page' || word.startsWith('--page=')) {
         const origin = word === '--page' ? rest[(index += 1)] : word.slice('--page='.length);
         if (origin === undefined || origin.trim() === '' || origin.startsWith('--')) throw new UsageError('--page needs the origin of the page, like http://127.0.0.1:4600');
         page = origin;
+        continue;
+      }
+      if (word === '--watch') {
+        watch = true;
         continue;
       }
       if (word === '--person' || word.startsWith('--person=')) {
@@ -48,7 +53,7 @@ export function parseDeviceCommand(words: readonly string[]): DeviceCommand {
     }
     const checked = DeviceName.safeParse(name ?? (page === null ? DEFAULT_DEVICE_NAME : DEFAULT_PAGE_NAME));
     if (!checked.success) throw new UsageError('A device’s name is one line of plain text, at most 80 characters.');
-    return { action: 'add', name: checked.data, ...(page === null ? {} : { page }), ...(person === null ? {} : { person }) };
+    return { action: 'add', name: checked.data, ...(page === null ? {} : { page }), ...(person === null ? {} : { person }), ...(watch ? { watch: true as const } : {}) };
   }
   if (action === 'revoke' || action === 'remove') {
     const unknown = rest.find((word) => word.startsWith('--') && word !== '--yes');
@@ -57,7 +62,7 @@ export function parseDeviceCommand(words: readonly string[]): DeviceCommand {
     if (query === '') throw new UsageError('device revoke needs the name or the ID of one device (see: aubergine device list)');
     return { action: 'revoke', query, yes: rest.includes('--yes') };
   }
-  throw new UsageError('device needs "add [--name <name>] [--person <who>] [--page <origin>]", "list" or "revoke <name|id>"');
+  throw new UsageError('device needs "add [--name <name>] [--person <who>] [--watch] [--page <origin>]", "list" or "revoke <name|id>"');
 }
 
 export interface DeviceCommandDeps {
@@ -76,6 +81,10 @@ function refusal(answer: { status: number; body: unknown }): string {
   return parsed.success ? parsed.data.error.message : `The server answered HTTP ${answer.status}.`;
 }
 
+/** What is said under a code made for a watcher: what such a device sees, and that it changes nothing. */
+const WATCHER_CODE_WORDS = (until: Date): string =>
+  `It works once, for three minutes (until ${until.toTimeString().slice(0, 5)}). Whoever has it can look: every canvas and project, and what every terminal shows unless the terminal is people only. They can type nothing, start nothing and change nothing.`;
+
 /** The device a name or an ID means: an ID or the start of one (eight characters at least), else a name, ignoring case. Revoked ones only by ID. */
 export function resolveDevice<T extends { id: string; name: string; revokedAt: string | null }>(devices: readonly T[], query: string): T {
   const byId = devices.filter((device) => device.id === query || (query.length >= 8 && device.id.startsWith(query.toLowerCase())));
@@ -93,7 +102,7 @@ const day = (iso: string | null): string => (iso === null ? 'never' : iso.slice(
 export function formatDevices(devices: readonly DeviceView[]): string {
   if (devices.length === 0) return 'No devices. Pair one with: aubergine device add --name <name>';
   // A page's origin was checked against the settings when it was paired; shown through showControl all the same.
-  const kindOf = (device: DeviceView): string => (device.kind === 'page' ? `page ${showControl(device.origin ?? '?')}` : device.kind);
+  const kindOf = (device: DeviceView): string => `${device.kind === 'page' ? `page ${showControl(device.origin ?? '?')}` : device.kind}${device.role === 'watcher' ? ', watcher' : ''}`;
   // Who each was made for, where any was made for someone: a word written by whoever made its code.
   const people = devices.some((device) => device.person !== null);
   const who = (device: DeviceView): string[] => (people ? [device.person === null ? '-' : showControl(device.person)] : []);
@@ -113,7 +122,7 @@ async function qrOf(text: string, interactive: boolean): Promise<string> {
 export async function runDeviceCommand(command: DeviceCommand, deps: DeviceCommandDeps): Promise<number> {
   const { request, print } = deps;
   if (command.action === 'add' && command.page !== undefined) {
-    const answer = await request('POST', paths.pairingCodes, { name: command.name, kind: 'page', origin: command.page, ...(command.person === undefined ? {} : { person: command.person }) });
+    const answer = await request('POST', paths.pairingCodes, { name: command.name, kind: 'page', origin: command.page, ...(command.person === undefined ? {} : { person: command.person }), ...(command.watch ? { role: 'watcher' } : {}) });
     if (answer.status === 409) {
       print(refusal(answer));
       print('For example, in config.json in the data folder:\n  "access": { "pages": ["http://127.0.0.1:4600"] }\nSee "Letting another Aubergine\u2019s page show this server" in the README.');
@@ -123,13 +132,13 @@ export async function runDeviceCommand(command: DeviceCommand, deps: DeviceComma
     const made = PairingCodeAnswer.parse(answer.body);
     const until = new Date(made.expiresAt);
     print(`Pairing code for the page "${showControl(command.name)}": ${made.code}`);
-    print(`It works once, for three minutes (until ${until.toTimeString().slice(0, 5)}). Whoever has it can sign in as you, with a shell on this computer.`);
+    print(command.watch ? WATCHER_CODE_WORDS(until) : `It works once, for three minutes (until ${until.toTimeString().slice(0, 5)}). Whoever has it can sign in as you, with a shell on this computer.`);
     if (command.person !== undefined) print(`The device will be listed as ${showControl(command.person)}’s. That is a word about the device: it can do everything you can.`);
     print(`\nIn the page at ${showControl(command.page)}, choose "Link a server\u2026" and type this code there.`);
     return 0;
   }
   if (command.action === 'add') {
-    const answer = await request('POST', paths.pairingCodes, { name: command.name, kind: 'browser', ...(command.person === undefined ? {} : { person: command.person }) });
+    const answer = await request('POST', paths.pairingCodes, { name: command.name, kind: 'browser', ...(command.person === undefined ? {} : { person: command.person }), ...(command.watch ? { role: 'watcher' } : {}) });
     if (answer.status === 409) {
       print(refusal(answer));
       print('For example, in config.json in the data folder:\n  "access": { "addresses": ["https://aubergine.example.net"] }\nThe address is one that something on this computer carries HTTPS for, to this server. See "From another device" in the README.');
@@ -139,7 +148,7 @@ export async function runDeviceCommand(command: DeviceCommand, deps: DeviceComma
     const made = PairingCodeAnswer.parse(answer.body);
     const until = new Date(made.expiresAt);
     print(`Pairing code for "${showControl(command.name)}": ${made.code}`);
-    print(`It works once, for three minutes (until ${until.toTimeString().slice(0, 5)}). Whoever has it can sign in as you, with a shell on this computer.`);
+    print(command.watch ? WATCHER_CODE_WORDS(until) : `It works once, for three minutes (until ${until.toTimeString().slice(0, 5)}). Whoever has it can sign in as you, with a shell on this computer.`);
     if (command.person !== undefined) print(`The device will be listed as ${showControl(command.person)}’s. That is a word about the device: it can do everything you can.`);
     for (const address of made.addresses) {
       const link = pairingLink(address, made.code);

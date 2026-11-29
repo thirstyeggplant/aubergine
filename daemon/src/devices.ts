@@ -1,5 +1,5 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { DEVICE_PREFIX, deviceStatus, newId, type Device, type DeviceKind, type DeviceStatus } from '@aubergine/shared';
+import { DEVICE_PREFIX, deviceStatus, newId, type Device, type DeviceKind, type DeviceRole, type DeviceStatus } from '@aubergine/shared';
 import type { StateHub } from './state-hub';
 import { LAST_USED_INTERVAL_MS, hashSecret } from './tokens';
 
@@ -37,7 +37,7 @@ export class Devices {
   }
 
   /** Makes a device. The secret in the answer exists nowhere else: it is not stored and cannot be shown again. */
-  create(input: { name: string; kind: DeviceKind; origin?: string | null; person?: string | null }): { device: Device; secret: string } {
+  create(input: { name: string; kind: DeviceKind; origin?: string | null; person?: string | null; role?: DeviceRole }): { device: Device; secret: string } {
     const secret = newDeviceSecret();
     const device: Device = {
       id: newId(),
@@ -46,6 +46,7 @@ export class Devices {
       origin: input.origin ?? null,
       hash: hashSecret(secret),
       person: input.person ?? null,
+      role: input.role ?? 'owner',
       createdAt: new Date(this.now()).toISOString(),
       lastUsedAt: null,
       revokedAt: null,

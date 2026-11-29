@@ -42,6 +42,8 @@ describe('parsing the device commands', () => {
   it('reads who a device is for', () => {
     expect(parseDeviceCommand(['add', '--name', 'Phone', '--person', 'Ada Example'])).toEqual({ action: 'add', name: 'Phone', person: 'Ada Example' });
     expect(parseDeviceCommand(['add', '--person=Ada', '--page', 'http://127.0.0.1:4600'])).toEqual({ action: 'add', name: DEFAULT_PAGE_NAME, page: 'http://127.0.0.1:4600', person: 'Ada' });
+    expect(parseDeviceCommand(['add', '--watch', '--name', 'Board'])).toEqual({ action: 'add', name: 'Board', watch: true });
+    expect(parseDeviceCommand(['add', '--page', 'http://127.0.0.1:4600', '--watch', '--person', 'Ada'])).toEqual({ action: 'add', name: DEFAULT_PAGE_NAME, page: 'http://127.0.0.1:4600', person: 'Ada', watch: true });
     expect(() => parseDeviceCommand(['add', '--person'])).toThrow(/--person needs the name/);
     expect(() => parseDeviceCommand(['add', '--person', '--name', 'Phone'])).toThrow(/--person needs the name/);
     expect(() => parseDeviceCommand(['add', '--person', 'two\u0007bells'])).toThrow(/--person needs the name/);
@@ -59,9 +61,9 @@ describe('parsing the device commands', () => {
 
   it('finds a device by name or ID, refuses a name that two have, and lists them', () => {
     const devices = [
-      { id: '01900000-0000-7000-8000-0000000000a1', name: 'Phone', kind: 'browser' as const, origin: null, person: null, createdAt: '2026-03-01T09:00:00.000Z', lastUsedAt: '2026-03-02T09:00:00.000Z', revokedAt: null, status: 'active' as const, current: false },
-      { id: '01900000-0000-7000-8000-0000000000b2', name: 'Tablet', kind: 'browser' as const, origin: null, person: null, createdAt: '2026-03-01T09:00:00.000Z', lastUsedAt: null, revokedAt: null, status: 'unused' as const, current: true },
-      { id: '01900000-0000-7000-8000-0000000000c3', name: 'Tablet', kind: 'browser' as const, origin: null, person: null, createdAt: '2026-03-01T09:00:00.000Z', lastUsedAt: null, revokedAt: null, status: 'active' as const, current: false },
+      { id: '01900000-0000-7000-8000-0000000000a1', name: 'Phone', kind: 'browser' as const, origin: null, person: null, role: 'owner' as const, createdAt: '2026-03-01T09:00:00.000Z', lastUsedAt: '2026-03-02T09:00:00.000Z', revokedAt: null, status: 'active' as const, current: false },
+      { id: '01900000-0000-7000-8000-0000000000b2', name: 'Tablet', kind: 'browser' as const, origin: null, person: null, role: 'owner' as const, createdAt: '2026-03-01T09:00:00.000Z', lastUsedAt: null, revokedAt: null, status: 'unused' as const, current: true },
+      { id: '01900000-0000-7000-8000-0000000000c3', name: 'Tablet', kind: 'browser' as const, origin: null, person: null, role: 'owner' as const, createdAt: '2026-03-01T09:00:00.000Z', lastUsedAt: null, revokedAt: null, status: 'active' as const, current: false },
     ];
     expect(resolveDevice(devices, 'phone')).toBe(devices[0]);
     expect(resolveDevice(devices, devices[2]!.id)).toBe(devices[2]);
@@ -80,6 +82,8 @@ describe('parsing the device commands', () => {
     expect(theirs[1]).toMatch(/^Phone +Ada +browser +active /);
     expect(theirs[2]).toMatch(/^Tablet +- +browser +active /);
     expect(theirs[3]).not.toContain('\u0007');
+    // A watcher is said beside its kind.
+    expect(formatDevices([{ ...devices[0]!, role: 'watcher' as const }]).split('\n')[1]).toMatch(/^Phone +browser, watcher +active /);
     expect(formatDevices([])).toContain('aubergine device add');
     expect(pairingLink(OUTSIDE, 'ABCDE-FGHJK')).toBe('https://aubergine.example.test/#pair=ABCDE-FGHJK');
   });

@@ -38,6 +38,15 @@ export const DeviceName = PlainName.max(80);
  */
 export const PersonName = PlainName.max(80);
 
+/**
+ * What a device may do. `owner`: everything, as the owner at the computer. `watcher`: look, and nothing else: it is
+ * judged as a program that may only read (the state, the changes, what a terminal shows unless the terminal is
+ * people only), and can type nothing, start nothing and change nothing. Written when its code is made and never
+ * changed afterwards. A watcher sees what every terminal shows, in every project.
+ */
+export const DeviceRole = z.enum(['owner', 'watcher']);
+export type DeviceRole = z.infer<typeof DeviceRole>;
+
 /** A device as it is stored. `hash` is the SHA-256 of the secret; the secret itself is never stored. */
 export const Device = z.object({
   id: Id,
@@ -48,6 +57,8 @@ export const Device = z.object({
   hash: z.string(),
   /** Who it was made for, as written when its code was made. Null: nobody was named. Set once, by the server, from the code. */
   person: PersonName.nullable().default(null),
+  /** What it may do. Set once, by the server, from the code. A device from before roles is the owner, as it was. */
+  role: DeviceRole.default('owner'),
   createdAt: Timestamp,
   /** Recorded at most about once a minute, not on every request. */
   lastUsedAt: Timestamp.nullable().default(null),
@@ -92,12 +103,14 @@ export const PairingCodeRequest = z.discriminatedUnion('kind', [
     name: DeviceName.describe('What the device will be called: "Phone".'),
     kind: z.literal('browser').describe('A browser at an outside address.'),
     person: PersonName.optional().describe('Who the device is for: "Ada". Left out: nobody is named.'),
+    role: DeviceRole.optional().describe('What the device may do. Left out: everything, as the owner.'),
   }),
   z.object({
     name: DeviceName.describe('What the linked page will be called: "Laptop".'),
     kind: z.literal('page').describe('The page of another Aubergine, which shows this server.'),
     origin: z.string().max(300).describe('The origin of that page, exactly as written in access.pages.'),
     person: PersonName.optional().describe('Who the linked page is for: "Ada". Left out: nobody is named.'),
+    role: DeviceRole.optional().describe('What the linked page may do. Left out: everything, as the owner.'),
   }),
 ]);
 export type PairingCodeRequest = z.infer<typeof PairingCodeRequest>;
@@ -121,7 +134,7 @@ export type PairRequest = z.infer<typeof PairRequest>;
  */
 export const PairedPage = z.object({
   credential: z.string(),
-  device: z.object({ id: Id, name: DeviceName }),
+  device: z.object({ id: Id, name: DeviceName, role: DeviceRole.optional() }),
   protocolVersion: z.number().int(),
 });
 export type PairedPage = z.infer<typeof PairedPage>;

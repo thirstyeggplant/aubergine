@@ -290,7 +290,7 @@ export const api = guardAll({
   pair: (code: string) => callAt(null, null, 'POST', paths.pair, { code }),
   // Devices paired from an outside address: the owner's alone.
   listDevices: () => call(DeviceList, 'GET', paths.devices),
-  makePairingCode: (name: string, person: string | null = null) => call(PairingCodeAnswer, 'POST', paths.pairingCodes, { name, kind: 'browser', ...(person === null ? {} : { person }) }),
+  makePairingCode: (name: string, person: string | null = null, watch = false) => call(PairingCodeAnswer, 'POST', paths.pairingCodes, { name, kind: 'browser', ...(person === null ? {} : { person }), ...(watch ? { role: 'watcher' } : {}) }),
   revokeDevice: (deviceId: string) => call(RevokedDevice, 'DELETE', paths.device(deviceId)),
   // What follows goes through the public API, with the client generated from its description.
   createCanvas: (request: CreateCanvasRequest) => v1.createCanvas({ body: { ...here(), ...request } }),

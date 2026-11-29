@@ -763,3 +763,216 @@ describe('secrets and hashes', () => {
     expect(programs.join('') + owners.join('')).not.toContain('device.');
   });
 });
+
+describe('a watcher', () => {
+  const page = { 'sec-fetch-site': 'same-origin' };
+  /** Pairs a device that may only look, and answers its cookie. */
+  async function pairWatcher(name = 'Board', person?: string): Promise<{ cookie: string; id: string }> {
+    const made = await asOwnerHere('POST', paths.pairingCodes, { name, kind: 'browser', role: 'watcher', ...(person === undefined ? {} : { person }) });
+    expect(made.status).toBe(201);
+    const answer = await tryCode(PairingCodeAnswer.parse(made.json).code);
+    expect(answer.status).toBe(204);
+    now += 1000;
+    return { cookie: deviceCookie(secretOf(answer)), id: hub.state.devices.at(-1)!.id };
+  }
+  const asWatcher = (watcher: { cookie: string }, method: string, url: string, body?: unknown): Promise<Answer> => fromOutside(method, url, { cookie: watcher.cookie, ...page }, body);
+  async function shellReady(sessionId: string): Promise<void> {
+    const started = Date.now();
+    while ((await runtime.snapshot(sessionId)).trim() === '') {
+      if (Date.now() - started > 15_000) throw new Error('The shell never showed a prompt');
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+  }
+
+  it('is made by the code, never by the browser that types it, and a role that is not one makes no code', async () => {
+    const watcher = await pairWatcher('Board', 'Ada');
+    expect(hub.state.devices.find((d) => d.id === watcher.id)).toMatchObject({ name: 'Board', role: 'watcher', person: 'Ada' });
+    // An owner's code stays an owner's, whatever is sent with it; a device from before roles is the owner.
+    const code = await makeCode('Phone');
+    expect((await fromOutside('POST', paths.pair, {}, { code, role: 'watcher' })).status).toBe(204);
+    expect(hub.state.devices.at(-1)).toMatchObject({ name: 'Phone', role: 'owner' });
+    for (const role of ['admin', '', 7, null, ['watcher']]) expect((await asOwnerHere('POST', paths.pairingCodes, { name: 'X', kind: 'browser', role })).status, JSON.stringify(role)).toBe(400);
+    expect(hub.state.devices).toHaveLength(2);
+  });
+
+  it('is judged as a program that may only read, and is said to be the watcher it is', async () => {
+    const watcher = await pairWatcher();
+    const device = hub.state.devices.find((d) => d.id === watcher.id)!;
+    const { watcherPrincipal, WATCHER_SCOPES } = await import('./auth');
+    expect(WATCHER_SCOPES).toEqual(['read', 'terminal:read']);
+    const principal = watcherPrincipal(device);
+    for (const action of ['sessions.write', 'canvases.write', 'terminal.input', 'notes.write', 'runs.write', 'tasks.write', 'workflows.write', 'messages.write', 'messages.read', 'tokens.manage', 'devices.manage', 'settings.write', 'runs.approve', 'sessions.protect'] as const) {
+      expect(authorize(principal, action, {}), action).toBe(false);
+    }
+    for (const action of ['canvases.read', 'sessions.read', 'events.read', 'runs.read', 'tasks.read'] as const) expect(authorize(principal, action, {}), action).toBe(true);
+    const session = { canvasId: null, tags: [], peopleOnly: false, takesMessages: false };
+    expect(authorize(principal, 'terminal.read', { sessionId: newId(), session })).toBe(true);
+    expect(authorize(principal, 'terminal.read', { sessionId: newId(), session: { ...session, peopleOnly: true } })).toBe(false);
+  });
+
+  it('sees a view of the state: no token, no device, no setting but how the page looks, and is told it is watching', async () => {
+    await makeToken(['read']);
+    const watcher = await pairWatcher();
+    const answer = await asWatcher(watcher, 'GET', paths.state);
+    expect(answer.status).toBe(200);
+    const state = StateResponse.parse(answer.json);
+    expect(state.watching).toBe(true);
+    expect(state.here).toBe(false);
+    expect(state.state.tokens).toEqual([]);
+    expect(state.state.devices).toEqual([]);
+    expect(state.state.canvases).toHaveLength(hub.state.canvases.length);
+    // The addresses this server answers under are the owner's settings; a watcher is given the defaults.
+    expect(state.settings.access).toEqual(Settings.parse({}).access);
+    expect(answer.body).not.toContain(OUTSIDE_HOST);
+    expect(state.settingsFile).toBeUndefined();
+    expect(state.plugins).toBeUndefined();
+    expect(state.customCss).toBeUndefined();
+    for (const token of hub.state.tokens) expect(answer.body).not.toContain(token.name);
+    // The owner's own, as before.
+    const owner = StateResponse.parse((await asOwnerHere('GET', paths.state)).json);
+    expect(owner.watching ?? false).toBe(false);
+    expect(owner.state.tokens).toHaveLength(1);
+  });
+
+  it('is refused everything that changes anything, on every route there is, and the state is as it was', async () => {
+    const { session } = await sessions.create({});
+    const watcher = await pairWatcher();
+    // Used once, so that noting its use is behind us.
+    expect((await asWatcher(watcher, 'GET', paths.state)).status).toBe(200);
+    await hub.flush();
+    const before = JSON.stringify(hub.state);
+    const isPage = (url: string): boolean => url === '/' || url === '/index.html' || url === '/*' || /^\/(c|p|t|s)\//.test(url);
+    const filled = (url: string): string => url.replace('/*', '/assets/app.js').replace(/:sessionId/g, session.id).replace(/:[A-Za-z]+/g, () => newId());
+    const routes = everyRouteOf(app);
+    for (const wanted of ['GET /api/v1/state', 'POST /api/v1/sessions', 'DELETE /api/v1/sessions/:sessionId', 'POST /v1/tokens', 'POST /api/v1/pairing-codes', 'DELETE /api/v1/devices/:deviceId', 'GET /api/v1/devices']) {
+      expect(routes.map((r) => `${r.method} ${r.url}`)).toContain(wanted);
+    }
+    const reads: string[] = [];
+    for (const route of routes) {
+      // The stream for programs answers for as long as it is listened to: a read, compared with a token's below.
+      if (route.method === 'GET' && route.url === publicPaths.events) continue;
+      const answer = await asWatcher(watcher, route.method, filled(route.url), route.method === 'GET' || route.method === 'DELETE' ? undefined : {});
+      const which = `${route.method} ${route.url}`;
+      expect(answer.status, which).not.toBe(500);
+      if ([401, 403, 404].includes(answer.status)) continue;
+      // Whatever answered was a question, never a change.
+      expect(route.method, `${which} answered ${answer.status}`).toBe('GET');
+      // And of the owner's routes, only the few that ask what a watcher may read.
+      if (route.url.startsWith('/api/') || route.url.startsWith('/ws/')) expect([paths.state, paths.snapshot(':sessionId')], `${which} answered ${answer.status}`).toContain(route.url);
+      else expect(isPage(route.url) || route.url === '/v1' || route.url.startsWith('/v1/'), `${which} answered ${answer.status}`).toBe(true);
+      reads.push(which);
+    }
+    expect(reads).toContain('GET /api/v1/state');
+    expect(reads).toContain('GET /v1/canvases');
+    expect(reads).not.toContain('GET /api/v1/devices');
+    expect(JSON.stringify(hub.state)).toBe(before);
+    expect(opened).toEqual([]);
+  }, 120_000);
+
+  it('reads under /v1 exactly what a token with read and terminal:read reads, route for route', async () => {
+    const { session } = await sessions.create({});
+    const watcher = await pairWatcher();
+    const token = await makeToken(['read', 'terminal:read']);
+    const filled = (url: string): string => url.replace(/:sessionId/g, session.id).replace(/:[A-Za-z]+/g, '01900000-0000-7000-8000-00000000abcd');
+    let compared = 0;
+    for (const route of everyRouteOf(app).filter((r) => r.method === 'GET' && r.url.startsWith('/v1/') && r.url !== publicPaths.events)) {
+      const asToken = await fromOutside('GET', filled(route.url), { authorization: `Bearer ${token}`, origin: undefined });
+      const asTheWatcher = await asWatcher(watcher, 'GET', filled(route.url));
+      expect(asTheWatcher.status, route.url).toBe(asToken.status);
+      compared += 1;
+    }
+    expect(compared).toBeGreaterThan(20);
+    // What is the owner's alone is not a watcher's.
+    expect((await asWatcher(watcher, 'GET', publicPaths.tokens)).status).toBe(403);
+    expect((await asWatcher(watcher, 'POST', publicPaths.tokens, { name: 'no', scopes: ['read'], reviewWorkflowChanges: true })).status).toBe(403);
+    expect((await asWatcher(watcher, 'POST', paths.pairingCodes, { name: 'Another', kind: 'browser' })).status).toBe(403);
+    const other = await pairDevice('Laptop');
+    expect((await asWatcher(watcher, 'DELETE', paths.device(other.id))).status).toBe(403);
+    expect(hub.state.devices.find((d) => d.id === other.id)?.revokedAt).toBeNull();
+    expect((await asWatcher(watcher, 'POST', paths.sessions, {})).status).toBe(403);
+    expect((await asWatcher(watcher, 'PATCH', paths.session(session.id), { name: 'renamed' })).status).toBe(403);
+    expect(hub.state.sessions.find((s) => s.id === session.id)?.name).toBe(session.name);
+  }, 60_000);
+
+  it('is told of changes with no gap in their numbers, and nothing of tokens or devices', async () => {
+    const watcher = await pairWatcher();
+    const socket = openSocket(paths.events, { host: OUTSIDE_HOST, cookie: watcher.cookie }, OUTSIDE);
+    const told: { revision: number; event: ChangeEvent }[] = [];
+    socket.on('message', (raw) => {
+      const message = JSON.parse(String(raw)) as { type: string; revision?: number; event?: ChangeEvent };
+      if (message.type === 'event' && message.event && message.revision !== undefined) told.push({ revision: message.revision, event: message.event });
+    });
+    expect(await upgradeStatus(socket)).toBe(101);
+    const at = hub.revision;
+    await makeToken(['read']);
+    await pairDevice('Phone');
+    const { session } = await sessions.create({ name: 'seen by all' });
+    await expect.poll(() => told.some((t) => t.event.type === 'session.created'), { timeout: 5000 }).toBe(true);
+    const after = told.filter((t) => t.revision > at);
+    expect(after.map((t) => t.revision)).toEqual(after.map((_, index) => at + 1 + index));
+    expect(after.some((t) => t.event.type.startsWith('token.'))).toBe(false);
+    expect(after.some((t) => t.event.type === 'device.added' || t.event.type === 'device.revoked')).toBe(false);
+    // What stands in for them changes nothing in a watcher's view: a use of its own device, which its state does not hold.
+    for (const change of after.filter((t) => t.event.type === 'device.used')) expect((change.event as { deviceId: string }).deviceId).toBe(watcher.id);
+    expect(JSON.stringify(after)).not.toContain('Phone');
+    expect(after.some((t) => t.event.type === 'session.created' && t.event.session.id === session.id)).toBe(true);
+  });
+
+  it('sees a terminal and types nothing into it, changes no size, and is closed to one that is people only', async () => {
+    const { session } = await sessions.create({});
+    await shellReady(session.id);
+    const watcher = await pairWatcher();
+    const owner = await pairDevice('Laptop');
+    const ownerSocket = openSocket(`${paths.terminal(session.id)}?cols=100&rows=30`, { host: OUTSIDE_HOST, cookie: deviceCookie(owner.secret) }, OUTSIDE);
+    expect(await upgradeStatus(ownerSocket)).toBe(101);
+    await expect.poll(async () => (await runtime.screen(session.id)).columns, { timeout: 10_000 }).toBe(100);
+    const watching = openSocket(`${paths.terminal(session.id)}?cols=40&rows=10`, { host: OUTSIDE_HOST, cookie: watcher.cookie }, OUTSIDE);
+    let seen = 0;
+    watching.on('message', (data, isBinary) => {
+      if (isBinary) seen += (data as Buffer).length;
+    });
+    expect(await upgradeStatus(watching)).toBe(101);
+    // What a watcher sends is not typed, and its size decides nothing.
+    watching.send(JSON.stringify({ t: 'input', data: 'echo typed-by-the-watcher\r' }));
+    watching.send(JSON.stringify({ t: 'resize', cols: 30, rows: 8 }));
+    ownerSocket.send(JSON.stringify({ t: 'input', data: 'echo typed-by-the-owner\r' }));
+    await expect.poll(async () => await runtime.snapshot(session.id), { timeout: 10_000 }).toMatch(/typed-by-the-owner\n.*typed-by-the-owner/s);
+    expect(await runtime.snapshot(session.id)).not.toContain('typed-by-the-watcher');
+    expect((await runtime.screen(session.id)).columns).toBe(100);
+    // It sees what the terminal shows.
+    await expect.poll(() => seen, { timeout: 5000 }).toBeGreaterThan(0);
+    expect((await asWatcher(watcher, 'GET', paths.snapshot(session.id))).body).toContain('typed-by-the-owner');
+
+    // People only: closed to a watcher as to a program. Not the socket, not the snapshot, not what was typed, in the state.
+    sessions.protect(session.id, true);
+    const refused = openSocket(`${paths.terminal(session.id)}?cols=40&rows=10`, { host: OUTSIDE_HOST, cookie: watcher.cookie }, OUTSIDE);
+    const closed = new Promise<number>((resolve) => refused.on('close', (code) => resolve(code)));
+    await upgradeStatus(refused);
+    expect(await closed).not.toBe(1000);
+    expect((await asWatcher(watcher, 'GET', paths.snapshot(session.id))).status).toBe(403);
+    const view = StateResponse.parse((await asWatcher(watcher, 'GET', paths.state)).json).state.sessions.find((s) => s.id === session.id);
+    expect(view?.status.commandLine ?? null).toBeNull();
+    // The owner still reads it.
+    expect((await fromOutside('GET', paths.snapshot(session.id), { cookie: deviceCookie(owner.secret) })).status).toBe(200);
+  }, 60_000);
+
+  it('may revoke its own device and no other: leaving is not managing', async () => {
+    const watcher = await pairWatcher();
+    const second = await pairWatcher('Wall');
+    expect((await asWatcher(watcher, 'DELETE', paths.device(second.id))).status).toBe(403);
+    expect((await asWatcher(watcher, 'DELETE', paths.device(watcher.id))).status).toBe(200);
+    expect(hub.state.devices.find((d) => d.id === watcher.id)?.revokedAt).not.toBeNull();
+    expect(hub.state.devices.find((d) => d.id === second.id)?.revokedAt).toBeNull();
+    expect((await asWatcher(watcher, 'GET', paths.state)).status).toBe(401);
+  });
+
+  it('is signed out at once when revoked, and its page is given nothing of the owner’s own', async () => {
+    const watcher = await pairWatcher();
+    const socket = openSocket(paths.events, { host: OUTSIDE_HOST, cookie: watcher.cookie }, OUTSIDE);
+    expect(await upgradeStatus(socket)).toBe(101);
+    const closed = new Promise<void>((resolve) => socket.on('close', () => resolve()));
+    expect((await asOwnerHere('DELETE', paths.device(watcher.id))).status).toBe(200);
+    await closed;
+    expect((await asWatcher(watcher, 'GET', paths.state)).status).toBe(401);
+  });
+});

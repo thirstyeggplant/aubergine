@@ -8,9 +8,22 @@ export type Principal =
   /** A program running inside one session, holding that session's token. */
   | { kind: 'session'; sessionId: string }
   /** A program holding an API token the owner created, with the scopes the owner gave it. */
-  | { kind: 'token'; tokenId: string; name: string; scopes: readonly Scope[]; /** What it writes about workflows needs the owner's review: it may propose, not change. */ reviewWorkflows?: boolean; /** Which projects it reaches at all, for every scope. Left out: all. */ projects?: ProjectReach; /** Which sessions its terminal scopes apply to. Absent or null: none. */ reach?: Reach | null };
+  | { kind: 'token'; tokenId: string; name: string; scopes: readonly Scope[]; /** What it writes about workflows needs the owner's review: it may propose, not change. */ reviewWorkflows?: boolean; /** Which projects it reaches at all, for every scope. Left out: all. */ projects?: ProjectReach; /** Which sessions its terminal scopes apply to. Absent or null: none. */ reach?: Reach | null; /** Set where this is not a token at all but a watcher: a person on a device that may only look. Judged as a token with these scopes is; said so wherever it matters who called. */ watcher?: { deviceId: string } };
 
 export { ACTIONS, NEVER_BY_TOKEN, type Action } from '@aubergine/shared';
+
+/** What a watcher may do, as scopes: read what a program with `read` reads, and what a terminal shows. Nothing that writes. */
+export const WATCHER_SCOPES: readonly Scope[] = ['read', 'terminal:read'];
+
+/**
+ * A watcher as `authorize` judges it: exactly a token that holds `WATCHER_SCOPES` and reaches every terminal, so that
+ * everything decided about tokens (what no token may do, people only, what of a terminal is content) is decided
+ * about a watcher by the same lines. There is no rule for a watcher anywhere else.
+ */
+export const watcherPrincipal = (device: { id: string; name: string }): Principal => ({ kind: 'token', tokenId: device.id, name: device.name, scopes: WATCHER_SCOPES, reviewWorkflows: true, reach: { kind: 'all' }, watcher: { deviceId: device.id } });
+
+/** Whether a caller is a watcher. */
+export const isWatcher = (principal: Principal | null | undefined): boolean => principal?.kind === 'token' && principal.watcher !== undefined;
 
 /** What the action is about. Either may be absent when the action is not about one. */
 export interface Resource {
