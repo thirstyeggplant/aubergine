@@ -67,8 +67,11 @@ export interface SessionRuntime {
   has(id: string): Promise<boolean>;
   /** Ends the session and its shell. Does nothing when the session is already gone. */
   kill(id: string): Promise<void>;
-  /** Connects a viewer. Rejects with SessionNotFoundError when the session is gone. */
-  attach(id: string, viewer: TerminalDimensions): Promise<Attachment>;
+  /**
+   * Connects a viewer. Rejects with SessionNotFoundError when the session is gone. With `watch`, the viewer only
+   * looks: nothing written to it reaches the session, and its size decides nothing for the session or another viewer.
+   */
+  attach(id: string, viewer: TerminalDimensions, options?: { watch?: boolean }): Promise<Attachment>;
   /**
    * Types a line into the session and presses Enter, as the user would,
    * once its shell is ready to take input. Resolves when it has been typed.

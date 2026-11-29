@@ -200,11 +200,14 @@ export class TmuxRuntime implements SessionRuntime {
     }
   }
 
-  async attach(id: string, viewer: TerminalDimensions): Promise<Attachment> {
+  async attach(id: string, viewer: TerminalDimensions, options: { watch?: boolean } = {}): Promise<Attachment> {
     const name = sessionName(id);
     if (!(await this.has(name))) throw new SessionNotFoundError(name);
 
-    const child = pty.spawn(this.bin, this.attachCommand(name).args, {
+    // A watcher's client is read-only (tmux takes no key from it but its own detach) and its size is ignored when
+    // the session's size is worked out, so that looking disturbs nobody who works there.
+    const args = options.watch ? [...this.attachCommand(name).args, '-f', 'read-only,ignore-size'] : this.attachCommand(name).args;
+    const child = pty.spawn(this.bin, args, {
       name: 'xterm-256color',
       cols: viewer.cols,
       rows: viewer.rows,
@@ -236,7 +239,7 @@ export class TmuxRuntime implements SessionRuntime {
         child.onExit(({ exitCode }) => listener({ exitCode }));
       },
       write: (data) => {
-        if (!closed) child.write(data);
+        if (!closed && !options.watch) child.write(data);
       },
       resize: ({ cols, rows }) => {
         if (closed) return;

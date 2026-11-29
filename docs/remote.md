@@ -284,9 +284,30 @@ In the page it is the second field of **Add a device**, "Who it is for, if not y
 - **Activity** says "Ada, on Laptop" for what was done through that device: what only the owner may do (making a token, changing a setting, approving a run, accepting a draft and the like), typing into or reading a terminal through the API, and everything about devices and codes. What is done at the computer itself, in the page, is not written there, as before.
 - The name is written by whoever makes the code, and cannot be changed afterwards: revoke the device and add it again.
 
-**A name limits nothing.** Every device is the whole owner, whoever it is for: it can type into every terminal, make tokens, and add or revoke devices, its own name included. The name is a word about the device, not a checked identity, and anyone with a shell on the machine can read and change the server's files. It makes the ordinary case visible; it does not keep one person from another.
+**A name limits nothing.** Unless it is a watcher (below), every device is the whole owner, whoever it is for: it can type into every terminal, make tokens, and add or revoke devices, its own name included. The name is a word about the device, not a checked identity, and anyone with a shell on the machine can read and change the server's files. It makes the ordinary case visible; it does not keep one person from another.
 
-Not built: a person who may do less than the owner, signing in with a company's own sign-in, and seeing who is looking at a canvas.
+#### A watcher: a device that can look and change nothing
+
+```sh
+aubergine device add --name "Wall screen" --watch
+aubergine device add --page https://their-page.example.net --name "Ada's page" --person "Ada" --watch
+```
+
+In the page: **Add a device**, then **Look only** under "What it may do".
+
+- **What a watcher sees:** every project and canvas, the terminals on them with their names, states, notes and runs, the queue and the board, and what each terminal shows, live. The top bar says **Watching**.
+- **What a watcher cannot do:** type into a terminal, start, end or move one, change a note or a canvas, approve anything, make a token or a device, or change a setting. The page still shows the buttons; the server refuses each with "This device may look and change nothing: it is a watcher."
+- **People only closes a terminal to a watcher**, as it does to programs: not what it shows, not the command that runs there.
+- **What a watcher is not shown:** tokens, devices, the settings beyond how the page looks, the owner's own stylesheet and plugins, the activity log, past conversations, how an agent is set up.
+- A watcher's view of a terminal is read-only for the terminal itself too, and its size changes nobody's.
+- A watcher can revoke its own device (that is what **Unlink** does) and no other.
+- The role is written when the code is made and cannot be changed: revoke the device and add it again.
+
+**A watcher sees everything a terminal shows**, in every project: output, file contents, anything printed there. Mark a terminal people only before something is shown in it that a watcher should not see. This is the one role below the owner that the server enforces, because a watcher types nothing: anyone who can type into a terminal can do what the owner can.
+
+Tried: the server's side by its tests (a watcher is walked over every route), and in Chromium a page linked with a look-only code. Not tried: a watcher signed in at an outside address in a real browser, Safari and Firefox, many watchers at once.
+
+Not built: a watcher limited to some projects, a person who may comment or steer, signing in with a company's own sign-in, seeing who is looking at a canvas, and a page that leaves out what a watcher cannot use.
 
 ## Two servers in one page
 

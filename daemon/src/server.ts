@@ -79,7 +79,8 @@ import {
   type OutsideResult,
   type SearchResponse,
   type ShowResponse,
-  type Settings,
+  Settings,
+  type ChangeEvent,
   type SnapshotResponse,
   type StateResponse,
   type TerminalServerMessage,
@@ -89,7 +90,8 @@ import type { Histories } from './agents/history';
 import { NotAnAgentError, type Inventories } from './agents/inventory';
 import { Away } from './away';
 import { Demo } from './demo';
-import { authorize, bearerOf, peopleOnlyRefusal, projectRefusal, reachRefusal, principalFromBearer, type Action, type Principal, type Resource } from './auth';
+import { authorize, bearerOf, isWatcher, peopleOnlyRefusal, projectRefusal, reachRefusal, principalFromBearer, watcherPrincipal, type Action, type Principal, type Resource } from './auth';
+import { isTerminalContentEvent, withoutTerminalContent } from './terminal-redact';
 import { RateLimiter } from './rate-limit';
 import { TokenNotFoundError, Tokens } from './tokens';
 import { BadCursorError } from './public-api';
@@ -486,7 +488,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     const call = tokenCalls.get(request);
     if (!call) {
       const what = asked.get(request);
-      if (principals.get(request)?.kind !== 'user' || !what || !(WATCHED_READS.includes(what.action) || (WATCHED.includes(what.action) && request.method !== 'GET')) || ownerLogged.has(request)) return;
+      if (!(principals.get(request)?.kind === 'user' || isWatcher(principals.get(request))) || !what || !(WATCHED_READS.includes(what.action) || (WATCHED.includes(what.action) && request.method !== 'GET')) || ownerLogged.has(request)) return;
       // On a paired device (a browser from outside, or a linked page) the owner is that device: said so, with which one
       // and who it was made for. At this computer only a call from outside the page is written.
       const viaPage = deviceOf.get(request);
@@ -580,6 +582,24 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
    * within the last 90 days. Nothing else signs in from outside. Noting that it was used is written at most once a
    * minute, and then the cookie is given again, so that a device in use keeps it.
    */
+  /** Who a signed-in request is: the owner, or, on a device that may only look, a watcher. Asked after the device is known. */
+  const signedInAs = (request: FastifyRequest): Principal => {
+    const deviceId = deviceOf.get(request);
+    const device = deviceId === undefined ? undefined : devices.find(deviceId);
+    return device !== undefined && device.role === 'watcher' ? watcherPrincipal(device) : { kind: 'user' };
+  };
+  /**
+   * The routes under /api and /ws a watcher is let through to. Every other one there takes the owner alone and asks
+   * nothing more, so a watcher is refused it here, before it is reached. Each of these asks `authorize` what the
+   * watcher may read. A new route under /api or /ws is closed to a watcher until it is written here.
+   */
+  const WATCHER_MAY = new Set([`GET ${paths.state}`, `GET ${paths.events}`, `GET ${paths.terminal(':sessionId')}`, `GET ${paths.snapshot(':sessionId')}`, `POST ${paths.socketTickets}`, `DELETE ${paths.device(':deviceId')}`]);
+  const WATCHER_REFUSED = 'This device may look and change nothing: it is a watcher.';
+  const closedToWatcher = (request: FastifyRequest, pathname: string): boolean =>
+    isWatcher(principals.get(request)) && (pathname.startsWith('/api/') || pathname.startsWith('/ws/')) && !WATCHER_MAY.has(`${request.method} ${request.routeOptions?.url ?? ''}`);
+  /** Whether a watcher may read what one terminal shows: never one that is people only. */
+  const watcherReads = (principal: Principal, sessionId: string): boolean => authorize(principal, 'terminal.read', resourceOf(sessionId));
+
   const deviceSignedIn = (request: FastifyRequest, reply: FastifyReply, isUpgrade: boolean): boolean => {
     const secret = request.cookies[deviceCookieName(port())];
     if (secret === undefined) return false;
@@ -600,7 +620,8 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     if (cameIn.get(request) === 'here') return tokensMatch(token, request.cookies[cookieName(port())]);
     const secret = request.cookies[deviceCookieName(port())];
     const found = secret === undefined ? null : devices.authenticate(secret);
-    return found !== null && found.status === 'active' && found.device.kind === 'browser';
+    // A watcher's page links nothing of the owner's own: no stylesheet, no plugin.
+    return found !== null && found.status === 'active' && found.device.kind === 'browser' && found.device.role !== 'watcher';
   };
 
   // Every request, including WebSocket upgrades, passes these checks.
@@ -652,7 +673,8 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
         }
         deviceOf.set(request, device.id);
         devices.touch(device.id);
-        principals.set(request, { kind: 'user' });
+        principals.set(request, signedInAs(request));
+        if (closedToWatcher(request, pathname)) return reply.code(403).send(errorBody('forbidden', WATCHER_REFUSED));
         return;
       }
       if (pathname === '/v1' || pathname.startsWith('/v1/') || pathname.startsWith('/api/')) {
@@ -665,7 +687,8 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
         }
         deviceOf.set(request, found.device.id);
         devices.touch(found.device.id);
-        principals.set(request, { kind: 'user' });
+        principals.set(request, signedInAs(request));
+        if (closedToWatcher(request, pathname)) return reply.code(403).send(errorBody('forbidden', WATCHER_REFUSED));
         return;
       }
       return reply.code(403).send(errorBody('forbidden', 'A linked page reaches /v1, /api, /ws and pairing, and nothing else.'));
@@ -725,7 +748,8 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
       if (origin === undefined && !isSafeMethod) {
         return reply.code(403).send(errorBody('forbidden', 'Origin header required'));
       }
-      principals.set(request, { kind: 'user' });
+      // The owner, or a watcher: a device that may only look, judged from here on as a program that may only read.
+      principals.set(request, signedInAs(request));
       return;
     }
 
@@ -736,7 +760,9 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     if (pathname.startsWith('/api/') || pathname.startsWith('/ws/')) {
       if (!ownerSignedIn()) return reply.code(401).send(errorBody('unauthorized', 'Missing or wrong access token'));
       // Only the owner's sign-in opens these, so the caller is the owner: at this computer, or on a paired device.
-      principals.set(request, { kind: 'user' });
+      // A watcher's device signs in too, and is then refused everything here but the few routes that ask what it may read.
+      principals.set(request, signedInAs(request));
+      if (closedToWatcher(request, pathname)) return reply.code(403).send(errorBody('forbidden', WATCHER_REFUSED));
     }
   });
 
@@ -852,13 +878,13 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
       return reply.code(401).send(PAIRING_REFUSED);
     }
     if (tried.kind === 'page') {
-      const { device, secret } = devices.create({ name: tried.name, kind: 'page', origin: tried.origin, person: tried.person });
+      const { device, secret } = devices.create({ name: tried.name, kind: 'page', origin: tried.origin, person: tried.person, role: tried.role });
       recordDevices(request, { caller: 'pairing', action: 'devices.pair', status: 200, outcome: 'ok', device: { id: device.id, name: device.name } });
       // The credential's one way out of the server: in this answer, never in a cookie, never again.
-      const paired: PairedPage = { credential: secret, device: { id: device.id, name: device.name }, protocolVersion: PROTOCOL_VERSION };
+      const paired: PairedPage = { credential: secret, device: { id: device.id, name: device.name, role: device.role }, protocolVersion: PROTOCOL_VERSION };
       return reply.code(200).send(paired);
     }
-    const { device, secret } = devices.create({ name: tried.name, kind: tried.kind, person: tried.person });
+    const { device, secret } = devices.create({ name: tried.name, kind: tried.kind, person: tried.person, role: tried.role });
     recordDevices(request, { caller: 'pairing', action: 'devices.pair', status: 204, outcome: 'ok', device: { id: device.id, name: device.name } });
     setDeviceCookie(reply, secret, place);
     return reply.code(204).send();
@@ -884,10 +910,10 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
       // Only a page at an origin the owner wrote down can use it. Two servers on one computer link under their own names, so no outside address is needed.
       const checked = accessProblem('pages', body.origin);
       if (!checked.ok || !pageOrigins.has(checked.origin)) throw new HttpError(409, 'conflict', 'That origin is not written in access.pages in config.json, so a page there could not use a code. Write it there, start the server again, and ask for a code then.');
-      made = pairing.make(body.name, 'page', checked.origin, body.person ?? null);
+      made = pairing.make(body.name, 'page', checked.origin, body.person ?? null, body.role ?? 'owner');
     } else {
       if (outsideAddresses.length === 0) throw new HttpError(409, 'conflict', 'No outside address is written in the settings, so a code could not be used anywhere. Write one in access.addresses in config.json, start the server again, and ask for a code then.');
-      made = pairing.make(body.name, 'browser', null, body.person ?? null);
+      made = pairing.make(body.name, 'browser', null, body.person ?? null, body.role ?? 'owner');
     }
     recordDevices(request, { caller: ownerOnDevices(request), action: 'devices.manage', status: 201, outcome: 'ok' });
     // Shown once, and never kept anywhere on the way.
@@ -897,7 +923,8 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
 
   // A linked page cannot put its credential on a WebSocket: it asks for a ticket here, and puts that in the socket's address.
   app.post(paths.socketTickets, async (request, reply): Promise<SocketTicket> => {
-    allowOn(request, 'devices.manage', {});
+    // A ticket is for the asking device's own sockets, and a socket asks again what its device may do: a watcher gets one too.
+    if (!isWatcher(principals.get(request))) allowOn(request, 'devices.manage', {});
     const deviceId = deviceOf.get(request);
     const origin = request.headers.origin;
     if (!fromLinkedPage.has(request) || deviceId === undefined || origin === undefined) {
@@ -909,7 +936,9 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
   });
 
   app.delete(paths.device(':deviceId'), async (request): Promise<RevokedDevice> => {
-    allowOn(request, 'devices.manage', {});
+    // A watcher may revoke its own device, as any device may, and no other: that is leaving, not managing.
+    const self = isWatcher(principals.get(request)) && (request.params as { deviceId?: string }).deviceId === deviceOf.get(request);
+    if (!self) allowOn(request, 'devices.manage', {});
     const deviceId = parse(Id, (request.params as { deviceId?: string }).deviceId);
     // Who asked, before the device is revoked: a device may revoke itself.
     const caller = ownerOnDevices(request);
@@ -927,6 +956,26 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
   app.get(paths.state, async (request): Promise<StateResponse> => {
     const runtimeNow = await sessions.status();
     const { settings: settingsNow, themes: themesNow } = await lookNow();
+    const watcher = principals.get(request);
+    if (watcher && isWatcher(watcher)) {
+      // A watcher's view: what a program that may only read is given under /v1, as one state. No token, no device, no
+      // setting but how the page looks, nothing of the owner's own page (stylesheet, plugins, webhooks, the settings
+      // file), and nothing a terminal shows where the watcher may not read that terminal.
+      const looks = { theme: settingsNow.theme, appearance: settingsNow.appearance, font: settingsNow.font, shortcuts: settingsNow.shortcuts, shortcutsInAppWindow: settingsNow.shortcutsInAppWindow };
+      return {
+        protocolVersion: PROTOCOL_VERSION,
+        runtime: runtimeNow,
+        settings: { ...Settings.parse({}), ...looks, webhooks: [] },
+        webhooks: [],
+        state: withoutTerminalContent({ ...hub.state, tokens: [], devices: [] }, (sessionId) => watcherReads(watcher, sessionId)),
+        epoch: hub.epoch,
+        revision: hub.revision,
+        defaultCanvasId: sessions.defaultCanvasId(),
+        here: false,
+        watching: true,
+        themes: themesNow.themes,
+      };
+    }
     // The state and its number are read together, after everything that waits: a change cannot come between the two.
     return {
       protocolVersion: PROTOCOL_VERSION,
@@ -1203,6 +1252,8 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
 
   app.get(paths.snapshot(':sessionId'), async (request): Promise<SnapshotResponse> => {
     const sessionId = idParam(request, 'sessionId');
+    // What a terminal shows: the owner's, or a watcher's where it may read that terminal.
+    allowOn(request, 'terminal.read', resourceOf(sessionId));
     if (!sessions.isRunning(sessionId)) throw new HttpError(404, 'not_found', 'This session is not running');
     return { text: await runtime.snapshot(sessionId) };
   });
@@ -1342,15 +1393,34 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     const send = (message: EventsServerMessage): void => {
       if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
     };
+    const watcher = principals.get(request);
+    const watching = watcher !== undefined && isWatcher(watcher) && watcher.kind === 'token' && watcher.watcher !== undefined ? { principal: watcher, deviceId: watcher.watcher.deviceId } : null;
+    /**
+     * A change as a watcher is told it. Tokens, devices, and what a terminal shows where the watcher may not read
+     * that terminal are not a watcher's: such a change is told as one that changes nothing in the watcher's view (a
+     * use of its own device, which its state does not hold), so that the numbers it counts by have no gap.
+     */
+    const forWatcher = (event: ChangeEvent, who: { principal: Principal; deviceId: string }): ChangeEvent => {
+      const nothing: ChangeEvent = { type: 'device.used', deviceId: who.deviceId, at: new Date(clock()).toISOString() };
+      if (event.type.startsWith('token.') || event.type.startsWith('device.')) return nothing;
+      const about = 'sessionId' in event && typeof event.sessionId === 'string' ? event.sessionId : 'session' in event ? event.session.id : null;
+      if (about !== null && isTerminalContentEvent(event) && !watcherReads(who.principal, about)) return nothing;
+      return withoutTerminalContent(event, (sessionId) => watcherReads(who.principal, sessionId));
+    };
     const unsubscribe = hub.subscribe((event, revision) =>
-      send({ type: 'event', revision, event: event.type === 'token.created' ? { ...event, token: { ...event.token, hash: '' } } : event.type === 'device.added' ? { ...event, device: { ...event.device, hash: '' } } : event }),
+      send({
+        type: 'event',
+        revision,
+        event: watching ? forWatcher(event, watching) : event.type === 'token.created' ? { ...event, token: { ...event.token, hash: '' } } : event.type === 'device.added' ? { ...event, device: { ...event.device, hash: '' } } : event,
+      }),
     );
-    const viewer = viewers.add(send);
+    // A watcher's tab is never asked to show anything, and what it looks at decides nothing for anyone.
+    const viewer = watching ? null : viewers.add(send);
     // Closed at once if the device it was opened with is revoked.
     const release = holdOpen(request, () => closeAtOnce(socket));
     const leave = (): void => {
       unsubscribe();
-      viewers.remove(viewer);
+      if (viewer !== null) viewers.remove(viewer);
       release();
     };
     socket.on('close', leave);
@@ -1363,7 +1433,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
       } catch {
         return; // Not something this version understands; a newer page may send more.
       }
-      if (hub.state.canvases.some((c) => c.id === message.canvasId)) viewers.viewing(viewer, message.canvasId);
+      if (viewer !== null && hub.state.canvases.some((c) => c.id === message.canvasId)) viewers.viewing(viewer, message.canvasId);
     });
     send({ type: 'hello', protocolVersion: PROTOCOL_VERSION });
   });
@@ -1381,6 +1451,13 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
       return;
     }
     const sessionId = id.data;
+    // A watcher looks, where it may read the terminal at all: nothing it sends is typed, and it changes no size.
+    const caller = principals.get(request);
+    const watching = isWatcher(caller);
+    if (watching && (caller === undefined || !watcherReads(caller, sessionId))) {
+      socket.close(CLOSE_BAD_MESSAGE, 'This terminal is not a watcher’s to read');
+      return;
+    }
 
     let attachment: Attachment | null = null;
     let socketClosed = false;
@@ -1389,6 +1466,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     const early: TerminalClientMessage[] = [];
 
     const handle = (message: TerminalClientMessage): void => {
+      if (watching) return;
       if (!attachment) {
         early.push(message);
       } else if (message.t === 'input') {
@@ -1433,7 +1511,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
       if (!sessions.isRunning(sessionId) || !isLocalHost(sessions.get(sessionId))) return sessionEnded();
       let attached: Attachment;
       try {
-        attached = await runtime.attach(sessionId, size.data);
+        attached = await runtime.attach(sessionId, size.data, { watch: watching });
       } catch (error) {
         if (error instanceof SessionNotFoundError) return sessionEnded();
         console.error(error);

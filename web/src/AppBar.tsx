@@ -8,7 +8,7 @@ import { itemsOfListing, useRepositoryListing } from './review/repository-source
 import { hint } from './shortcuts';
 import { useApp } from './store';
 import { useEndedRuns } from './workflows/ended-runs';
-import { Button } from './ui';
+import { Badge, Button } from './ui';
 
 /**
  * The one thing in the bar for what waits on the owner: a count, in the colour of waiting while it is not zero.
@@ -45,6 +45,7 @@ function ForYou() {
  */
 export function AppBar() {
   const live = useApp((s) => s.live);
+  const watching = useApp((s) => s.watching);
   useApp((s) => s.settings.shortcuts);
   const page = useApp((s) => s.page);
   // A place in the app: the one being looked at is marked, and pressing it again leads back to the canvas.
@@ -69,6 +70,11 @@ export function AppBar() {
       </nav>
       <span className="appbar-group appbar-status" role="group" aria-label="What needs you">
         {!live && <span className="warning">Reconnecting…</span>}
+        {watching && (
+          <Badge title="This device is a watcher on this server: you can look at everything here, and change nothing. What you try to change is refused." data-testid="watching">
+            Watching
+          </Badge>
+        )}
         <ForYou />
         {screen('settings.show', 'Settings', 'How the page looks, and notifications', 'toolbar-settings')}
         {screen('help.show', 'Help', 'What you can do here, and the keyboard shortcuts', 'toolbar-help')}

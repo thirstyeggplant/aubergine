@@ -20,6 +20,8 @@ describe('the words of a device', () => {
     expect(deviceWords(device(), NOW, false)).toEqual({ name: 'Phone', known: ['added 3 days ago', 'never used'], chip: null, thisDevice: false });
     expect(deviceWords(device({ person: 'Ada' }), NOW, false).known).toEqual(['for Ada', 'added 3 days ago', 'never used']);
     expect(deviceWords(device({ person: null }), NOW, false).known).toEqual(['added 3 days ago', 'never used']);
+    expect(deviceWords(device({ person: 'Ada', role: 'watcher' }), NOW, false).known).toEqual(['looks only', 'for Ada', 'added 3 days ago', 'never used']);
+    expect(deviceWords(device({ role: 'owner' }), NOW, false).known).toEqual(['added 3 days ago', 'never used']);
     expect(deviceWords(device({ lastUsedAt: at(5 * MIN) }), NOW, true)).toEqual({ name: 'Phone', known: ['added 3 days ago', 'last used 5 min ago'], chip: null, thisDevice: true });
   });
 

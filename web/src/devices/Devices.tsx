@@ -4,7 +4,7 @@ import { ApiError, api } from '../api';
 import { runCommand } from '../commands';
 import { useApp } from '../store';
 import { revokedHere } from '../linking/linking';
-import { Badge, Button, EmptyState, ScreenHead } from '../ui';
+import { Badge, Button, EmptyState, ScreenHead, Segmented } from '../ui';
 import { QrCode } from './QrCode';
 import { countdownWords, deviceWords, devicesInOrder, signInAddress } from './words';
 
@@ -117,6 +117,7 @@ export function AddDeviceDialog() {
 function AddDevice({ close }: { close: () => void }) {
   const [name, setName] = useState('Phone');
   const [person, setPerson] = useState('');
+  const [role, setRole] = useState<'owner' | 'watcher'>('owner');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** The code and where it is used. Held here only: dropped when the dialog closes or the code runs out. */
@@ -146,7 +147,7 @@ function AddDevice({ close }: { close: () => void }) {
     setError(null);
     setRanOut(false);
     try {
-      const answer = await api.makePairingCode(name.trim(), person.trim() === '' ? null : person.trim());
+      const answer = await api.makePairingCode(name.trim(), person.trim() === '' ? null : person.trim(), role === 'watcher');
       setNow(Date.now());
       setMade(answer);
       // The form it was typed in is gone: the dialog keeps the keyboard, so that Escape still closes it.
@@ -218,7 +219,24 @@ function AddDevice({ close }: { close: () => void }) {
               <span>Who it is for, if not you</span>
               <input className="ui-field" value={person} placeholder="Nobody is named" maxLength={80} onChange={(e) => setPerson(e.target.value)} data-testid="add-device-person" />
             </label>
-            <p className="ui-meta">A name here says whose device did something, in this list and in Activity. It limits nothing: whoever signs in with the code is the owner here, with a shell on this computer.</p>
+            <p className="ui-meta">A name here says whose device did something, in this list and in Activity. It limits nothing.</p>
+            <div className="wf-field">
+              <span id="add-device-role">What it may do</span>
+              <Segmented
+                label="What it may do"
+                value={role}
+                onChange={setRole}
+                options={[
+                  { value: 'owner', label: 'Everything', testid: 'add-device-owner' },
+                  { value: 'watcher', label: 'Look only', testid: 'add-device-watcher' },
+                ]}
+              />
+            </div>
+            <p className="ui-meta" data-testid="add-device-role-says">
+              {role === 'watcher'
+                ? 'A watcher sees every canvas and project, and what every terminal shows unless the terminal is people only. It can type nothing, start nothing and change nothing.'
+                : 'Whoever signs in with the code is the owner here, with a shell on this computer.'}
+            </p>
             <div className="dialog-actions">
               <Button kind="primary" type="submit" busy={busy} disabled={!valid} data-testid="add-device-go">
                 {ranOut ? 'Make another code' : 'Make a code'}
