@@ -62,7 +62,7 @@ export const madeUp = (now: number): Session => {
     typedBy: null,
     recap: null,
     takesMessages: false,
-    theme: null, group: null,
+    theme: null, group: null, groupColor: null,
     untold: null,
     messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null },
     links: [],

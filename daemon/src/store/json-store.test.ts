@@ -34,7 +34,7 @@ function withSession(state: AppState, name: string): AppState {
       noteLog: [],
       agent: null,
       parkedFrom: null, peopleOnly: false, typedBy: null,
-    recap: null, takesMessages: false, theme: null, group: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null,
+    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null,
     lastInputAt: null,
     lastOutputAt: null,
     tags: [], fields: [],
@@ -532,7 +532,7 @@ describe('JsonStore', () => {
     expect(state.sessions.map((session) => session.theme)).toEqual(before.sessions.map(() => null));
     // And a terminal's group: each terminal of the file is in none.
     expect(state.sessions.map((session) => session.group)).toEqual(before.sessions.map(() => null));
-    const sessionsBefore = (before.sessions as object[]).map((session) => ({ ...session, fields: [], theme: null, group: null }));
+    const sessionsBefore = (before.sessions as object[]).map((session) => ({ ...session, fields: [], theme: null, group: null, groupColor: null }));
     // And what a rule says it cannot do (a webhook that is not there, or was not sent): each rule of the file says nothing.
     expect(state.queue.rules.length).toBeGreaterThan(0);
     expect(state.queue.rules.map((rule) => rule.problem)).toEqual(state.queue.rules.map(() => null));

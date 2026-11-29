@@ -312,7 +312,7 @@ describe('the group of a terminal', () => {
     const set = await asOwner('PATCH', publicPaths.session(session.id), { group: 'backend' });
     expect(set.status, JSON.stringify(set.body)).toBe(200);
     expect(set.body.group).toBe('backend');
-    expect(grouped()).toEqual([{ type: 'session.grouped', sessionId: session.id, group: 'backend' }]);
+    expect(grouped()).toEqual([{ type: 'session.grouped', sessionId: session.id, group: 'backend', color: null }]);
     // The page's own route takes it the same way.
     expect((await asOwner('PATCH', paths.session(session.id), { group: 'web' })).body.group).toBe('web');
     // A change of something else leaves it as it was, and says nothing about it.
@@ -322,7 +322,7 @@ describe('the group of a terminal', () => {
     // Null: out of its group. A group alone is something to update.
     expect((await asOwner('PATCH', publicPaths.session(session.id), { group: null })).body.group).toBeNull();
     expect(now(session.id).group).toBeNull();
-    expect(grouped().at(-1)).toEqual({ type: 'session.grouped', sessionId: session.id, group: null });
+    expect(grouped().at(-1)).toEqual({ type: 'session.grouped', sessionId: session.id, group: null, color: null });
   });
 
   it('is refused with 400 for what is not a plain name, and nothing changes', async () => {
@@ -344,6 +344,48 @@ describe('the group of a terminal', () => {
     expect(grouped()).toEqual([]);
     expect((await call(writer, 'PATCH', publicPaths.session(session.id), { group: 'web' })).status).toBe(200);
     expect((await call(reader, 'GET', publicPaths.session(session.id))).body.group).toBe('web');
+  });
+
+  it('has a color that every terminal of it carries: given to all at once, taken on by one that joins, gone from one that leaves', async () => {
+    const [a, b, c] = [await make(), await make(), await make()];
+    await asOwner('PATCH', publicPaths.session(a.id), { group: 'web' });
+    await asOwner('PATCH', publicPaths.session(b.id), { group: 'web' });
+    expect(now(a.id).groupColor).toBeNull();
+    const before = grouped().length;
+    // Sent for one, it is the group's: both carry it, told in one step.
+    const set = await asOwner('PATCH', publicPaths.session(b.id), { groupColor: 'teal' });
+    expect(set.status, JSON.stringify(set.body)).toBe(200);
+    expect(set.body.groupColor).toBe('teal');
+    expect(grouped().slice(before)).toEqual([
+      { type: 'session.grouped', sessionId: b.id, group: 'web', color: 'teal' },
+      { type: 'session.grouped', sessionId: a.id, group: 'web', color: 'teal' },
+    ]);
+    // One that joins takes it on; one that joins with a color of its own gives that to all. The page's route does the same.
+    expect((await asOwner('PATCH', publicPaths.session(c.id), { group: 'web' })).body.groupColor).toBe('teal');
+    expect((await asOwner('PATCH', paths.session(c.id), { group: 'web', groupColor: '#a1b2c3' })).body.groupColor).toBe('#a1b2c3');
+    expect([a, b, c].map((s) => now(s.id).groupColor)).toEqual(['#a1b2c3', '#a1b2c3', '#a1b2c3']);
+    // A change of something else leaves it; one that leaves has none, and the others keep theirs.
+    await asOwner('PATCH', publicPaths.session(a.id), { tags: ['api'] });
+    expect((await asOwner('PATCH', publicPaths.session(c.id), { group: null })).body.groupColor).toBeNull();
+    expect([a, b].map((s) => now(s.id).groupColor)).toEqual(['#a1b2c3', '#a1b2c3']);
+    // Null: the color worked out from the name again, for all of them.
+    await asOwner('PATCH', publicPaths.session(a.id), { groupColor: null });
+    expect([a, b].map((s) => now(s.id).groupColor)).toEqual([null, null]);
+  });
+
+  it('refuses with 400 a color that is not one, and a color for a terminal in no group, and changes nothing', async () => {
+    const session = await make();
+    expect((await asOwner('PATCH', publicPaths.session(session.id), { groupColor: 'red' })).status).toBe(400);
+    expect((await asOwner('PATCH', publicPaths.session(session.id), { name: 'Not renamed', groupColor: 'red' })).status).toBe(400);
+    expect(now(session.id).name).not.toBe('Not renamed');
+    await asOwner('PATCH', publicPaths.session(session.id), { group: 'web', groupColor: 'red' });
+    for (const groupColor of ['none', 'mauve', '#ABCDEF', '#123', 7])
+      for (const url of [publicPaths.session(session.id), paths.session(session.id)])
+        expect((await asOwner('PATCH', url, { groupColor })).status, JSON.stringify(groupColor)).toBe(400);
+    expect(now(session.id).groupColor).toBe('red');
+    const writer = await makeToken('painter', ['read', 'sessions:write']);
+    expect((await call(sessionToken(ownerToken, session.id), 'PATCH', publicPaths.session(session.id), { groupColor: 'blue' })).status).toBe(403);
+    expect((await call(writer, 'PATCH', publicPaths.session(session.id), { groupColor: 'blue' })).body.groupColor).toBe('blue');
   });
 });
 

@@ -1,7 +1,7 @@
 import { needsUser, sortedCanvases, type AppState, type Canvas, type Layout, type Run, type Session } from '@aubergine/shared';
 import { SCOPE_FILTER, TAG_FILTER, TEXT_FILTER, filterById, type FilterContext } from './list-filters';
 import { listGroups } from './terminal-list';
-import { groupColor, groupFoldId } from './groups';
+import { groupFoldId, shownGroupColor } from './groups';
 
 /**
  * The terminal list as data: which rows there are, what state each is in,
@@ -332,7 +332,7 @@ export function buildItems(rows: readonly Row[], view: ListView): Item[] {
   const addSet = (name: string, members: readonly Row[], key: string, indented: boolean): void => {
     const id = groupFoldId(name);
     const collapsed = view.collapsedGroups.includes(id);
-    items.push({ kind: 'set', id, key, name, color: groupColor(name), count: members.length, waiting: members.filter((row) => row.state === 'waiting').length, collapsed, indented });
+    items.push({ kind: 'set', id, key, name, color: shownGroupColor(members.map((row) => row.session), name), count: members.length, waiting: members.filter((row) => row.state === 'waiting').length, collapsed, indented });
     if (!collapsed) for (const row of members) items.push({ kind: 'row', row, indented: true });
   };
 

@@ -1,18 +1,24 @@
-import { NAMED_COLORS, type NamedColor } from '@aubergine/shared';
+import { NAMED_COLORS, groupColorOf, type GroupColor, type NamedColor } from '@aubergine/shared';
 
 /**
  * A group of terminals, as the page draws it. A group is a name that terminals carry (`Session.group`), at most one
- * each; the terminals with the same name are the group, on whatever canvas they are. Nothing else is stored about a
- * group, so its color is worked out from its name, and whether it is folded is this browser's (the list's view).
+ * each; the terminals with the same name are the group, on whatever canvas they are. Its color is the one chosen for
+ * it, which its terminals carry too (`Session.groupColor`), else one worked out from its name; whether it is folded
+ * is this browser's (the list's view).
  */
 
 const GROUP_COLORS: readonly NamedColor[] = NAMED_COLORS.filter((color) => color !== 'none' && color !== 'gray');
 
-/** The color of a group: always the same for the same name, one of the named colors. */
+/** The color of a group for which none was chosen: always the same for the same name, one of the named colors. */
 export function groupColor(name: string): NamedColor {
   let hash = 0;
   for (let i = 0; i < name.length; i += 1) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
   return GROUP_COLORS[hash % GROUP_COLORS.length] as NamedColor;
+}
+
+/** The color a group is drawn in: the one chosen for it, which its terminals carry, else the one worked out from its name. */
+export function shownGroupColor(sessions: readonly { group?: string | null; groupColor?: GroupColor | null }[], name: string): GroupColor {
+  return groupColorOf(sessions, name) ?? (groupColor(name) as GroupColor);
 }
 
 /** What a group is called among the folded things of the list's view. The list and the canvas ask the same. */

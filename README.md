@@ -859,6 +859,18 @@ The list costs nothing to keep open, also with hundreds of terminals: it is draw
 - × on a node **parks** the terminal: the node leaves the canvas but the shell keeps running. **Parked** in the toolbar, with their number, lists parked terminals; restore one, or end it for good (this asks first).
 - When a shell exits by itself, its node stays and offers **Restart here** (a new shell in the same folder) and **Remove**.
 
+### Groups of terminals
+
+Terminals can be put into a group, as a browser groups tabs. **Group…** in a terminal's title menu, its row's menu or the palette asks for the group's name: type a new one, or press one there is. A terminal is in one group at most.
+
+- On the canvas an outline goes round the group's terminals, with a label in the group's color. Drag the label to move them together, double-click it to rename the group, and press its arrow to fold the terminals away (their shells keep running) or bring them back.
+- In the list the group's terminals stand together under a heading in the same color, which folds the same group; folded in one place is folded in both, and this browser remembers it. **By group** in the Filter menu lists every group whole.
+- A group is a name its terminals carry, so it may hold terminals of several canvases: the label says how many are elsewhere, and its menu goes to them or brings them all here.
+- The dot in the label picks the group's **color**: one of the named colors, or one of your own. The dashed dot goes back to the color worked out from the group's name.
+- **Ungroup** in the label's menu ends the group; the terminals stay where they are.
+
+A program sets the same with `group` and `groupColor` on `PATCH /v1/sessions/<id>` (a color sent for one terminal is given to every terminal of its group), and an agent with the MCP tool `session_group`.
+
 ### One terminal by itself in a browser tab
 
 A terminal that is running on a canvas can also be open by itself in a browser tab, filling the window: **Tab ↗** in its title beside **Details**, **Open in new browser tab** in the menu (**⋯**) of its title, in its row's menu in the list, or in the palette. Its address is `/t/<terminal>`. We call this the focus view.
@@ -2087,7 +2099,7 @@ It never reads your sign-in, and it has no tool for what only you may do: making
 |---|---|
 | a terminal's own token | `workflow_status`, `workflow_done`, `workflow_blocked`, `workflow_goto`, `note_add`, `attention_set`, `draft_brief`, `draft_propose_element`, `draft_propose_workflow`, `themes_list`, `theme_propose`, `messages_inbox`, `message_reply`, `message_send`, `repository_workflows`: its own work, on its own terminal only |
 | `read` | `queue_read`, `for_you_read`, `where_am_i`, `board`, `themes_list`, `library_list`, `library_show`, `canvases_list`, `sessions_list`, `session_get`, `notes_read`, `workflows_list`, `runs_list`, `run_get`, `workflow_status`, `repository_workflows` |
-| `sessions:write` | `session_start`, `session_move`, `session_park` |
+| `sessions:write` | `session_start`, `session_move`, `session_park`, `session_group` |
 | `notes:write` | `note_add`, `note_write` |
 | `runs:write` | `workflow_run`, `element_run`, `workflow_done`, `workflow_blocked`, `workflow_goto` |
 | `tasks:write` | `task_propose`, `ask_owner` |

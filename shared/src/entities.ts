@@ -103,6 +103,11 @@ export const CustomColor = z.string().regex(/^#[0-9a-f]{6}$/, 'A color is one of
 /** The color of a terminal, a frame or a canvas tab: a named one, or one of the owner's own. */
 export const NodeColor = z.union([NamedColor, CustomColor]);
 export type NodeColor = z.infer<typeof NodeColor>;
+/** The color of a group of terminals, where one was chosen: a named one (never `none`), or `#rrggbb`. */
+export const GroupColor = z
+  .union([NamedColor.exclude(['none']), CustomColor])
+  .describe('The color of the group the terminal is in: one of the named colors (red, orange, yellow, lime, green, teal, cyan, blue, indigo, purple, pink, brown, gray), or # and six hexadecimal digits in lower case. Every terminal of a group carries the same one.');
+export type GroupColor = z.infer<typeof GroupColor>;
 export const isNamedColor = (color: string): color is NamedColor => (NAMED_COLORS as readonly string[]).includes(color);
 
 /** Where a parked session sat, so that it can be put back. */
@@ -277,6 +282,8 @@ export const Session = z.object({
   theme: ThemeId.nullable().default(null),
   /** The name of the group it is in, or null. Terminals with the same name (within a project) are one group; there is no group of its own. Not terminal content, and not written into a project file. */
   group: GroupName.nullable().default(null),
+  /** The color chosen for its group, or null: the group's color is then worked out from its name. Every terminal of a group carries the same one (`groupChange`); null while it is in no group. */
+  groupColor: GroupColor.nullable().default(null),
   /** For a parked session: the canvas it came from and where it sat there. */
   parkedFrom: ParkedPlace.nullable().default(null),
   /** "People only": no token may read this terminal or type into it, whatever its scopes. Only the owner changes this. */

@@ -46,6 +46,9 @@ import {
   isLocalHome,
   isLocalHost,
   projectById,
+  groupChange,
+  type GroupChange,
+  type GroupColor,
 } from '@aubergine/shared';
 import type { StateHub } from './state-hub';
 import type { HistorySearch, RuntimeSession, SessionRuntime } from './runtime/runtime';
@@ -244,13 +247,28 @@ export class Sessions {
     }
   }
 
+  /** What a change of a terminal's group, or of its group's color, comes to for the terminals of its project. Throws for one that cannot be. */
+  private grouping(sessionId: string, changes: Pick<UpdateSessionRequest, 'group' | 'groupColor'>): GroupChange<GroupColor>[] {
+    const session = this.find(sessionId);
+    if (changes.group === undefined && changes.groupColor === undefined) return [];
+    const result = groupChange(this.hub.state.sessions.filter((s) => s.projectId === session.projectId), sessionId, changes);
+    if ('problem' in result) throw new BadInputError(result.problem);
+    return result.changes;
+  }
+
+  /** Refuses, before anything is changed, a change of a group's color that cannot be. */
+  checkGroup(sessionId: string, changes: Pick<UpdateSessionRequest, 'group' | 'groupColor'>): void {
+    this.grouping(sessionId, changes);
+  }
+
   update(sessionId: string, changes: UpdateSessionRequest): Session {
-    this.find(sessionId);
+    const grouping = this.grouping(sessionId, changes);
     if (changes.name !== undefined) this.hub.emit({ type: 'session.renamed', sessionId, name: changes.name });
     if (changes.note !== undefined) this.hub.emit({ type: 'session.noted', sessionId, note: changes.note });
     if (changes.tags !== undefined) this.hub.emit({ type: 'session.tagged', sessionId, tags: changes.tags });
     if (changes.theme !== undefined) this.hub.emit({ type: 'session.themed', sessionId, theme: changes.theme });
-    if (changes.group !== undefined) this.hub.emit({ type: 'session.grouped', sessionId, group: changes.group });
+    // A group's color is every member's: the terminals of the group that carried another are changed in the same step.
+    if (grouping.length > 0) this.hub.atomically(() => grouping.forEach((change) => this.hub.emit({ type: 'session.grouped', ...change })));
     // What is sent is the owner's, except a field sent as it stood, which keeps who set it.
     if (changes.fields !== undefined) this.hub.emit({ type: 'session.fields', sessionId, fields: ownerSetFields(this.find(sessionId).fields, changes.fields) });
     return this.find(sessionId);
@@ -845,7 +863,7 @@ export class Sessions {
       noteLog: [],
       agent: null,
       parkedFrom: null, peopleOnly: false, typedBy: null,
-    recap: null, takesMessages: false, theme: null, group: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null,
+    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null,
       lastInputAt: null,
       lastOutputAt: null,
       tags, fields: [],

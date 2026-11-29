@@ -57,7 +57,7 @@ describe('which tools a credential is offered', () => {
     expect(names(token(['terminal:read']))).toEqual(['terminal_screen', 'terminal_output', 'terminal_search']);
     expect(names(token(['terminal:input']))).toEqual(['terminal_send', 'terminal_keys', 'terminal_run']);
     expect(names(token(['notes:write']))).toEqual(['note_add', 'link_add', 'link_remove', 'note_write']);
-    expect(names(token(['sessions:write']))).toEqual(['session_start', 'session_move', 'session_park']);
+    expect(names(token(['sessions:write']))).toEqual(['session_start', 'session_move', 'session_park', 'session_group']);
     expect(names(token(['runs:write']))).toEqual(['workflow_done', 'workflow_blocked', 'workflow_goto', 'workflow_run', 'element_run']);
     expect(names(token(['workflows:write']))).toEqual(['draft_propose_element', 'draft_propose_workflow', 'theme_propose', 'library_request_install']);
     expect(names(token(['read'])).filter((name) => name.startsWith('library'))).toEqual(['library_list', 'library_show']);

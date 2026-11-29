@@ -311,6 +311,7 @@ export type ListCanvasSessionsResult = {
     }[];
     theme: string | null;
     group: string | null;
+    groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -486,6 +487,7 @@ export type StartSessionResult = {
     }[];
     theme: string | null;
     group: string | null;
+    groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -669,6 +671,7 @@ export type ListSessionsResult = {
     }[];
     theme: string | null;
     group: string | null;
+    groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -823,6 +826,7 @@ export type GetSessionResult = {
   }[];
   theme: string | null;
   group: string | null;
+  groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
   parkedFrom: {
     canvasId: string;
     rect: {
@@ -927,6 +931,8 @@ export type UpdateSessionBody = {
   theme?: string | null;
   /** The name of the group the terminal is in: terminals with the same group name (within a project) are one group, on whatever canvas they are. `null` takes the terminal out of its group. */
   group?: string | null;
+  /** The color of the group the terminal is in: one of the named colors (red, orange, yellow, lime, green, teal, cyan, blue, indigo, purple, pink, brown, gray), or # and six hexadecimal digits in lower case. It is the color of the whole group: every terminal of that group (within the project) is given it in the same step. `null` goes back to the color worked out from the group's name. Left out, a terminal that joins a group takes the color that group has. Refused with 400 for a terminal in no group. */
+  groupColor?: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
 };
 
 export type UpdateSessionResult = {
@@ -992,6 +998,7 @@ export type UpdateSessionResult = {
   }[];
   theme: string | null;
   group: string | null;
+  groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
   parkedFrom: {
     canvasId: string;
     rect: {
@@ -1155,6 +1162,7 @@ export type MoveSessionResult = {
     }[];
     theme: string | null;
     group: string | null;
+    groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -1318,6 +1326,7 @@ export type ParkSessionResult = {
   }[];
   theme: string | null;
   group: string | null;
+  groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
   parkedFrom: {
     canvasId: string;
     rect: {
@@ -1476,6 +1485,7 @@ export type RestoreSessionResult = {
     }[];
     theme: string | null;
     group: string | null;
+    groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -9637,6 +9647,7 @@ export type ProtectSessionResult = {
   }[];
   theme: string | null;
   group: string | null;
+  groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
   parkedFrom: {
     canvasId: string;
     rect: {
@@ -9794,6 +9805,7 @@ export type SetTakesMessagesResult = {
   }[];
   theme: string | null;
   group: string | null;
+  groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
   parkedFrom: {
     canvasId: string;
     rect: {
@@ -11707,7 +11719,7 @@ export interface Client {
    */
   getSession(args: { sessionId: string } & CallOptions): Promise<GetSessionResult>;
   /**
-   * Rename or tag a session, change its fields, its color theme or its group, or change its pinned note.
+   * Rename or tag a session, change its fields, its color theme, its group or the group's color, or change its pinned note.
    *
    * `PATCH /v1/sessions/{sessionId}`. Scope: `sessions:write`.
    */
