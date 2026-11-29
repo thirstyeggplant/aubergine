@@ -287,6 +287,7 @@ To see workflows and runs: workflows_list, runs_list, run_get. To see every run 
 (Needs an API token with the scope sessions:write.)
 
 To start a terminal, move one to another canvas, or park one: session_start, session_move, session_park. A new terminal is a plain shell; starting it with a command also needs leave to type into it.
+To put a terminal into a group of terminals, take it out, or give its group a color: session_group. A group is a name its terminals carry; the owner sees them outlined together and can fold them away.
 
 (Needs an API token with the scope notes:write.)
 

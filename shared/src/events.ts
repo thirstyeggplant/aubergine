@@ -29,6 +29,7 @@ import {
   placeOfSession,
   type AppState,
   type Layout,
+  GroupColor,
 } from './entities';
 import { ApiToken } from './tokens';
 import { Device } from './devices';
@@ -93,8 +94,8 @@ export const ChangeEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('session.fields'), sessionId: Id, fields: TerminalFields }),
   /** The terminal's own color theme was chosen, or cleared (null: the default for terminals). */
   z.object({ type: z.literal('session.themed'), sessionId: Id, theme: ThemeId.nullable() }),
-  /** The terminal was put into a group, or taken out of one (null). */
-  z.object({ type: z.literal('session.grouped'), sessionId: Id, group: GroupName.nullable() }),
+  /** The terminal was put into a group, or taken out of one (null), or its group was given a color (null: the one worked out from its name). */
+  z.object({ type: z.literal('session.grouped'), sessionId: Id, group: GroupName.nullable(), color: GroupColor.nullable() }),
   /** "People only" was switched on or off. */
   z.object({ type: z.literal('session.protected'), sessionId: Id, peopleOnly: z.boolean() }),
   /** The owner changed whether the session takes messages from other terminals while it is "people only". */
@@ -294,7 +295,7 @@ export function applyEvent(state: AppState, event: ChangeEvent): AppState {
     case 'session.themed':
       return patchSession(state, event.sessionId, { theme: event.theme });
     case 'session.grouped':
-      return patchSession(state, event.sessionId, { group: event.group });
+      return patchSession(state, event.sessionId, { group: event.group, groupColor: event.color });
     case 'session.untold':
       return patchSession(state, event.sessionId, { untold: event.untold });
     case 'session.takesMessages':

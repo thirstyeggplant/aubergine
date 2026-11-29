@@ -21,6 +21,7 @@ import {
   SessionName,
   SessionNote,
   Tags,
+  GroupColor,
 } from './entities';
 import { ActivityEntry, AgentToolsChoice, TokenView } from './tokens';
 import { CanvasChanges, ChangeEvent } from './events';
@@ -274,9 +275,9 @@ export type CreateSessionResponse = z.infer<typeof CreateSessionResponse>;
 
 /** PATCH body: any of the fields the user can edit. */
 export const UpdateSessionRequest = z
-  .object({ name: SessionName, note: SessionNote, tags: Tags, fields: FieldsInput, theme: ThemeId.nullable(), group: GroupName.nullable() })
+  .object({ name: SessionName, note: SessionNote, tags: Tags, fields: FieldsInput, theme: ThemeId.nullable(), group: GroupName.nullable(), groupColor: GroupColor.nullable() })
   .partial()
-  .refine((body) => body.name !== undefined || body.note !== undefined || body.tags !== undefined || body.fields !== undefined || body.theme !== undefined || body.group !== undefined, 'Nothing to update');
+  .refine((body) => body.name !== undefined || body.note !== undefined || body.tags !== undefined || body.fields !== undefined || body.theme !== undefined || body.group !== undefined || body.groupColor !== undefined, 'Nothing to update');
 export type UpdateSessionRequest = z.infer<typeof UpdateSessionRequest>;
 
 /** PUT body for a node: where it is, and optionally its color. */
@@ -725,7 +726,7 @@ export const StartSessionRequest = z.object({
 });
 export type StartSessionRequest = z.infer<typeof StartSessionRequest>;
 
-/** Body of changing a session: any of its name, its tags, its fields, its color theme and its group. `tags` and `fields` each replace the whole list. */
+/** Body of changing a session: any of its name, its tags, its fields, its color theme, its group and the group's color. `tags` and `fields` each replace the whole list. */
 export const PatchSessionRequest = z
   .object({
     name: SessionName,
@@ -734,9 +735,10 @@ export const PatchSessionRequest = z
     fields: FieldsInput,
     theme: ThemeId.nullable().describe("The color theme the terminal's body is drawn in, whatever the page is drawn in: one of the IDs of the color themes, built-in or a theme file the server has read (another is refused with 400). `null` clears it: the terminal is then drawn in the default for terminals, or as the page is."),
     group: GroupName.nullable().describe('The name of the group the terminal is in: terminals with the same group name (within a project) are one group, on whatever canvas they are. `null` takes the terminal out of its group.'),
+    groupColor: GroupColor.nullable().describe('The color of the group the terminal is in: one of the named colors (red, orange, yellow, lime, green, teal, cyan, blue, indigo, purple, pink, brown, gray), or # and six hexadecimal digits in lower case. It is the color of the whole group: every terminal of that group (within the project) is given it in the same step. `null` goes back to the color worked out from the group\'s name. Left out, a terminal that joins a group takes the color that group has. Refused with 400 for a terminal in no group.'),
   })
   .partial()
-  .refine((body) => body.name !== undefined || body.tags !== undefined || body.note !== undefined || body.fields !== undefined || body.theme !== undefined || body.group !== undefined, 'Nothing to update');
+  .refine((body) => body.name !== undefined || body.tags !== undefined || body.note !== undefined || body.fields !== undefined || body.theme !== undefined || body.group !== undefined || body.groupColor !== undefined, 'Nothing to update');
 export type PatchSessionRequest = z.infer<typeof PatchSessionRequest>;
 
 /** A session together with where it is. */

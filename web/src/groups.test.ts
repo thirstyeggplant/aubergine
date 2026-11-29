@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NAMED_COLORS } from '@aubergine/shared';
-import { GROUP_LABEL, GROUP_PAD, elsewhereOf, groupColor, groupFoldId, isGroupFolded, outlineOf, withGroupFolded } from './groups';
+import { GROUP_LABEL, GROUP_PAD, elsewhereOf, groupColor, groupFoldId, isGroupFolded, outlineOf, shownGroupColor, withGroupFolded } from './groups';
 
 describe('a group of terminals, as the page draws it', () => {
   it('has a color of its name: always the same, a named one, never none', () => {
@@ -41,5 +41,13 @@ describe('a group of terminals, as the page draws it', () => {
     ];
     expect(elsewhereOf(members, canvases, 'one')).toEqual({ canvases: [{ id: 'two', name: 'Deploys', sessionIds: ['b', 'd'] }], parked: ['c'] });
     expect(elsewhereOf(members, canvases, 'two').canvases).toEqual([{ id: 'one', name: 'Main', sessionIds: ['a'] }]);
+  });
+});
+
+describe('the color a group is drawn in', () => {
+  it('is the one its terminals carry, else the one worked out from its name', () => {
+    expect(shownGroupColor([{ group: 'web', groupColor: null }, { group: 'web', groupColor: '#102030' }], 'web')).toBe('#102030');
+    expect(shownGroupColor([{ group: 'web', groupColor: null }], 'web')).toBe(groupColor('web'));
+    expect(shownGroupColor([{ group: 'api', groupColor: 'red' }], 'web')).toBe(groupColor('web'));
   });
 });

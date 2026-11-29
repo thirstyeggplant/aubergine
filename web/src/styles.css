@@ -1098,6 +1098,11 @@ code {
 .group-title .ui-menu-button {
   margin-left: auto;
 }
+/* The palette opens under the label's own corner, not to its left, where nothing of the group is. */
+.group-title .color-palette {
+  left: calc(-1 * var(--space-2));
+  right: auto;
+}
 .list-set {
   border-top: none;
   background: none;

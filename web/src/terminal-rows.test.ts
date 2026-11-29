@@ -49,7 +49,7 @@ function session(name: string, extra: Partial<Session> = {}): Session {
     noteLog: [],
     agent: null,
     parkedFrom: null, peopleOnly: false, typedBy: null,
-    recap: null, takesMessages: false, theme: null, group: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null,
+    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null,
     lastInputAt: null,
     lastOutputAt: null,
     tags: [], fields: [],
@@ -233,7 +233,7 @@ describe('grouping and sorting', () => {
   /** The sample with some of its terminals put into groups, by name. */
   const grouped = (groups: Record<string, string>): Row[] => {
     let next = app;
-    for (const s of app.sessions) if (groups[s.name]) next = applyEvent(next, { type: 'session.grouped', sessionId: s.id, group: groups[s.name] as string });
+    for (const s of app.sessions) if (groups[s.name]) next = applyEvent(next, { type: 'session.grouped', sessionId: s.id, group: groups[s.name] as string, color: null });
     return createRowSelector()(next);
   };
 

@@ -8539,6 +8539,21 @@ test('groups of terminals: a terminal is put into a group from its title with th
   await dialog.getByTestId('group-choice').filter({ hasText: 'release' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(outline.getByTestId('group-count')).toHaveText('2');
+  // The group's color is chosen from the dot in its label: the outline and the list's heading are drawn in it.
+  const dot = outline.getByRole('button', { name: 'Pick a color for the group release' });
+  const worked = (await outline.getAttribute('class'))!.match(/color-[a-z]+/)![0];
+  const other = worked === 'color-pink' ? 'teal' : 'pink';
+  await dot.click();
+  await outline.getByTestId('color-palette').getByRole('menuitemradio', { name: other, exact: true }).click();
+  await expect(outline).toHaveClass(new RegExp(`color-${other}`));
+  await expect(page.getByTestId('list-set').locator('.group-chip')).toHaveClass(new RegExp(`color-${other}`));
+  // No color: the one worked out from its name again.
+  await dot.click();
+  await outline.getByTestId('color-palette').getByRole('menuitemradio', { name: 'none', exact: true }).click();
+  await expect(outline).toHaveClass(new RegExp(worked));
+  await dot.click();
+  await outline.getByTestId('color-palette').getByRole('menuitemradio', { name: other, exact: true }).click();
+  await expect(outline).toHaveClass(new RegExp(`color-${other}`));
   // The outline holds both terminals.
   const box = async (locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> => (await locator.boundingBox())!;
   const around = await box(outline);

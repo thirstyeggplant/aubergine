@@ -1,5 +1,7 @@
 import { api, isSuperseded } from './api';
 import { canvasActions } from './canvas-actions';
+import type { GroupColor } from '@aubergine/shared';
+import { groupColorOf } from '@aubergine/shared';
 import { isGroupFolded, withGroupFolded } from './groups';
 import { useApp } from './store';
 
@@ -39,7 +41,18 @@ export function renameGroup(name: string, next: string): void {
   if (next === name) return;
   const state = useApp.getState();
   if (isGroupFolded(state.listView.collapsedGroups, name)) state.setListView({ collapsedGroups: withGroupFolded(withGroupFolded(state.listView.collapsedGroups, name, false), next, true) });
-  for (const session of members(name)) void setGroup(session.id, next).catch(said(`Could not rename the group for "${session.name}"`));
+  // The color chosen for it goes with the name; a group that joins another takes that one's.
+  const color = members(next).length > 0 ? undefined : groupColorOf(members(name), name);
+  for (const session of members(name))
+    void api
+      .updateSession(session.id, { group: next, ...(color !== undefined ? { groupColor: color } : {}) })
+      .catch(said(`Could not rename the group for "${session.name}"`));
+}
+
+/** Gives a group a color, or (null) the one worked out from its name again. Asked of one terminal: the server gives it to every terminal of the group. */
+export function colorGroup(name: string, color: GroupColor | null): void {
+  const first = members(name)[0];
+  if (first) void api.updateSession(first.id, { groupColor: color }).catch(said(`Could not change the color of the group "${name}"`));
 }
 
 /** Ends a group: its terminals stay where they are, in no group. */

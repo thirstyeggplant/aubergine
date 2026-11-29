@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { GROUP_NAME_MAX, GroupName, groupsOf, membersOf } from './groups';
+import { GROUP_NAME_MAX, GroupName, groupChange, groupColorOf, groupsOf, membersOf } from './groups';
 import { applyEvent } from './events';
 import { PatchSessionRequest, UpdateSessionRequest } from './protocol';
-import { Session, createInitialState } from './entities';
+import { GroupColor, Session, createInitialState } from './entities';
 import { newId } from './ids';
 
 describe('the name of a group', () => {
@@ -48,10 +48,10 @@ describe('the group of a session', () => {
 
   it('changes by its one event, through the shared reducer', () => {
     const withIt = { ...state, sessions: [session] };
-    const grouped = applyEvent(withIt, { type: 'session.grouped', sessionId: session.id, group: 'web' });
+    const grouped = applyEvent(withIt, { type: 'session.grouped', sessionId: session.id, group: 'web', color: null });
     expect(grouped.sessions[0]!.group).toBe('web');
-    expect({ ...grouped.sessions[0], group: null }).toEqual(session);
-    expect(applyEvent(grouped, { type: 'session.grouped', sessionId: session.id, group: null }).sessions[0]!.group).toBeNull();
+    expect({ ...grouped.sessions[0], group: null, groupColor: null }).toEqual(session);
+    expect(applyEvent(grouped, { type: 'session.grouped', sessionId: session.id, group: null, color: null }).sessions[0]!.group).toBeNull();
   });
 
   it('is sent in the bodies that change a session: a name, or null to take it out; left out is not null', () => {
@@ -62,5 +62,61 @@ describe('the group of a session', () => {
       for (const group of ['', 'a\nb', 3, {}, 'x'.repeat(GROUP_NAME_MAX + 1)]) expect(Body.safeParse({ group }).success, JSON.stringify(group)).toBe(false);
     }
     expect(() => z.toJSONSchema(PatchSessionRequest, { io: 'input' })).not.toThrow();
+  });
+});
+
+describe('the color of a group', () => {
+  it('is a named color but never none, or # and six lower-case hexadecimal digits', () => {
+    for (const color of ['red', 'gray', '#12ab9f']) expect(GroupColor.parse(color)).toBe(color);
+    for (const color of ['none', 'mauve', '#12AB9F', '#123', 'rgb(1,2,3)', '', 4]) expect(GroupColor.safeParse(color).success, JSON.stringify(color)).toBe(false);
+    expect(() => z.toJSONSchema(GroupColor)).not.toThrow();
+  });
+
+  it('is none in a stored session without it, and is sent in both bodies, where left out is not null', () => {
+    const session = Session.parse({ id: newId(), projectId: newId(), name: 'build', createdAt: '2026-01-01T00:00:00.000Z' });
+    expect(session.groupColor).toBeNull();
+    for (const Body of [PatchSessionRequest, UpdateSessionRequest]) {
+      expect(Body.parse({ groupColor: 'teal' })).toEqual({ groupColor: 'teal' });
+      expect(Body.parse({ groupColor: null })).toEqual({ groupColor: null });
+      expect(Body.parse({ group: 'web' })).toEqual({ group: 'web' });
+      expect(Body.safeParse({ groupColor: 'none' }).success).toBe(false);
+    }
+  });
+
+  it('is the one a terminal of the group carries, else null', () => {
+    const sessions = [{ group: 'web', groupColor: null }, { group: 'api', groupColor: 'red' }, { group: 'web', groupColor: '#102030' }, {}];
+    expect(groupColorOf(sessions, 'web')).toBe('#102030');
+    expect(groupColorOf(sessions, 'api')).toBe('red');
+    expect(groupColorOf(sessions, 'none such')).toBeNull();
+  });
+
+  const s = (id: string, group: string | null, groupColor: string | null = null) => ({ id, group, groupColor });
+
+  it('is given to every terminal of the group when it is sent', () => {
+    const all = [s('a', 'web'), s('b', 'web'), s('c', 'api', 'red'), s('d', null)];
+    expect(groupChange(all, 'a', { groupColor: 'teal' })).toEqual({ changes: [{ sessionId: 'a', group: 'web', color: 'teal' }, { sessionId: 'b', group: 'web', color: 'teal' }] });
+    // Null goes back to the one from the name, for all of them; the same again changes nothing.
+    const teal = [s('a', 'web', 'teal'), s('b', 'web', 'teal')];
+    expect(groupChange(teal, 'b', { groupColor: null })).toEqual({ changes: [{ sessionId: 'b', group: 'web', color: null }, { sessionId: 'a', group: 'web', color: null }] });
+    expect(groupChange(teal, 'b', { groupColor: 'teal' })).toEqual({ changes: [] });
+  });
+
+  it('is taken on by a terminal that joins, unless one is sent with it', () => {
+    const all = [s('a', 'web', 'teal'), s('b', null), s('c', 'api', 'red')];
+    expect(groupChange(all, 'b', { group: 'web' })).toEqual({ changes: [{ sessionId: 'b', group: 'web', color: 'teal' }] });
+    expect(groupChange(all, 'c', { group: 'web' })).toEqual({ changes: [{ sessionId: 'c', group: 'web', color: 'teal' }] });
+    expect(groupChange(all, 'b', { group: 'web', groupColor: 'pink' })).toEqual({ changes: [{ sessionId: 'b', group: 'web', color: 'pink' }, { sessionId: 'a', group: 'web', color: 'pink' }] });
+    // A new group begins with none, whatever the terminal carried.
+    expect(groupChange(all, 'c', { group: 'new' })).toEqual({ changes: [{ sessionId: 'c', group: 'new', color: null }] });
+  });
+
+  it('is gone from a terminal that leaves, and refused for one in no group', () => {
+    const all = [s('a', 'web', 'teal'), s('b', 'web', 'teal'), s('d', null)];
+    expect(groupChange(all, 'a', { group: null })).toEqual({ changes: [{ sessionId: 'a', group: null, color: null }] });
+    expect(groupChange(all, 'd', { group: null })).toEqual({ changes: [] });
+    expect(groupChange(all, 'd', { groupColor: null })).toEqual({ changes: [] });
+    expect(groupChange(all, 'd', { groupColor: 'red' })).toHaveProperty('problem');
+    expect(groupChange(all, 'a', { group: null, groupColor: 'red' })).toHaveProperty('problem');
+    expect(groupChange(all, 'd', { group: 'web', groupColor: null })).toEqual({ changes: [{ sessionId: 'd', group: 'web', color: null }, { sessionId: 'a', group: 'web', color: null }, { sessionId: 'b', group: 'web', color: null }] });
   });
 });

@@ -414,7 +414,7 @@ function TerminalsSection() {
                     <span className="list-chevron" aria-hidden="true">
                       {item.collapsed ? '▸' : '▾'}
                     </span>
-                    <span className={`ui-chip group-chip ${colorClass(item.color)}`}>{item.name}</span>
+                    <span className={`ui-chip group-chip ${colorClass(item.color)}`} style={colorStyle(item.color)}>{item.name}</span>
                     <span className="list-count">{item.count}</span>
                     {item.collapsed && item.waiting > 0 && <span className="list-set-waiting">{item.waiting} waiting</span>}
                   </button>

@@ -1,10 +1,11 @@
 import { memo, useMemo, useState } from 'react';
 import type { Node, NodeProps } from '@xyflow/react';
 import { GROUP_NAME_MAX, GroupName } from '@aubergine/shared';
-import { colorClass } from './color';
+import { ColorButton } from './ColorButton';
+import { colorClass, colorStyle } from './color';
 import { runCommand } from './commands';
-import { gatherGroup, renameGroup, toggleGroupFold, ungroup } from './group-actions';
-import { elsewhereOf, groupColor } from './groups';
+import { colorGroup, gatherGroup, renameGroup, toggleGroupFold, ungroup } from './group-actions';
+import { elsewhereOf, shownGroupColor } from './groups';
 import { useApp } from './store';
 import { MenuButton } from './ui';
 
@@ -22,6 +23,7 @@ export const GroupNode = memo(function GroupNode({ data }: NodeProps<GroupFlowNo
   const sessions = useApp((s) => s.app?.sessions);
   const canvases = useApp((s) => s.app?.canvases);
   const [draft, setDraft] = useState<string | null>(null);
+  const color = useMemo(() => shownGroupColor(sessions ?? [], name), [sessions, name]);
   const elsewhere = useMemo(
     () => elsewhereOf((sessions ?? []).filter((session) => session.group === name), canvases ?? [], canvasId),
     [sessions, canvases, canvasId, name],
@@ -36,7 +38,7 @@ export const GroupNode = memo(function GroupNode({ data }: NodeProps<GroupFlowNo
   const words = `${here} ${here === 1 ? 'terminal' : 'terminals'}`;
 
   return (
-    <div className={`group-outline ${colorClass(groupColor(name))}${folded ? ' is-folded' : ''}`} data-testid="group-outline" data-group={name}>
+    <div className={`group-outline ${colorClass(color)}${folded ? ' is-folded' : ''}`} style={colorStyle(color)} data-testid="group-outline" data-group={name}>
       <header className="group-title">
         <button
           type="button"
@@ -49,6 +51,7 @@ export const GroupNode = memo(function GroupNode({ data }: NodeProps<GroupFlowNo
         >
           <span aria-hidden="true">{folded ? '▸' : '▾'}</span>
         </button>
+        <ColorButton value={color} onChange={(next) => colorGroup(name, next === 'none' ? null : next)} title={`Pick a color for the group ${name}`} />
         {draft === null ? (
           <span className="group-name" title="Drag to move its terminals together" onDoubleClick={() => setDraft(name)} data-testid="group-label">
             {name}

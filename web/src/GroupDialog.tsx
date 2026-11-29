@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { GROUP_NAME_MAX, GroupName, groupsOf } from '@aubergine/shared';
 import { isSuperseded } from './api';
-import { colorClass } from './color';
+import { colorClass, colorStyle } from './color';
 import { setGroup } from './group-actions';
-import { groupColor } from './groups';
+import { shownGroupColor } from './groups';
 import { useApp } from './store';
 
 /**
@@ -69,7 +69,7 @@ export function GroupDialog() {
         {groups.length > 0 && (
           <div className="tag-chips" role="group" aria-label="The groups there are">
             {groups.map((name) => (
-              <button key={name} type="button" className={`ui-chip group-chip ${colorClass(groupColor(name))}`} aria-pressed={draft.trim() === name} onClick={() => put(name)} data-testid="group-choice">
+              <button key={name} type="button" className={`ui-chip group-chip ${colorClass(shownGroupColor(sessions ?? [], name))}`} style={colorStyle(shownGroupColor(sessions ?? [], name))} aria-pressed={draft.trim() === name} onClick={() => put(name)} data-testid="group-choice">
                 {name}
               </button>
             ))}
