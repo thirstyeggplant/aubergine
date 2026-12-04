@@ -112,16 +112,16 @@
     "from": "dbc468a14b60"
   },
   "site.foot.license": {
-    "text": "Aubergine est libre et gratuite, sous <a href=\"https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE\">licence MIT</a>, et tourne sur votre propre ordinateur.",
-    "from": "21c2472673d7"
+    "text": "Aubergine est libre et gratuite, sous <a href=\"https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE\">licence MIT</a>, et tourne sur votre propre ordinateur. C’est une alternative open source à Rex. Aubergine n’est pas affiliée à Rex ni à ses créateurs ; Rex est le nom de leur produit.",
+    "from": "7793e18548d0"
   },
   "home.meta.title": {
     "text": "Aubergine : centre de contrôle des terminaux et agents IA",
     "from": "cd63b652eab2"
   },
   "home.meta.description": {
-    "text": "Un tableau de bord web pour lancer et gérer Claude Code, Codex et des terminaux côte à côte. Voyez quel agent vous attend. Gratuit, local, open source.",
-    "from": "ff38fa74a3da"
+    "text": "Un tableau de bord web pour lancer et gérer Claude Code, Codex et des terminaux côte à côte. Voyez quel agent vous attend. Gratuit, local, open source. Une alternative open source à Rex.",
+    "from": "af9dc03e34dc"
   },
   "home.ld.category": {
     "text": "Tableau de bord de gestion des terminaux et des agents de code",

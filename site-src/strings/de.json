@@ -112,16 +112,16 @@
     "from": "dbc468a14b60"
   },
   "site.foot.license": {
-    "text": "Aubergine ist kostenlos und Open Source unter der <a href=\"https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE\">MIT-Lizenz</a> und läuft auf deinem eigenen Rechner.",
-    "from": "21c2472673d7"
+    "text": "Aubergine ist kostenlos und Open Source unter der <a href=\"https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE\">MIT-Lizenz</a> und läuft auf deinem eigenen Rechner. Es ist eine Open-Source-Alternative zu Rex. Aubergine ist nicht mit Rex oder seinen Machern verbunden; Rex ist der Name ihres Produkts.",
+    "from": "7793e18548d0"
   },
   "home.meta.title": {
     "text": "Aubergine: Kommandozentrale für Terminals und Coding-Agenten",
     "from": "cd63b652eab2"
   },
   "home.meta.description": {
-    "text": "Ein Browser-Dashboard, um Claude Code, Codex und Terminals parallel zu starten und zu verwalten. Sieh, welcher Agent dich braucht. Gratis, lokal, Open Source.",
-    "from": "ff38fa74a3da"
+    "text": "Ein Browser-Dashboard, um Claude Code, Codex und Terminals parallel zu starten und zu verwalten. Sieh, welcher Agent dich braucht. Gratis, lokal, Open Source. Eine Open-Source-Alternative zu Rex.",
+    "from": "af9dc03e34dc"
   },
   "home.ld.category": {
     "text": "Management-Dashboard für Terminals und Coding-Agenten",

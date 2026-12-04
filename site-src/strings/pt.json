@@ -112,16 +112,16 @@
     "from": "dbc468a14b60"
   },
   "site.foot.license": {
-    "text": "O Aubergine é livre e de código aberto sob a <a href=\"https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE\">licença MIT</a>, e roda no seu próprio computador.",
-    "from": "21c2472673d7"
+    "text": "O Aubergine é livre e de código aberto sob a <a href=\"https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE\">licença MIT</a>, e roda no seu próprio computador. É uma alternativa de código aberto ao Rex. O Aubergine não é afiliado ao Rex nem aos seus criadores; Rex é o nome do produto deles.",
+    "from": "7793e18548d0"
   },
   "home.meta.title": {
     "text": "Aubergine: central de controle de terminais e agentes de IA",
     "from": "cd63b652eab2"
   },
   "home.meta.description": {
-    "text": "Um painel no navegador para rodar e gerenciar Claude Code, Codex e terminais lado a lado. Veja qual agente precisa de você. Grátis, local e de código aberto.",
-    "from": "ff38fa74a3da"
+    "text": "Um painel no navegador para rodar e gerenciar Claude Code, Codex e terminais lado a lado. Veja qual agente precisa de você. Grátis, local e de código aberto. Uma alternativa de código aberto ao Rex.",
+    "from": "af9dc03e34dc"
   },
   "home.ld.category": {
     "text": "Painel de gerenciamento de terminais e agentes de programação",

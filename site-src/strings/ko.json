@@ -112,16 +112,16 @@
     "from": "dbc468a14b60"
   },
   "site.foot.license": {
-    "text": "Aubergine은 <a href=\"https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE\">MIT 라이선스</a>로 공개된 무료 오픈 소스이며, 여러분의 컴퓨터에서 실행됩니다.",
-    "from": "21c2472673d7"
+    "text": "Aubergine은 <a href=\"https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE\">MIT 라이선스</a>로 공개된 무료 오픈 소스이며, 여러분의 컴퓨터에서 실행됩니다. Rex를 대신할 수 있는 오픈 소스 대안입니다. Aubergine은 Rex나 그 제작사와 관계가 없으며, Rex는 그 제작사의 제품 이름입니다.",
+    "from": "7793e18548d0"
   },
   "home.meta.title": {
     "text": "Aubergine: 터미널과 코딩 에이전트를 위한 관제 센터",
     "from": "cd63b652eab2"
   },
   "home.meta.description": {
-    "text": "브라우저 대시보드 하나에서 Claude Code, Codex, 일반 터미널을 나란히 실행하고 관리하세요. 어느 에이전트가 여러분을 기다리는지 보입니다. 무료, 로컬, 오픈 소스.",
-    "from": "ff38fa74a3da"
+    "text": "브라우저 대시보드 하나에서 Claude Code, Codex, 일반 터미널을 나란히 실행하고 관리하세요. 어느 에이전트가 여러분을 기다리는지 보입니다. 무료, 로컬, 오픈 소스. Rex의 오픈 소스 대안.",
+    "from": "af9dc03e34dc"
   },
   "home.ld.category": {
     "text": "터미널 및 코딩 에이전트 관리 대시보드",
