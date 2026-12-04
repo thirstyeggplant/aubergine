@@ -112,16 +112,16 @@
     "from": "dbc468a14b60"
   },
   "site.foot.license": {
-    "text": "Aubergine मुफ़्त और ओपन सोर्स है, <a href=\"https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE\">MIT लाइसेंस</a> के तहत, और आपके अपने कंप्यूटर पर चलता है।",
-    "from": "21c2472673d7"
+    "text": "Aubergine मुफ़्त और ओपन सोर्स है, <a href=\"https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE\">MIT लाइसेंस</a> के तहत, और आपके अपने कंप्यूटर पर चलता है। यह Rex का एक ओपन सोर्स विकल्प है। Aubergine का Rex या उसके बनाने वालों से कोई संबंध नहीं है; Rex उनके प्रोडक्ट का नाम है।",
+    "from": "7793e18548d0"
   },
   "home.meta.title": {
     "text": "Aubergine: टर्मिनलों और कोडिंग एजेंटों का मिशन कंट्रोल",
     "from": "cd63b652eab2"
   },
   "home.meta.description": {
-    "text": "Claude Code, Codex और सादे टर्मिनल साथ-साथ चलाने और मैनेज करने के लिए ब्राउज़र में एक डैशबोर्ड। देखें किस एजेंट को आपकी ज़रूरत है। मुफ़्त, लोकल, ओपन सोर्स।",
-    "from": "ff38fa74a3da"
+    "text": "Claude Code, Codex और सादे टर्मिनल साथ-साथ चलाने और मैनेज करने के लिए ब्राउज़र में एक डैशबोर्ड। देखें किस एजेंट को आपकी ज़रूरत है। मुफ़्त, लोकल, ओपन सोर्स। Rex का ओपन सोर्स विकल्प।",
+    "from": "af9dc03e34dc"
   },
   "home.ld.category": {
     "text": "टर्मिनल और कोडिंग एजेंट मैनेजमेंट डैशबोर्ड",

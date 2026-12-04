@@ -112,16 +112,16 @@
     "from": "dbc468a14b60"
   },
   "site.foot.license": {
-    "text": "Aubergine مجاني ومفتوح المصدر بموجب <a href=\"https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE\">رخصة MIT</a>، ويعمل على حاسوبك أنت.",
-    "from": "21c2472673d7"
+    "text": "Aubergine مجاني ومفتوح المصدر بموجب <a href=\"https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE\">رخصة MIT</a>، ويعمل على حاسوبك أنت. وهو بديل مفتوح المصدر لـ Rex. Aubergine غير تابع لـ Rex ولا لصانعيه؛ Rex اسم منتجهم.",
+    "from": "7793e18548d0"
   },
   "home.meta.title": {
     "text": "Aubergine: مركز التحكم بالطرفيات ووكلاء البرمجة",
     "from": "cd63b652eab2"
   },
   "home.meta.description": {
-    "text": "لوحة تحكم واحدة في المتصفح لتشغيل Claude Code وCodex والطرفيات العادية وإدارتها جنبًا إلى جنب. اعرف أي وكيل يحتاج إليك. مجاني ومحلي ومفتوح المصدر.",
-    "from": "ff38fa74a3da"
+    "text": "لوحة تحكم واحدة في المتصفح لتشغيل Claude Code وCodex والطرفيات العادية وإدارتها جنبًا إلى جنب. اعرف أي وكيل يحتاج إليك. مجاني ومحلي ومفتوح المصدر. بديل مفتوح المصدر لـ Rex.",
+    "from": "af9dc03e34dc"
   },
   "home.ld.category": {
     "text": "لوحة تحكم لإدارة الطرفيات ووكلاء البرمجة",

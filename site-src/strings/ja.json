@@ -112,16 +112,16 @@
     "from": "dbc468a14b60"
   },
   "site.foot.license": {
-    "text": "Aubergine は <a href=\"https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE\">MIT ライセンス</a>のもとで公開された無料のオープンソースで、あなた自身のコンピューターで動きます。",
-    "from": "21c2472673d7"
+    "text": "Aubergine は <a href=\"https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE\">MIT ライセンス</a>のもとで公開された無料のオープンソースで、あなた自身のコンピューターで動きます。 Rex に代わるオープンソースの選択肢です。Aubergine は Rex およびその開発元とは関係ありません。Rex は開発元の製品の名前です。",
+    "from": "7793e18548d0"
   },
   "home.meta.title": {
     "text": "Aubergine：ターミナルとコーディングエージェントの司令塔",
     "from": "cd63b652eab2"
   },
   "home.meta.description": {
-    "text": "Claude Code、Codex、普通のターミナルを並べて動かし管理できるブラウザーのダッシュボード。どのエージェントがあなた待ちか分かります。無料、ローカル、オープンソース。",
-    "from": "ff38fa74a3da"
+    "text": "Claude Code、Codex、普通のターミナルを並べて動かし管理できるブラウザーのダッシュボード。どのエージェントがあなた待ちか分かります。無料、ローカル、オープンソース。 Rex に代わるオープンソースの選択肢。",
+    "from": "af9dc03e34dc"
   },
   "home.ld.category": {
     "text": "ターミナルとコーディングエージェントの管理ダッシュボード",

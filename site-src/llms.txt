@@ -1,6 +1,6 @@
 # Aubergine
 
-> A local, browser-based canvas of terminal sessions for running several coding agents at once. It shows which agent is waiting for you, queues and schedules tasks, gives each agent its own working copy of a repository, and groups work in projects; sessions keep running when the browser closes. Everything runs on your own computer (127.0.0.1 only). Free and open source (MIT). Built for macOS; on Linux it has been run in containers only; on Windows it runs only inside WSL 2, not yet tried there. Needs tmux 3.2+, Node.js 22+. Install: npm install -g @meatgarden/aubergine.
+> A local, browser-based canvas of terminal sessions for running several coding agents at once. It shows which agent is waiting for you, queues and schedules tasks, gives each agent its own working copy of a repository, and groups work in projects; sessions keep running when the browser closes. Everything runs on your own computer (127.0.0.1 only). Free and open source (MIT); an open-source alternative to Rex (not affiliated with Rex or its makers). Built for macOS; on Linux it has been run in containers only; on Windows it runs only inside WSL 2, not yet tried there. Needs tmux 3.2+, Node.js 22+. Install: npm install -g @meatgarden/aubergine.
 
 ## Start here
 

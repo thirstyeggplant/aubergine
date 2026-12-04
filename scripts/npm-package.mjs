@@ -90,7 +90,7 @@ const daemon = readJson('daemon/package.json');
 const manifest = {
   name,
   version: daemon.version,
-  description: 'Mission control for your terminals and AI coding agents: run Claude Code, Codex and plain terminals side by side in one browser dashboard.',
+  description: 'Mission control for your terminals and AI coding agents: run Claude Code, Codex and plain terminals side by side in one browser dashboard. An open-source alternative to Rex.',
   keywords: ['terminal', 'tmux', 'coding-agents', 'ai-agents', 'claude-code', 'codex', 'agent-orchestration', 'git-worktree', 'dashboard', 'productivity', 'developer-tools', 'mcp'],
   homepage: 'https://thirstyeggplant.com/',
   type: 'module',

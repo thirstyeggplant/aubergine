@@ -112,16 +112,16 @@
     "from": "dbc468a14b60"
   },
   "site.foot.license": {
-    "text": "Aubergine gratis dan open source di bawah <a href=\"https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE\">lisensi MIT</a>, dan berjalan di komputer Anda sendiri.",
-    "from": "21c2472673d7"
+    "text": "Aubergine gratis dan open source di bawah <a href=\"https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE\">lisensi MIT</a>, dan berjalan di komputer Anda sendiri. Aubergine adalah alternatif open source untuk Rex. Aubergine tidak berafiliasi dengan Rex atau pembuatnya; Rex adalah nama produk mereka.",
+    "from": "7793e18548d0"
   },
   "home.meta.title": {
     "text": "Aubergine: pusat kendali untuk terminal dan agen coding",
     "from": "cd63b652eab2"
   },
   "home.meta.description": {
-    "text": "Satu dasbor browser untuk menjalankan dan mengelola Claude Code, Codex, dan terminal berdampingan. Lihat agen yang butuh Anda. Gratis, lokal, open source.",
-    "from": "ff38fa74a3da"
+    "text": "Satu dasbor browser untuk menjalankan dan mengelola Claude Code, Codex, dan terminal berdampingan. Lihat agen yang butuh Anda. Gratis, lokal, open source. Alternatif open source untuk Rex.",
+    "from": "af9dc03e34dc"
   },
   "home.ld.category": {
     "text": "Dasbor manajemen terminal dan agen coding",

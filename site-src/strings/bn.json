@@ -112,16 +112,16 @@
     "from": "dbc468a14b60"
   },
   "site.foot.license": {
-    "text": "Aubergine বিনামূল্যে ও ওপেন সোর্স, <a href=\"https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE\">MIT লাইসেন্সে</a>, আর চলে আপনার নিজের কম্পিউটারে।",
-    "from": "21c2472673d7"
+    "text": "Aubergine বিনামূল্যে ও ওপেন সোর্স, <a href=\"https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE\">MIT লাইসেন্সে</a>, আর চলে আপনার নিজের কম্পিউটারে। এটি Rex-এর একটি ওপেন সোর্স বিকল্প। Rex বা এর নির্মাতাদের সঙ্গে Aubergine-এর কোনো সম্পর্ক নেই; Rex তাদের পণ্যের নাম।",
+    "from": "7793e18548d0"
   },
   "home.meta.title": {
     "text": "Aubergine: টার্মিনাল আর কোডিং এজেন্টদের মিশন কন্ট্রোল",
     "from": "cd63b652eab2"
   },
   "home.meta.description": {
-    "text": "Claude Code, Codex আর সাধারণ টার্মিনাল পাশাপাশি চালাতে ও ম্যানেজ করতে ব্রাউজারে এক ড্যাশবোর্ড। দেখুন কোন এজেন্টের আপনাকে দরকার। বিনামূল্যে, লোকাল, ওপেন সোর্স।",
-    "from": "ff38fa74a3da"
+    "text": "Claude Code, Codex আর সাধারণ টার্মিনাল পাশাপাশি চালাতে ও ম্যানেজ করতে ব্রাউজারে এক ড্যাশবোর্ড। দেখুন কোন এজেন্টের আপনাকে দরকার। বিনামূল্যে, লোকাল, ওপেন সোর্স। Rex-এর ওপেন সোর্স বিকল্প।",
+    "from": "af9dc03e34dc"
   },
   "home.ld.category": {
     "text": "টার্মিনাল ও কোডিং এজেন্ট ম্যানেজমেন্ট ড্যাশবোর্ড",
