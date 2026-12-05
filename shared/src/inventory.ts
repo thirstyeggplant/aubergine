@@ -26,8 +26,12 @@ export const InventoryItem = z.object({
   kind: InventoryKind,
   name: z.string().max(300),
   source: InventorySource,
-  /** `on`, `off`, `pending` (configured, waiting for the owner's approval in the agent), or `unknown` (configured, but whether it is used cannot be told from files). */
-  state: z.enum(['on', 'off', 'pending', 'unknown']),
+  /**
+   * `on`, `off`, `pending` (configured, waiting for the owner's approval in the agent), `unknown` (configured, but
+   * whether it is used cannot be told from files), or `available` (on this computer, in a marketplace the owner
+   * added, and not installed: it could be added in the agent).
+   */
+  state: z.enum(['on', 'off', 'pending', 'unknown', 'available']),
   /** One line about it, made of names only. */
   detail: z.string().max(500),
 });
@@ -86,7 +90,7 @@ export function sourceWord(source: InventorySource): string {
   }
 }
 
-export const STATE_WORD: Record<InventoryItem['state'], string> = { on: 'on', off: 'off', pending: 'waiting for your approval', unknown: 'configured' };
+export const STATE_WORD: Record<InventoryItem['state'], string> = { on: 'on', off: 'off', pending: 'waiting for your approval', unknown: 'configured', available: 'can be added' };
 
 /** The items a search leaves: every word must be in the name, the detail, the source or the kind. */
 export function searchInventory(items: readonly InventoryItem[], query: string): InventoryItem[] {
@@ -96,6 +100,20 @@ export function searchInventory(items: readonly InventoryItem[], query: string):
     const text = `${item.name} ${item.detail} ${sourceWord(item.source)} ${item.kind} ${STATE_WORD[item.state]}`.toLowerCase();
     return words.every((word) => text.includes(word));
   });
+}
+
+/** The three lists of the Skills view, in the order they are shown. A skill that is `on` may still be one the agent is not offered by itself: its detail says so. */
+export const SKILL_GROUPS: readonly { state: 'on' | 'off' | 'available'; title: string; says: string }[] = [
+  { state: 'on', title: 'On', says: 'The agent is set up with these.' },
+  { state: 'off', title: 'Switched off', says: 'Set up, and switched off by a setting, a permission rule or their plugin.' },
+  { state: 'available', title: 'Can be added', says: 'In a marketplace on this computer, and not installed. They are added inside the agent, with /plugin.' },
+];
+
+/** The skills and commands of an inventory, by the list of the Skills view each belongs to. Anything not plainly off or to be added counts as on. */
+export function skillsByGroup(items: readonly InventoryItem[]): Record<'on' | 'off' | 'available', InventoryItem[]> {
+  const groups: Record<'on' | 'off' | 'available', InventoryItem[]> = { on: [], off: [], available: [] };
+  for (const item of items) if (item.kind === 'skill') groups[item.state === 'off' || item.state === 'available' ? item.state : 'on'].push(item);
+  return groups;
 }
 
 /** The whole inventory as plain text, for pasting into a bug report. Made only of what is shown, so it holds no value either. */
@@ -145,7 +163,7 @@ export function matchNeed(need: { kind: string; name: string }, inventory: Inven
   // The whole name, or the name as a part of a longer one (`slack` in `claude.ai Slack`), or the other way round.
   const hit = candidates.find((item) => plain(item.name) === wanted) ?? candidates.find((item) => plain(item.name).includes(wanted) || (plain(item.name).length >= 3 && wanted.includes(plain(item.name))));
   if (hit) {
-    const state = hit.state === 'off' ? ', but it is switched off' : hit.state === 'pending' ? ', but it waits for your approval in the agent' : '';
+    const state = hit.state === 'off' ? ', but it is switched off' : hit.state === 'available' ? ', but it is not installed: it is in a marketplace on this computer' : hit.state === 'pending' ? ', but it waits for your approval in the agent' : '';
     return { state: 'found', words: `A configured ${hit.kind === 'mcp-server' ? 'MCP server' : hit.kind} is named "${hit.name}" (${sourceWord(hit.source)})${state}. A match of names only: whether it works was not checked.` };
   }
   if (need.kind === 'command') return { state: 'cannot-tell', words: 'No skill or command of that name is configured. Whether a program of that name is installed on this computer is not looked at.' };

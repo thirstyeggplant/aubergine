@@ -403,6 +403,14 @@
     "text": "Beri setiap agen salinan repositori sendiri di branch sendiri, sehingga dua agen tidak pernah mengedit file yang sama.",
     "from": "4230039c27f0"
   },
+  "home.built.changes.name": {
+    "text": "Apa yang diubah setiap agen",
+    "from": "3c6832f08c69"
+  },
+  "home.built.changes.text": {
+    "text": "Lencana pada setiap terminal menghitung baris yang ditambahkan dan dihapus serta menyebutkan pull request-nya. Tekan lencana itu untuk melihat setiap branch tempat terminal itu bekerja dan perbedaan setiap berkas.",
+    "from": "b01c820368ab"
+  },
   "home.built.projects.name": {
     "text": "Proyek",
     "from": "04e2a9728af7"
@@ -1522,6 +1530,10 @@
   "several.apart.text": {
     "text": "Dua agen di satu folder mengedit file yang sama. Jalankan masing-masing di <a href=\"/working-copies/\">salinan kerja</a> sendiri: checkout terpisah di branch sendiri, sehingga Anda bisa membaca pekerjaan setiap agen secara terpisah. Aubergine tidak pernah melakukan merge, push, atau rebase untuk Anda.",
     "from": "5f5f23de12b5"
+  },
+  "several.apart.read": {
+    "text": "Setiap terminal membawa lencana berisi baris yang ditambahkan dan dihapus di foldernya serta pull request-nya. Tekan lencana itu untuk membaca setiap branch tempat terminal itu bekerja, berkas demi berkas. Ini dibaca dari berkasnya, bukan dari siapa yang menulisnya: dua terminal di satu folder menunjukkan hal yang sama.",
+    "from": "0fdd867febd3"
   },
   "several.steps.title": {
     "text": "5. Beri agen langkah-langkah, dan putuskan di gerbangnya",

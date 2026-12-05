@@ -6,6 +6,7 @@ import { Found, LINKS_MAX, SessionLink, Suggested, Written } from './links';
 import { ThemeId } from './themes';
 import { SessionWork } from './work';
 import { GroupName } from './groups';
+import { Rank } from './priority';
 import {
   AgentInfo,
   Untold,
@@ -58,6 +59,7 @@ export const CanvasChanges = z
     order: z.number().finite().describe('Its place among the tabs; lower comes first.'),
     terminalOrder: TerminalOrder.describe('Its terminals in the order the list shows them. One left out follows these, in reading order; an empty list is reading order again.'),
     labels: Labels,
+    pinned: z.boolean().describe('Whether the canvas is pinned: the tabs of pinned canvases stand before the others, each in its own order.'),
   })
   .partial();
 export type CanvasChanges = z.infer<typeof CanvasChanges>;
@@ -106,6 +108,10 @@ export const ChangeEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('session.themed'), sessionId: Id, theme: ThemeId.nullable() }),
   /** The terminal was put into a group, or taken out of one (null), or its group was given a color (null: the one worked out from its name). */
   z.object({ type: z.literal('session.grouped'), sessionId: Id, group: GroupName.nullable(), color: GroupColor.nullable() }),
+  /** The terminal was pinned, or is no longer. */
+  z.object({ type: z.literal('session.pinned'), sessionId: Id, pinned: z.boolean() }),
+  /** The terminal was given a place on the priority list of its project, or taken off it (null). */
+  z.object({ type: z.literal('session.ranked'), sessionId: Id, rank: Rank.nullable() }),
   /** "People only" was switched on or off. */
   z.object({ type: z.literal('session.protected'), sessionId: Id, peopleOnly: z.boolean() }),
   /** The owner changed whether the session takes messages from other terminals while it is "people only". */
@@ -133,7 +139,7 @@ export const ChangeEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('frame.updated'), canvasId: Id, frame: Frame }),
   z.object({ type: z.literal('frame.removed'), canvasId: Id, frameId: Id }),
   z.object({ type: z.literal('canvas.created'), canvas: Canvas }),
-  /** Renamed, recolored, reordered or relabeled. */
+  /** Renamed, recolored, reordered, relabeled, pinned or unpinned. */
   z.object({ type: z.literal('canvas.updated'), canvasId: Id, changes: CanvasChanges }),
   /** Closed. Its sessions were moved or parked first; anything still on it is parked here. */
   z.object({ type: z.literal('canvas.removed'), canvasId: Id }),
@@ -310,6 +316,10 @@ export function applyEvent(state: AppState, event: ChangeEvent): AppState {
       return patchSession(state, event.sessionId, { theme: event.theme });
     case 'session.grouped':
       return patchSession(state, event.sessionId, { group: event.group, groupColor: event.color });
+    case 'session.pinned':
+      return patchSession(state, event.sessionId, { pinned: event.pinned });
+    case 'session.ranked':
+      return patchSession(state, event.sessionId, { rank: event.rank });
     case 'session.untold':
       return patchSession(state, event.sessionId, { untold: event.untold });
     case 'session.takesMessages':

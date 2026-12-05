@@ -30,7 +30,7 @@ function session(name: string, extra: Partial<Session> = {}): Session {
     noteLog: [],
     agent: null,
     parkedFrom: null, peopleOnly: false, typedBy: null,
-    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null, work: [],
+    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, pinned: false, rank: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null, work: [],
     lastInputAt: null,
     lastOutputAt: null,
     tags: [], fields: [],
@@ -237,7 +237,7 @@ describe('canvases', () => {
     order: 0,
     labels: {},
     createdAt: '2026-01-01T00:00:00.000Z',
-    terminalOrder: [], messagesFrom: [],
+    terminalOrder: [], messagesFrom: [], pinned: false,
     counts: { sessions, waiting, unread: 0 },
   });
 
