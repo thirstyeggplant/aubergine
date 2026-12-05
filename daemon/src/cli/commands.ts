@@ -1,8 +1,8 @@
-import { LINK_KINDS, addressProblem, ago, type CanvasSummary, type HistoryList, type LinkKind, type Session } from '@aubergine/shared';
+import { LINK_KINDS, addressProblem, ago, type CanvasSummary, type HistoryList, type LinkKind, type Session, showControl } from '@aubergine/shared';
 import { HOOK_EVENTS, type HookEvent } from '../agents/claude-code';
 
 export type Command =
-  | { name: 'list' }
+  | { name: 'list'; json: boolean }
   | { name: 'new'; sessionName: string | null; canvas: string | null; copy: boolean; folder: string | null }
   /** `task …`, `todo …`, `ask …`, `rule …`: their own words, parsed by the queue commands. */
   | { name: 'queue'; which: 'task' | 'todo' | 'ask' | 'rule'; words: string[] }
@@ -96,6 +96,8 @@ export type Command =
   | { name: 'shell-hook-print' }
   | { name: 'service'; action: 'install' | 'uninstall' }
   /** What a terminal shows now. */
+  | { name: 'wait'; query: string; what: WaitFor; timeout: number | null }
+  | { name: 'events'; query: string | null; json: boolean }
   | { name: 'screen'; query: string }
   | { name: 'output'; query: string; lines: number | null }
   /** Types text into a session, as the owner. */
@@ -103,6 +105,7 @@ export type Command =
   /** Runs a command at a session's prompt and waits for it. */
   | { name: 'run'; query: string; command: string; timeout: number | null }
   | { name: 'protect'; query: string; peopleOnly: boolean }
+  | { name: 'end'; query: string; yes: boolean }
   | { name: 'token-create'; tokenName: string; scopes: string[]; expires: string | null; /** `all`, `canvas:<name>` or `tag:<tag>`: which sessions the terminal scopes reach. */ reach: string | null; /** False with `--no-review`: the token may change workflows directly. */ review: boolean }
   | { name: 'token-list' }
   | { name: 'token-revoke'; query: string }
@@ -199,6 +202,9 @@ export const USAGE = `Usage: aubergine <command>
                              shown in the list and in the activity log. It limits nothing: every device is the owner
                              --watch makes a watcher: a device that can look and change nothing. It sees every
                              canvas, and what every terminal shows unless the terminal is people only
+                             --project <name|id> (with --watch, as often as needed) limits a watcher to those
+                             projects and what is shared with every project
+  device for <name|id> <who> Write again who a device is for (--nobody: nobody is named). What it may do stays
   device add --page <origin> [--name <name>]
                              Let the page of another Aubergine at that origin (listed in access.pages) show this
                              server: prints a code to type into "Link a server…" in that page
@@ -287,12 +293,17 @@ export const USAGE = `Usage: aubergine <command>
   workflow blocked <reason>  You cannot go on without a person
   workflow goto <element>    Jump to a step, by name, ID or number
   workflow pause | resume | stop
+  wait <session> [--for needs-you | waiting | done | idle] [--timeout s]
+                             Wait until that terminal needs you (or waits, or its agent is done, or its command ended)
+  events [<session>] [--json]   Print what happens, one line a change, until stopped (--json: each change as JSON)
   screen <session>           What that terminal shows now, as text
   output <session> [--lines n]   What it printed recently
   send <session> <text> [--enter]   Type text into it, exactly as given; --enter presses Enter after it
   run <session> [--timeout s] -- <command>   Run a command at its shell prompt, wait, and print the output and exit code
   protect <session>          Mark it "people only": no API token may read it or type into it
   unprotect <session>        Open it to API tokens again (those whose scopes and reach allow)
+  end <session>              End it for good: its shell and what runs in it stop, which frees its memory, and the
+                             terminal is removed. It cannot be undone; asks first unless --yes
   library list               What the library offers, from every source, and what of it is installed
   library show <item>        One item in full: everything an agent would be told by it, and where it comes from
   library install <item>     Shows all of it, asks, and installs exactly what was shown. Nothing installs unasked
@@ -352,7 +363,7 @@ export const USAGE = `Usage: aubergine <command>
 new, here and import take --canvas <name>. Without it they use the canvas you looked at most recently
 in a browser, or the first one when no browser is open.
 
-The server must be running for list, new, canvas, copies, project, task, todo, ask, rule, schedule, token, device, workflow, element, library, board, screen, output, send, run, protect, attach, here, scan, import, move, tell, inbox, reply, note, attention and open.
+The server must be running for list, new, canvas, copies, project, task, todo, ask, rule, schedule, token, device, workflow, element, library, board, wait, events, screen, output, send, run, protect, end, attach, here, scan, import, move, tell, inbox, reply, note, attention and open.
 guide works without it, and then prints every part.`;
 
 export class UsageError extends Error {}
@@ -400,8 +411,8 @@ export function parseCommand(argv: readonly string[]): Command {
       return { name: 'help' };
     case 'list':
     case 'ls':
-      if (rest.length > 0) throw new UsageError('list takes no arguments');
-      return { name: 'list' };
+      if (rest.some((word) => word !== '--json')) throw new UsageError('list takes no arguments but --json');
+      return { name: 'list', json: rest.includes('--json') };
     case 'new': {
       const { value: canvas, rest: afterCanvas } = takeOption(rest, '--canvas');
       const { value: folder, rest: all } = takeOption(afterCanvas, '--in');
@@ -485,6 +496,22 @@ export function parseCommand(argv: readonly string[]): Command {
         canvas,
       };
     }
+    case 'wait': {
+      const { value: what, rest: afterWhat } = takeOption(rest, '--for');
+      const { value: timeout, rest: words } = takeOption(afterWhat, '--timeout');
+      const unknown = words.find((word) => word.startsWith('--'));
+      if (unknown) throw new UsageError(`wait does not know ${unknown}`);
+      if (words.length === 0) throw new UsageError('wait needs a session name');
+      if (what !== null && !isWaitFor(what)) throw new UsageError(`--for takes one of: ${WAIT_FOR.join(', ')}`);
+      if (timeout !== null && !/^[1-9]\d{0,5}$/.test(timeout)) throw new UsageError('--timeout needs a number of seconds');
+      return { name: 'wait', query: words.join(' '), what: what ?? 'needs-you', timeout: timeout === null ? null : Number(timeout) };
+    }
+    case 'events': {
+      const unknown = rest.find((word) => word.startsWith('--') && word !== '--json');
+      if (unknown) throw new UsageError(`events does not know ${unknown}`);
+      const words = rest.filter((word) => word !== '--json');
+      return { name: 'events', query: words.length === 0 ? null : words.join(' '), json: rest.includes('--json') };
+    }
     case 'screen':
       if (rest.length === 0 || rest.some((word) => word.startsWith('--'))) throw new UsageError(rest.find((word) => word.startsWith('--')) ? `screen does not know ${rest.find((word) => word.startsWith('--'))}` : 'screen needs a session name');
       return { name: 'screen', query: rest.join(' ') };
@@ -521,6 +548,13 @@ export function parseCommand(argv: readonly string[]): Command {
       if (unknown) throw new UsageError(`${command} does not know ${unknown}`);
       if (rest.length === 0) throw new UsageError(`${command} needs a session name`);
       return { name: 'protect', query: rest.join(' '), peopleOnly: command === 'protect' };
+    }
+    case 'end': {
+      const words = rest.filter((word) => word !== '--yes' && word !== '-y');
+      const unknown = words.find((word) => word.startsWith('-'));
+      if (unknown) throw new UsageError(`end does not know ${unknown}`);
+      if (words.length === 0) throw new UsageError('end needs a session name');
+      return { name: 'end', query: words.join(' '), yes: words.length !== rest.length };
     }
     case 'workflow':
     case 'workflows':
@@ -778,6 +812,53 @@ export function formatSessions(sessions: readonly Session[]): string {
   return rows
     .map((row) => row.map((cell, column) => (column < 3 ? cell.padEnd(widths[column] ?? 0) : cell)).join('  ').trimEnd())
     .join('\n');
+}
+
+/** The sessions as JSON for a script: what the table says and what a script would look up next, and nothing a terminal showed. */
+export function sessionsJson(sessions: readonly Session[]): string {
+  return JSON.stringify(
+    sessions.map((s) => ({ id: s.id, name: s.name, state: s.state, command: s.command, folder: s.cwd, attention: s.attention.state, shell: s.status.state, lastExit: s.status.lastExit, tags: s.tags, group: s.group })),
+    null,
+    2,
+  );
+}
+
+/** What `aubergine wait` can wait for. `needs-you` is either of the two an agent says when it stops: it waits, or it is done. */
+export const WAIT_FOR = ['needs-you', 'waiting', 'done', 'idle'] as const;
+export type WaitFor = (typeof WAIT_FOR)[number];
+export const isWaitFor = (word: string): word is WaitFor => (WAIT_FOR as readonly string[]).includes(word);
+
+/** Whether what is waited for holds of a terminal now: the words to say when it does, else null. */
+export function waitMet(session: { attention: { state: string; message: string | null }; status: { state: string | null; lastExit: number | null } }, what: WaitFor): string | null {
+  const attention = session.attention.state;
+  if ((what === 'waiting' || what === 'needs-you') && attention === 'waiting') return session.attention.message ? `is waiting for you: ${showControl(session.attention.message)}` : 'is waiting for you.';
+  if ((what === 'done' || what === 'needs-you') && attention === 'done') return 'has finished.';
+  if (what === 'idle' && session.status.state === 'idle') return session.status.lastExit === null ? 'is at its prompt.' : `is at its prompt; the last command ended with ${session.status.lastExit}.`;
+  return null;
+}
+
+/** The terminal a change is about, where it is about one. */
+export function sessionOfEvent(event: unknown): string | null {
+  if (typeof event !== 'object' || event === null) return null;
+  const { sessionId, session } = event as { sessionId?: unknown; session?: unknown };
+  if (typeof sessionId === 'string') return sessionId;
+  const id = typeof session === 'object' && session !== null ? (session as { id?: unknown }).id : null;
+  return typeof id === 'string' ? id : null;
+}
+
+/**
+ * One change as a line for a person: the time, what kind, the terminal by its name, and for the two states a
+ * terminal reports, which. Never what a terminal showed or ran: `--json` gives the change as the server sent it.
+ */
+export function eventLine(event: unknown, nameOf: (sessionId: string) => string | null, at: Date): string {
+  const type = typeof event === 'object' && event !== null && typeof (event as { type?: unknown }).type === 'string' ? (event as { type: string }).type : 'unknown';
+  const words = [at.toTimeString().slice(0, 8), type];
+  const sessionId = sessionOfEvent(event);
+  if (sessionId !== null) words.push(`"${showControl(nameOf(sessionId) ?? sessionId)}"`);
+  const { attention, status } = event as { attention?: { state?: unknown }; status?: { state?: unknown } };
+  if (type === 'session.attention' && typeof attention?.state === 'string') words.push(attention.state);
+  if (type === 'session.status' && typeof status?.state === 'string') words.push(status.state);
+  return words.join('  ');
 }
 
 /**

@@ -483,7 +483,7 @@ describe('parked sessions', () => {
     });
 
     const restored = CreateSessionResponse.parse((await request('POST', paths.restoreSession(session.id), { body: {} })).json());
-    expect(restored.session).toMatchObject({ state: 'open', parkedFrom: null, peopleOnly: false, typedBy: null, recap: null });
+    expect(restored.session).toMatchObject({ state: 'open', parkedFrom: null });
     expect(restored.node).toMatchObject({ sessionId: session.id, x: 40, y: 80, width: 800, height: 500, color: 'green' });
     expect(mainLayout(hub.state).nodes).toEqual([restored.node]);
   });
@@ -1466,8 +1466,10 @@ describe('showing a session', () => {
       one = await request('POST', paths.showSession(session.id), { body: {} });
     }
     expect(one.json()).toEqual({ viewers: 1 });
-    await waitFor(() => messages.length === 2, 'show');
-    expect(messages[1]).toEqual({ type: 'show', sessionId: session.id });
+    await waitFor(() => messages.length === 3, 'show');
+    // Having said which canvas it shows, the tab is told who is there: itself.
+    expect(messages[1]).toMatchObject({ type: 'looking', lookers: [{ you: true, device: null }] });
+    expect(messages[2]).toEqual({ type: 'show', sessionId: session.id });
     // Nothing about the session changed.
     expect(hub.state.sessions[0]?.attention.state).toBe('none');
 

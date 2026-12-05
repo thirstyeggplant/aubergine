@@ -197,8 +197,14 @@ describe('applyEvent', () => {
     });
     expect(applyEvent(current, { type: 'session.parked', sessionId: id })).toEqual(current);
     current = applyEvent(current, { type: 'session.restored', sessionId: id, canvasId: main(state).id, node });
-    expect(current.sessions[0]).toMatchObject({ state: 'open', parkedFrom: null, peopleOnly: false, typedBy: null, recap: null });
+    expect(current.sessions[0]).toMatchObject({ state: 'open', parkedFrom: null });
     expect(main(current).layout.nodes).toEqual([node]);
+
+    // Parking and restoring leave what the owner said of it as it was: people only is not switched off by coming back.
+    current = applyEvent(current, { type: 'session.protected', sessionId: id, peopleOnly: true });
+    current = applyEvent(current, { type: 'session.parked', sessionId: id });
+    current = applyEvent(current, { type: 'session.restored', sessionId: id, canvasId: main(state).id, node });
+    expect(current.sessions[0]).toMatchObject({ state: 'open', peopleOnly: true });
 
     current = applyEvent(current, { type: 'session.exited', sessionId: id });
     expect(current.sessions[0]).toMatchObject({ state: 'exited', cwd: '/tmp', command: null });

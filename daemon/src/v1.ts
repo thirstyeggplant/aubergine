@@ -568,7 +568,8 @@ export function registerPublicRoutes(app: FastifyInstance, deps: PublicRouteDeps
     proposeDraft: ({ body, principal }) =>
       drafts.detail(drafts.propose(body, principal.kind === 'token' ? { kind: 'token', tokenId: principal.tokenId, name: principal.name } : principal.kind === 'session' ? { kind: 'session', sessionId: principal.sessionId } : { kind: 'person' })),
 
-    reviseDraft: ({ params, body }) => drafts.detail(drafts.revise(params.draftId, body)),
+    // A token hands in a new version of its own draft only: what another proposed stays what its proposer wrote.
+    reviseDraft: ({ params, body, principal }) => drafts.detail(drafts.revise(params.draftId, body, principal.kind === 'token' ? principal.tokenId : null)),
 
     acceptDraft: ({ params, body, request }) => drafts.accept(params.draftId, body, deps.ownerCaller(request)),
 

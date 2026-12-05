@@ -59,11 +59,17 @@ describe('parsing the device commands', () => {
     expect(() => parseDeviceCommand(['rename', 'x'])).toThrow(UsageError);
   });
 
+  it('takes --project with --watch only, each one named', () => {
+    expect(parseDeviceCommand(['add', '--watch', '--project', 'Website', '--project=Billing'])).toMatchObject({ action: 'add', watch: true, projects: ['Website', 'Billing'] });
+    expect(() => parseDeviceCommand(['add', '--project', 'Website'])).toThrow(/goes with --watch/);
+    expect(() => parseDeviceCommand(['add', '--watch', '--project'])).toThrow(/needs the name or the ID/);
+  });
+
   it('finds a device by name or ID, refuses a name that two have, and lists them', () => {
     const devices = [
-      { id: '01900000-0000-7000-8000-0000000000a1', name: 'Phone', kind: 'browser' as const, origin: null, person: null, role: 'owner' as const, createdAt: '2026-03-01T09:00:00.000Z', lastUsedAt: '2026-03-02T09:00:00.000Z', revokedAt: null, status: 'active' as const, current: false },
-      { id: '01900000-0000-7000-8000-0000000000b2', name: 'Tablet', kind: 'browser' as const, origin: null, person: null, role: 'owner' as const, createdAt: '2026-03-01T09:00:00.000Z', lastUsedAt: null, revokedAt: null, status: 'unused' as const, current: true },
-      { id: '01900000-0000-7000-8000-0000000000c3', name: 'Tablet', kind: 'browser' as const, origin: null, person: null, role: 'owner' as const, createdAt: '2026-03-01T09:00:00.000Z', lastUsedAt: null, revokedAt: null, status: 'active' as const, current: false },
+      { id: '01900000-0000-7000-8000-0000000000a1', name: 'Phone', kind: 'browser' as const, origin: null, person: null, role: 'owner' as const, projects: { kind: 'all' as const }, directory: null, createdAt: '2026-03-01T09:00:00.000Z', lastUsedAt: '2026-03-02T09:00:00.000Z', revokedAt: null, status: 'active' as const, current: false },
+      { id: '01900000-0000-7000-8000-0000000000b2', name: 'Tablet', kind: 'browser' as const, origin: null, person: null, role: 'owner' as const, projects: { kind: 'all' as const }, directory: null, createdAt: '2026-03-01T09:00:00.000Z', lastUsedAt: null, revokedAt: null, status: 'unused' as const, current: true },
+      { id: '01900000-0000-7000-8000-0000000000c3', name: 'Tablet', kind: 'browser' as const, origin: null, person: null, role: 'owner' as const, projects: { kind: 'all' as const }, directory: null, createdAt: '2026-03-01T09:00:00.000Z', lastUsedAt: null, revokedAt: null, status: 'active' as const, current: false },
     ];
     expect(resolveDevice(devices, 'phone')).toBe(devices[0]);
     expect(resolveDevice(devices, devices[2]!.id)).toBe(devices[2]);

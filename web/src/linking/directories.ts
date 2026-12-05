@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { MAX_DIRECTORY_BYTES, byOrganization, directoryAddressProblem, readDirectory, readSignedIn, signInWindowAddress, type Directory, type DirectoryServer } from '@aubergine/shared';
-import { ApiError, DirectoryAsks, directoryTextAt } from '../api';
+import { MAX_DIRECTORY_BYTES, byOrganization, directoryAddressProblem, readDirectory, readSignedIn, signInWindowAddress, type Directory, type DirectoryServer, readVouchOffer } from '@aubergine/shared';
+import { ApiError, DirectoryAsks, directoryTextAt, statementFrom } from '../api';
 import { findByAddress, type LinkedServer } from '../servers';
 
 /**
@@ -91,7 +91,7 @@ export function directoryFailureWords(error: unknown, pageOrigin: string): strin
  * first; `signIn` is where its sign-in page is (null: it did not say in a way this page knows), and `again` that a
  * token this page held was no longer taken.
  */
-export type DirectoryKnown = { state: 'reading' } | { state: 'read'; directory: Directory } | { state: 'failed'; words: string } | { state: 'asks'; signIn: string | null; again: boolean };
+export type DirectoryKnown = { state: 'reading' } | { state: 'read'; directory: Directory; /** Where it gives statements, where it says so and this page is signed in to it; else null. */ vouches: string | null } | { state: 'failed'; words: string } | { state: 'asks'; signIn: string | null; again: boolean };
 
 /** The token each directory's own sign-in window handed this page, by the directory's address. Memory only. */
 const tokens = new Map<string, string>();
@@ -115,7 +115,34 @@ export async function fetchDirectory(address: string): Promise<DirectoryKnown> {
     return { state: 'failed', words: directoryFailureWords(error, location.origin) };
   }
   const read = readDirectory(text);
-  return read.ok ? { state: 'read', directory: read.directory } : { state: 'failed', words: read.problem };
+  // A statement is asked for with the token: a directory that asked for none gives none through this page.
+  return read.ok ? { state: 'read', directory: read.directory, vouches: token === null ? null : readVouchOffer(text, address) } : { state: 'failed', words: read.problem };
+}
+
+/* ---------- A directory's word ---------- */
+
+/** How asking a directory for its word about one server ended: the statement, or a sentence. */
+export type WordAsked = { ok: true; statement: string } | { ok: false; words: string; /** The directory no longer takes the sign-in: read it again to sign in. */ signedOut?: true };
+
+/**
+ * Asks a directory this page is signed in to for a statement about one server. The token goes to that directory
+ * alone; the statement it answers is for the server named and is handed to nobody else. Never throws.
+ */
+export async function askForWord(address: string, vouches: string, server: string): Promise<WordAsked> {
+  const host = directoryHost(address);
+  const token = tokens.get(address);
+  if (token === undefined) return { ok: false, words: `Sign in to ${host} first.`, signedOut: true };
+  try {
+    return { ok: true, statement: await statementFrom(vouches, token, server, location.origin) };
+  } catch (error) {
+    if (error instanceof DirectoryAsks) {
+      tokens.delete(address);
+      return { ok: false, words: `${host} no longer takes your sign-in. Sign in to it again.`, signedOut: true };
+    }
+    if (error instanceof ApiError && error.status === 403) return { ok: false, words: `${host} does not vouch for you at that server. Ask whoever looks after it, or ask for a code made at that server.` };
+    if (error instanceof ApiError && error.status === 429) return { ok: false, words: `${host} was asked too often. Try again in ${error.retryAfterSeconds ?? 60} s.` };
+    return { ok: false, words: `${host} gave no statement this page could read.` };
+  }
 }
 
 /* ---------- Signing in to a directory ---------- */

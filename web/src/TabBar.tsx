@@ -22,6 +22,21 @@ export function orderBefore(canvases: readonly Canvas[], targetId: string): numb
   return previous ? (previous.order + target.order) / 2 : target.order - 1;
 }
 
+/** Whether the pointer is over the far half of a tab: the lower half in the column, the right half in the row. */
+const farHalf = (event: React.DragEvent<HTMLElement>, column: boolean): boolean => {
+  const box = event.currentTarget.getBoundingClientRect();
+  return column ? event.clientY > box.top + box.height / 2 : event.clientX > box.left + box.width / 2;
+};
+
+/** Where a tab dropped just after `target` should sit: between `target` and the tab behind it. */
+export function orderAfter(canvases: readonly Canvas[], targetId: string): number {
+  const index = canvases.findIndex((c) => c.id === targetId);
+  const target = canvases[index];
+  if (!target) return (canvases.at(-1)?.order ?? 0) + 1;
+  const next = canvases[index + 1];
+  return next ? (target.order + next.order) / 2 : target.order + 1;
+}
+
 /** One tab per canvas: switch, add, rename (double-click), reorder (drag), color, close. */
 export function TabBar() {
   const app = useApp((s) => s.app);
@@ -34,6 +49,8 @@ export function TabBar() {
   const columnFolded = useCanvasColumnFolded();
   const [renaming, setRenaming] = useState<{ id: string; text: string } | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
+  // The tab a dragged one is over, and whether it would land after it (the far half) or before it.
+  const [over, setOver] = useState<{ id: string; after: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The options of the tab being looked at, open at a place against the window.
   const [menu, setMenu] = useState<{ id: string; left: number; top: number } | null>(null);
@@ -267,7 +284,7 @@ export function TabBar() {
             key={canvas.id}
             title={column ? `${canvas.name}: ${canvas.layout.nodes.length} terminal${canvas.layout.nodes.length === 1 ? '' : 's'}` : undefined}
             style={colorStyle(canvas.color)}
-            className={`tab ${colorClass(canvas.color)}${active ? ' active' : ''}${dragging === canvas.id ? ' dragging' : ''}`}
+            className={`tab ${colorClass(canvas.color)}${active ? ' active' : ''}${dragging === canvas.id ? ' dragging' : ''}${over?.id === canvas.id ? (over.after ? ' drop-after' : ' drop-before') : ''}`}
             role="tab"
             aria-selected={active}
             data-part="canvas-tab"
@@ -280,15 +297,28 @@ export function TabBar() {
               e.dataTransfer.effectAllowed = 'move';
               e.dataTransfer.setData('text/plain', canvas.id);
             }}
-            onDragEnd={() => setDragging(null)}
+            onDragEnd={() => {
+              setDragging(null);
+              setOver(null);
+            }}
             onDragOver={(e) => {
-              if (dragging && dragging !== canvas.id) e.preventDefault();
+              if (!dragging || dragging === canvas.id) return;
+              e.preventDefault();
+              const after = farHalf(e, column);
+              if (over?.id !== canvas.id || over.after !== after) setOver({ id: canvas.id, after });
+            }}
+            onDragLeave={(e) => {
+              // Leaving for something inside the tab is not leaving the tab.
+              if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return;
+              if (over?.id === canvas.id) setOver(null);
             }}
             onDrop={(e) => {
               e.preventDefault();
               const moved = dragging;
+              const after = farHalf(e, column);
               setDragging(null);
-              if (moved && moved !== canvas.id) run(api.updateCanvas(moved, { order: orderBefore(canvases, canvas.id) }));
+              setOver(null);
+              if (moved && moved !== canvas.id) run(api.updateCanvas(moved, { order: after ? orderAfter(canvases, canvas.id) : orderBefore(canvases, canvas.id) }));
             }}
             tabIndex={0}
             onKeyDown={(e) => {
@@ -359,6 +389,12 @@ export function TabBar() {
  * button does. The bar scrolls sideways, so the menu is placed against the window, under the button.
  */
 function NewCanvas() {
+  // A watcher makes no canvas.
+  const watching = useApp((s) => s.watching);
+  return watching ? null : <NewCanvasButton />;
+}
+
+function NewCanvasButton() {
   const [menu, setMenu] = useState<{ left: number; top: number } | null>(null);
   const root = useRef<HTMLSpanElement>(null);
   const list = useRef<HTMLSpanElement>(null);
@@ -635,6 +671,7 @@ function CanvasList({
  * by the accent line), and a plus for a new canvas.
  */
 function FoldedColumn({ canvases, current, setCanvas }: { canvases: readonly Canvas[]; current: string | null; setCanvas: (id: string) => void }) {
+  const watching = useApp((s) => s.watching);
   const app = useApp((s) => s.app);
   if (!app) return null;
   return (
@@ -670,9 +707,11 @@ function FoldedColumn({ canvases, current, setCanvas }: { canvases: readonly Can
           );
         })}
       </div>
-      <IconButton className="quiet tabbar-rail-new" label="New canvas" title={hint('canvas.new')} onClick={() => runCommand('canvas.new')} data-testid="tabbar-rail-new">
-        +
-      </IconButton>
+      {!watching && (
+        <IconButton className="quiet tabbar-rail-new" label="New canvas" title={hint('canvas.new')} onClick={() => runCommand('canvas.new')} data-testid="tabbar-rail-new">
+          +
+        </IconButton>
+      )}
     </nav>
   );
 }

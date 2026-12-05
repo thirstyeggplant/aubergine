@@ -334,6 +334,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
     name: string;
     color: ("none" | "red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string;
     order: number;
+    terminalOrder: string[];
     labels: {
       [key: string]: string;
     };
@@ -384,6 +385,7 @@ An API token needs the scope `canvases:write`.
   name: string;
   color: ("none" | "red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string;
   order: number;
+  terminalOrder: string[];
   labels: {
     [key: string]: string;
   };
@@ -442,6 +444,7 @@ An API token needs the scope `read`.
   name: string;
   color: ("none" | "red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string;
   order: number;
+  terminalOrder: string[];
   labels: {
     [key: string]: string;
   };
@@ -498,7 +501,8 @@ An API token needs the scope `canvases:write`.
 |---|---|---|---|
 | `name` | `string` | no |  |
 | `color` | `("none" \| "red" \| "orange" \| "yellow" \| "lime" \| "green" \| "teal" \|…` | no |  |
-| `order` | `number` | no |  |
+| `order` | `number` | no | Its place among the tabs; lower comes first. |
+| `terminalOrder` | `string[]` | no | Its terminals in the order the list shows them. One left out follows these, in reading order; an empty list is reading order again. |
 | `labels` | `{ [key: string]: string; }` | no |  |
 
 **Answer** `200`:
@@ -510,6 +514,7 @@ An API token needs the scope `canvases:write`.
   name: string;
   color: ("none" | "red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string;
   order: number;
+  terminalOrder: string[];
   labels: {
     [key: string]: string;
   };
@@ -5524,7 +5529,7 @@ curl -H "Authorization: Bearer $TOKEN" \
 
 `PUT /v1/drafts/{draftId}`: Hand in a new version of a draft.
 
-For a draft that was sent back, or to replace one still waiting.
+For a draft that was sent back, or to replace one still waiting. A token hands in a new version of a draft it proposed itself; another one is answered as not there.
 
 An API token needs the scope `workflows:write`.
 
@@ -13102,6 +13107,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
     caller: "token" | "owner-cli" | "rule" | "schedule" | "owner" | "device" | "pairing";
     byDeviceId?: string | null;
     byPerson?: string | null;
+    directory?: string | null;
     deviceId?: string | null;
     deviceName?: string | null;
     tokenId: string | null;

@@ -167,7 +167,7 @@ export interface LaunchOptions {
 export function claudeLaunchLine(settingsFile: string, options: LaunchOptions = {}): string {
   const command = (options.command ?? 'claude').trim() || 'claude';
   const flags = [shellJoin(options.args ?? []), `--settings ${shellQuote(settingsFile)}`, options.mcpConfig ? `--mcp-config ${shellQuote(options.mcpConfig)}` : ''].filter(Boolean).join(' ');
-  return command.includes(FLAGS_PLACEHOLDER) ? command.replaceAll(FLAGS_PLACEHOLDER, flags) : `${command} ${flags}`;
+  return command.includes(FLAGS_PLACEHOLDER) ? command.replaceAll(FLAGS_PLACEHOLDER, () => flags) : `${command} ${flags}`;
 }
 
 /** Quotes words for a shell command line, leaving plain words as they are. */

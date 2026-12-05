@@ -1,5 +1,6 @@
 import type { AppState, Run } from '@aubergine/shared';
 import { buildItems, createRowSelector, filterRows, navigationOrder, viewUsesRuns, type Item, type ListView, type Row } from './terminal-rows';
+import { filtersVersion } from './list-filters';
 import { runsBySession } from './workflows/run-model';
 
 export interface ListModel {
@@ -14,7 +15,7 @@ export interface ListModel {
 }
 
 const selectRows = createRowSelector();
-let last: { rows: Row[]; view: ListView; canvasId: string | null; runs: readonly Run[] | null; model: ListModel } | null = null;
+let last: { rows: Row[]; view: ListView; canvasId: string | null; runs: readonly Run[] | null; filters: number; model: ListModel } | null = null;
 const EMPTY: ListModel = { rows: [], filtered: [], items: [], order: [] };
 
 /**
@@ -31,10 +32,12 @@ export function listModel(app: AppState | null, view: ListView, canvasId: string
   const rows = selectRows(app);
   // Runs matter to the list only while a filter looks at them: otherwise a run that moves leaves the list as it is.
   const runs = viewUsesRuns(view) ? app.runs : null;
-  if (last && last.rows === rows && last.view === view && last.canvasId === canvasId && last.runs === runs) return last.model;
+  // A filter registered or taken away since (a plugin's) changes what the same rows and view come to.
+  const filters = filtersVersion();
+  if (last && last.rows === rows && last.view === view && last.canvasId === canvasId && last.runs === runs && last.filters === filters) return last.model;
   const filtered = filterRows(rows, view, canvasId, runs ? runsBySession(runs) : undefined);
   const items = buildItems(filtered, view);
   const model = { rows, filtered, items, order: navigationOrder(items) };
-  last = { rows, view, canvasId, runs, model };
+  last = { rows, view, canvasId, runs, filters, model };
   return model;
 }

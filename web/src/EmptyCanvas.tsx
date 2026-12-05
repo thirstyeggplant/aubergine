@@ -9,6 +9,19 @@ import { showMeAround } from './tour/actions';
  * begin. It goes away with the first terminal.
  */
 export function EmptyCanvas() {
+  // A watcher begins nothing: it is told that the canvas is empty, and nothing more.
+  const watching = useApp((s) => s.watching);
+  return watching ? (
+    <div className="empty-canvas" data-testid="empty-canvas">
+      <h2>Nothing here yet</h2>
+      <p>This canvas has no terminals. You are watching: what is put here will show.</p>
+    </div>
+  ) : (
+    <WaysToBegin />
+  );
+}
+
+function WaysToBegin() {
   const app = useApp((s) => s.app);
   const [bringing, setBringing] = useState(false);
   const [busy, setBusy] = useState(false);

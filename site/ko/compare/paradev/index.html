@@ -162,7 +162,7 @@
           <tr><td>여러 개를 한꺼번에</td><td data-label="Paradev">모든 세션을 프로젝트별로 보여 주는 사이드바 하나, 탭과 창(pane)</td><td data-label="Aubergine">캔버스 위에 나란히 놓인 터미널, 그리고 그 전부를 담은 목록 하나</td></tr>
           <tr><td>에이전트를 떼어 놓기</td><td data-label="Paradev">모든 작업에 워크트리, 브랜치, 터미널</td><td data-label="Aubergine">요청하면 터미널마다 자체 브랜치의 Git 워크트리</td></tr>
           <tr><td>닫으면</td><td data-label="Paradev">완전히 종료할 때까지 데몬에서 터미널이 계속됨. 다시 시작하면 끝남</td><td data-label="Aubergine">터미널은 tmux에서 계속 실행됨. 컴퓨터를 다시 시작하면 실행되던 것이 끝남</td></tr>
-          <tr><td>에이전트가 기다리거나 끝났을 때</td><td data-label="Paradev">작업 중 표시, 하나가 끝나면 알림음, Dock 배지</td><td data-label="Aubergine">터미널의 색, 맨 위의 숫자, 다음 터미널로 가는 키, 열린 페이지의 알림. 소리 없음</td></tr>
+          <tr><td>에이전트가 기다리거나 끝났을 때</td><td data-label="Paradev">작업 중 표시, 하나가 끝나면 알림음, Dock 배지</td><td data-label="Aubergine"><span lang="en" dir="ltr">The terminal's color, a count at the top, a key to the next one, notifications and an optional sound from the open page</span></td></tr>
           <tr><td>변경 사항 검토</td><td data-label="Paradev">댓글과 편집이 가능한 diff 뷰어, 풀 리퀘스트 검사, 병합</td><td data-label="Aubergine">무엇이 바뀌었는지 파일별로. 커밋, 푸시, 풀 리퀘스트, 병합 없음</td></tr>
           <tr><td>다른 기기에서</td><td data-label="Paradev">유료 요금제의 iOS와 Android 앱, 원격 접속. 웹 페이지 없음</td><td data-label="Aubergine">여러분이 운영하는 프록시를 통해 페어링한 브라우저. 앱 없음. 실제 휴대폰에서는 시도해 보지 않음</td></tr>
           <tr><td>프로그램용</td><td data-label="Paradev">명령, SDK, MCP 서버</td><td data-label="Aubergine">범위가 지정된 토큰을 쓰는 HTTP API, <code>aubergine</code> 명령, MCP 서버</td></tr>
@@ -179,7 +179,7 @@
     <h2>Paradev에는 있고 Aubergine에는 없는 것</h2>
     <ul>
       <li>에이전트의 변경에 댓글을 달고 편집하고, 풀 리퀘스트의 검사를 지켜보고 병합하는 diff 뷰어. Aubergine은 무엇이 바뀌었는지 보여 줄 뿐, 커밋, 푸시, 병합은 하지 않습니다.</li>
-      <li>데스크톱 앱, iOS와 Android 앱, 클라우드 워크스페이스, 그리고 에이전트가 여러분을 필요로 할 때의 알림음과 Dock 배지. Aubergine은 브라우저 페이지이며 소리를 내지 않습니다.</li>
+      <li><span lang="en" dir="ltr">A desktop app, iOS and Android apps, cloud workspaces, and a chime and a dock badge when an agent needs you. Aubergine is a browser page; it has no dock badge, and its sound is a short one from the open page, off until you switch it on.</span></li>
       <li>리뷰 요청, Slack 메시지, 이슈, 웹훅으로 시작되는 자동화, 그리고 많은 에이전트가 상태를 보고하도록 설치하는 훅. Aubergine은 외부에서 아무것도 시작하지 않으며, 에이전트가 기다리는 것을 스스로 알아차리는 것은 Claude Code에 대해서만입니다.</li>
     </ul>
 

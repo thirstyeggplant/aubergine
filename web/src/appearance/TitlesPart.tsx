@@ -86,7 +86,7 @@ function usePreviewRow(): { row: Row; madeUp: boolean } {
   const found = whole && selected ? selectRows(whole).find((row) => row.session.id === selected) : undefined;
   const [made] = useState(() => madeUp(Date.now()));
   if (found) return { row: found, madeUp: false };
-  return { row: { session: made, canvasId: null, canvasName: 'Main', frame: null, parked: false, color: 'none', state: 'waiting', index: 0 }, madeUp: true };
+  return { row: { session: made, canvasId: null, canvasName: 'Main', frame: null, parked: false, parkedFrom: null, color: 'none', state: 'waiting', index: 0 }, madeUp: true };
 }
 
 type Inserters = { last: TemplateWhere; insert: Partial<Record<TemplateWhere, (written: string) => void>> };

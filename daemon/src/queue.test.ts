@@ -885,6 +885,8 @@ describe('the commands', () => {
     expect(() => parseRuleCommand(['add', '--when', 'task.done', '--notfy'])).toThrow(/^rule add does not know --notfy\./);
     expect(USAGE).toContain('For example: aubergine rule add --when task.done --notify');
     expect(() => parseTaskCommand(['add'])).toThrow(/needs a title/);
+    expect(parseTaskCommand(['add', 'Fix', 'it', '--label', 'bug', '--label=urgent'])).toMatchObject({ title: 'Fix it', labels: ['bug', 'urgent'] });
+    expect(() => parseTaskCommand(['add', 'Fix', '--label'])).toThrow(/--label needs a name/);
     expect(() => parseTaskCommand(['move', 'x'])).toThrow(/where to/);
   });
 });

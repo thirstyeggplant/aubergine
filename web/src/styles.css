@@ -107,6 +107,19 @@ code {
 .tab.dragging {
   opacity: 0.5;
 }
+/* Where a dragged tab would land: a line of the accent on that side of the tab it is over. */
+.tab.drop-before {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.tab.drop-after {
+  box-shadow: inset -2px 0 0 var(--accent);
+}
+.tabbar.is-column .tab.drop-before {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+.tabbar.is-column .tab.drop-after {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
 .tab-name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -674,11 +687,37 @@ code {
   color: var(--danger) !important;
 }
 /* ---------- Link a server: the directories over the fields ---------- */
+.add-device-projects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.add-device-projects legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+}
 .link-directories {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   margin-bottom: var(--space-4);
+}
+.link-directory-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.link-directory-line > .link-directory-row {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.link-directory-word-said {
+  flex: 1 0 100%;
+  margin: 0;
 }
 .link-directory-head {
   display: flex;
@@ -1700,6 +1739,16 @@ kbd.kept {
 .list-row {
   cursor: pointer;
   overflow: visible;
+}
+/* A row dragged to another place among its canvas's terminals, and the line where it would land. */
+.list-row.drop-dragging {
+  opacity: 0.5;
+}
+.list-row.drop-before {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+.list-row.drop-after {
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 .list-main,
 .list-detail {

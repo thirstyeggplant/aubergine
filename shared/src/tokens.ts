@@ -171,6 +171,8 @@ export const ActivityEntry = z.object({
   byDeviceId: Id.nullable().optional(),
   /** For a call made from a device that was made for a named person: that name, as it was then. A word about the device, not an identity that was checked. */
   byPerson: z.string().max(120).nullable().optional(),
+  /** For a line about a device let in on a directory's word: what the owner calls that directory in the settings. */
+  directory: z.string().max(120).nullable().optional(),
   /** For a line about one device (paired, revoked): which, by its ID and name. Never its secret, never a code. */
   deviceId: Id.nullable().optional(),
   deviceName: z.string().max(120).nullable().optional(),

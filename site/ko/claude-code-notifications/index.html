@@ -103,7 +103,7 @@
       "url": "https://thirstyeggplant.com/ko/claude-code-notifications/",
       "mainEntityOfPage": "https://thirstyeggplant.com/ko/claude-code-notifications/",
       "datePublished": "2026-11-25",
-      "dateModified": "2026-11-25",
+      "dateModified": "2026-12-05",
       "inLanguage": "ko",
       "author": { "@id": "https://github.com/thirstyeggplant#organization" },
       "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
@@ -123,7 +123,7 @@
       "@id": "https://thirstyeggplant.com/ko/claude-code-notifications/#faq",
       "mainEntity": [
         { "@type": "Question", "name": "Claude Code가 끝나면 알림을 받으려면 어떻게 하나요?", "acceptedAnswer": { "@type": "Answer", "text": "Aubergine에서 Claude Code를 시작한 뒤 Settings → Notifications에서 Notify me on the desktop when a terminal starts waiting을 켜세요. 그러면 터미널이 여러분을 기다리기 시작하거나 에이전트가 끝났을 때 열린 페이지가 브라우저 알림을 띄웁니다. 알림이 없어도 터미널에는 finished가 표시됩니다." } },
-        { "@type": "Question", "name": "Claude Code가 입력을 필요로 할 때 소리를 낼 수 있나요?", "acceptedAnswer": { "@type": "Answer", "text": "Aubergine은 소리를 내지 않습니다. 브라우저나 시스템이 소리를 내도록 되어 있으면 알림에 소리가 납니다. Claude Code 설정에 여러분이 직접 넣은 훅은 소리를 낼 수 있습니다. Aubergine은 그 설정에 절대 쓰지 않습니다." } },
+        { "@type": "Question", "name": "Claude Code가 입력을 필요로 할 때 소리를 낼 수 있나요?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, once you switch it on: tick Play a short sound in Settings, and the open page plays two notes when a terminal starts waiting for you and one when its agent has finished. It is off at first and plays nothing while no Aubergine page is open. A hook of your own in your Claude Code settings can play one too; Aubergine never writes to those settings." } },
         { "@type": "Question", "name": "Claude Code 세션을 여러 개 실행할 때 어느 것이 기다리는지 어떻게 보나요?", "acceptedAnswer": { "@type": "Answer", "text": "Aubergine에서는 기다리는 터미널의 테두리 선과 상태가 대기 색으로 표시되고, 목록의 행에 waiting for you가 나오며, For you 옆의 숫자가 기다리는 것의 수를 알려 줍니다. W는 다음 것으로 이동합니다." } },
         { "@type": "Question", "name": "브라우저가 닫혀 있어도 알림을 받나요?", "acceptedAnswer": { "@type": "Answer", "text": "아니요. 알림은 열린 Aubergine 페이지에서 옵니다. 상태는 유지되므로, 페이지를 다시 열면 기다리는 터미널이 표시되어 있습니다." } },
         { "@type": "Question", "name": "Claude Code 말고 다른 에이전트에서도 동작하나요?", "acceptedAnswer": { "@type": "Answer", "text": "저절로는 아닙니다. 훅은 Claude Code에 맞춰 만들어졌습니다. 다른 에이전트도 자신의 지침에서 그렇게 하라고 하면 aubergine attention waiting, working, done으로 같은 것을 보고할 수 있습니다. aubergine guide --snippet이 그 지침에 넣을 줄을 출력합니다." } }
@@ -164,7 +164,7 @@
 
     <h2>하지 않는 일</h2>
     <ul>
-      <li><strong>자체 소리가 없습니다.</strong> Aubergine은 소리를 내지 않습니다. 알림은 브라우저나 시스템이 알림에 소리를 내도록 되어 있을 때만 소리가 납니다.</li>
+      <li><span lang="en" dir="ltr"><strong>A sound only if you switch it on.</strong> Settings has a tick for a short sound: two notes when a terminal starts waiting for you, one when its agent has finished. It is off at first, is remembered by that browser, and plays only while an Aubergine page is open there.</span></li>
       <li><strong>열린 페이지가 없으면 아무것도 오지 않습니다.</strong> 알림은 브라우저에 열려 있는 Aubergine 페이지에서 옵니다. 서버가 스스로 보내는 알림은 없습니다. 페이지를 모두 닫아도 터미널에는 여전히 <strong>waiting for you</strong>가 표시되고, 페이지를 열면 숫자가 그대로 있습니다.</li>
       <li><strong>휴대폰 푸시는 없습니다.</strong> 앱도 푸시 서비스도 없습니다. 휴대폰 브라우저를 페어링해 같은 페이지를 열 수는 있습니다. <a href="../check-agents-from-your-phone/">휴대폰에서 에이전트 확인하기</a>를 보세요. 실제 휴대폰에서는 시도하지 않았습니다.</li>
       <li><strong>확인한 것.</strong> 브라우저 테스트는 브라우저 자체 알림의 대역을 상대로 알림을 확인합니다. 실제 알림이 어떻게 보이는지, 그리고 아예 보이는지는 브라우저와 시스템의 알림 설정에 달려 있습니다.</li>
@@ -173,7 +173,7 @@
     <h2>질문</h2>
     <div class="questions">
       <details><summary>Claude Code가 끝나면 알림을 받으려면 어떻게 하나요?</summary><p>Aubergine에서 Claude Code를 시작한 뒤 <strong>Settings → Notifications</strong>에서 <strong>Notify me on the desktop when a terminal starts waiting</strong>을 켜세요. 그러면 터미널이 여러분을 기다리기 시작하거나 에이전트가 끝났을 때 열린 페이지가 브라우저 알림을 띄웁니다. 알림이 없어도 터미널에는 <strong>finished</strong>가 표시됩니다.</p></details>
-      <details><summary>Claude Code가 입력을 필요로 할 때 소리를 낼 수 있나요?</summary><p>Aubergine은 소리를 내지 않습니다. 브라우저나 시스템이 소리를 내도록 되어 있으면 알림에 소리가 납니다. Claude Code 설정에 여러분이 직접 넣은 훅은 소리를 낼 수 있습니다. Aubergine은 그 설정에 절대 쓰지 않습니다.</p></details>
+      <details><summary>Claude Code가 입력을 필요로 할 때 소리를 낼 수 있나요?</summary><p><span lang="en" dir="ltr">Yes, once you switch it on: tick <em>Play a short sound</em> in Settings, and the open page plays two notes when a terminal starts waiting for you and one when its agent has finished. It is off at first and plays nothing while no Aubergine page is open. A hook of your own in your Claude Code settings can play one too; Aubergine never writes to those settings.</span></p></details>
       <details><summary>Claude Code 세션을 여러 개 실행할 때 어느 것이 기다리는지 어떻게 보나요?</summary><p>Aubergine에서는 기다리는 터미널의 테두리 선과 상태가 대기 색으로 표시되고, 목록의 행에 <strong>waiting for you</strong>가 나오며, <strong>For you</strong> 옆의 숫자가 기다리는 것의 수를 알려 줍니다. <code>W</code>는 다음 것으로 이동합니다.</p></details>
       <details><summary>브라우저가 닫혀 있어도 알림을 받나요?</summary><p>아니요. 알림은 열린 Aubergine 페이지에서 옵니다. 상태는 유지되므로, 페이지를 다시 열면 기다리는 터미널이 표시되어 있습니다.</p></details>
       <details><summary>Claude Code 말고 다른 에이전트에서도 동작하나요?</summary><p>저절로는 아닙니다. 훅은 Claude Code에 맞춰 만들어졌습니다. 다른 에이전트도 자신의 지침에서 그렇게 하라고 하면 <code>aubergine attention waiting</code>, <code>working</code>, <code>done</code>으로 같은 것을 보고할 수 있습니다. <code>aubergine guide --snippet</code>이 그 지침에 넣을 줄을 출력합니다.</p></details>

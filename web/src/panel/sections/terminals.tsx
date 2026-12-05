@@ -7,6 +7,8 @@ import { listModel, listSource } from '../../list-model';
 import { recapTitle } from '../../Recap';
 import { colorClass, colorStyle } from '../../color';
 import { toggleGroupFold } from '../../group-actions';
+import { api, isSuperseded } from '../../api';
+import { orderAfterDrop } from '../../terminal-list';
 import { hint } from '../../shortcuts';
 import { atThisComputer, currentCanvas, useApp } from '../../store';
 import {
@@ -96,6 +98,13 @@ function TerminalsSection() {
   const canvasCount = useApp((s) => s.app?.canvases.length ?? 0);
   useApp((s) => s.settings.shortcuts);
   const [menu, setMenu] = useState<string | null>(null);
+  // The row being dragged to another place in its canvas's order, and the row it is over with the side it would land on.
+  const [dragged, setDragged] = useState<Row | null>(null);
+  const [over, setOver] = useState<{ id: string; after: boolean } | null>(null);
+  // Rows are arranged by hand where the list is in the canvases' own order: by canvas, or flat in canvas order.
+  const arranging = view.grouping === 'canvas' || (view.grouping === 'flat' && view.sort === 'canvas');
+  // Whether the terminals of the canvas being looked at were arranged by hand.
+  const arranged = useApp((s) => (currentCanvas(s)?.terminalOrder.length ?? 0) > 0);
   const scroller = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -185,6 +194,37 @@ function TerminalsSection() {
   const act = (sessionId: string, command: CommandId): void => {
     setMenu(null);
     actOnTerminal(sessionId, command);
+  };
+
+  /** Where a row being dragged may be dropped: on another row of its canvas, under the same heading. */
+  const takes = (row: Row): boolean => dragged !== null && row !== dragged && !row.parked && row.canvasId === dragged.canvasId && (row.frame?.id ?? null) === (dragged.frame?.id ?? null);
+  const drag: RowDrag = {
+    start: (row) => {
+      setMenu(null);
+      setDragged(row);
+    },
+    over: (row, after) => {
+      if (!takes(row)) {
+        if (over) setOver(null);
+        return false;
+      }
+      if (over?.id !== row.session.id || over.after !== after) setOver({ id: row.session.id, after });
+      return true;
+    },
+    drop: (row, after) => {
+      const moved = dragged;
+      setDragged(null);
+      setOver(null);
+      if (!moved?.canvasId || !takes(row)) return;
+      // Every terminal of that canvas as the list has them now, whatever is filtered out, with the one moved put where it was dropped.
+      const order = model.rows.filter((other) => other.canvasId === moved.canvasId).sort((a, b) => a.index - b.index).map((other) => other.session.id);
+      const next = orderAfterDrop(order, moved.session.id, row.session.id, after);
+      if (next) arrangeTerminals(moved.canvasId, next);
+    },
+    end: () => {
+      setDragged(null);
+      setOver(null);
+    },
   };
 
   const showDetails = (sessionId: string): void => {
@@ -331,6 +371,9 @@ function TerminalsSection() {
             <button type="button" role="menuitemcheckbox" aria-checked={view.density === 'compact'} aria-pressed={view.density === 'compact'} title={hint('list.density.toggle', 'One line per terminal')} onClick={() => runCommand('list.density.toggle')} data-testid="list-density">
               One line per terminal
             </button>
+            <button type="button" role="menuitem" disabled={!arranged} title="Drag a terminal in the list to arrange this canvas's terminals by hand. This puts them back in the order they stand in on the canvas." onClick={() => canvasId && arrangeTerminals(canvasId, [])} data-testid="list-order-reset">
+              Order as on the canvas
+            </button>
           </Menu>
         )}
         <div className="list-chips" data-testid="list-chips">
@@ -442,6 +485,8 @@ function TerminalsSection() {
                   menuOpen={menu === id}
                   canMove={canvasCount > 1}
                   now={now}
+                  drag={arranging && !row.parked ? drag : null}
+                  mark={dragged?.session.id === id ? 'dragging' : over?.id === id ? (over.after ? 'after' : 'before') : null}
                   onGo={go}
                   onMenu={setMenu}
                   onAct={act}
@@ -470,6 +515,10 @@ interface RowProps {
   menuOpen: boolean;
   canMove: boolean;
   now: number;
+  /** Dragging this row to another place among its canvas's terminals; null where the list is not in that order. */
+  drag: RowDrag | null;
+  /** While a row is dragged: this is the one, or it would be dropped before or after this one. */
+  mark: 'dragging' | 'before' | 'after' | null;
   onGo: (sessionId: string) => void;
   onMenu: (sessionId: string | null) => void;
   onAct: (sessionId: string, command: CommandId) => void;
@@ -478,6 +527,25 @@ interface RowProps {
   onDetails: (sessionId: string) => void;
   onTag: (tag: string) => void;
 }
+
+/** Writes a canvas's terminals in the order given (empty: reading order again). A failure is said in the notice. */
+function arrangeTerminals(canvasId: string, terminalOrder: string[]): void {
+  void api.updateCanvas(canvasId, { terminalOrder }).catch((error: unknown) => {
+    if (!isSuperseded(error)) useApp.getState().setNotice(`Could not change the order of the terminals: ${(error as Error).message}`);
+  });
+}
+
+/** What a row tells the list while it is dragged: `over` answers whether it may be dropped there. `after`: on the lower half of the row. */
+interface RowDrag {
+  start: (row: Row) => void;
+  over: (row: Row, after: boolean) => boolean;
+  drop: (row: Row, after: boolean) => void;
+  end: () => void;
+}
+const lowerHalf = (event: React.DragEvent<HTMLElement>): boolean => {
+  const box = event.currentTarget.getBoundingClientRect();
+  return event.clientY > box.top + box.height / 2;
+};
 
 /** What can be done with a terminal from its row and from its details: the same lines in both menus. `command` runs on the terminal once it is the selected one. */
 export interface TerminalAction {
@@ -492,7 +560,9 @@ export interface TerminalAction {
  */
 export function terminalActions(session: Row['session'], where: { here: boolean; parked: boolean; canMove: boolean; hasNotes: boolean; desktop: boolean }): TerminalAction[] {
   const exited = session.state === 'exited';
-  if (!where.here) return [{ key: 'details', label: 'Details' }, { key: 'go', label: where.parked ? 'Restore to this canvas' : 'Go to it', testid: 'row-restore' }];
+  // Ending is offered where the terminal is at hand: on this canvas, or parked. One on another canvas is gone to first.
+  const end: TerminalAction[] = exited ? [] : [{ key: 'end', label: 'End terminal…', testid: 'row-end', command: 'terminal.end' }];
+  if (!where.here) return [{ key: 'details', label: 'Details' }, { key: 'go', label: where.parked ? 'Restore to this canvas' : 'Go to it', testid: 'row-restore' }, ...(where.parked ? end : [])];
   return [
     { key: 'details', label: 'Details' },
     { key: 'rename', label: 'Rename', command: 'terminal.rename' },
@@ -503,6 +573,7 @@ export function terminalActions(session: Row['session'], where: { here: boolean;
     ...(exited ? [] : [{ key: 'tab', label: 'Open in new browser tab', testid: 'row-open-tab', command: 'terminal.openInNewTab' as const }]),
     ...(where.canMove ? [{ key: 'move', label: 'Move to canvas…', command: 'terminal.moveToCanvas' as const }] : []),
     { key: 'park', label: exited ? 'Remove' : 'Park', command: 'terminal.park' },
+    ...end,
   ];
 }
 
@@ -516,15 +587,31 @@ export function actOnTerminal(sessionId: string, command: CommandId): void {
 
 export { chipOf } from '../../terminal-rows';
 
-const RowView = memo(function RowView({ row, style, density, indented, current, focused, here, menuOpen, canMove, now, onGo, onMenu, onAct, onNotes, onDetails, onTag }: RowProps) {
+const RowView = memo(function RowView({ row, style, density, indented, current, focused, here, menuOpen, canMove, now, drag, mark, onGo, onMenu, onAct, onNotes, onDetails, onTag }: RowProps) {
   const { session, state } = row;
   const desktop = useApp(atThisComputer);
   const compact = density === 'compact';
   const hasNotes = session.note !== '' || session.noteLog.length > 0;
   return (
     <div
-      className={`list-row state-${state}${compact ? ' compact' : ''}${current ? ' current' : ''}${focused ? ' focused' : ''}${indented ? ' indented' : ''}`}
+      className={`list-row state-${state}${compact ? ' compact' : ''}${current ? ' current' : ''}${focused ? ' focused' : ''}${indented ? ' indented' : ''}${mark ? ` drop-${mark}` : ''}`}
       style={style}
+      draggable={drag !== null}
+      onDragStart={(event) => {
+        if (!drag) return;
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', session.name);
+        drag.start(row);
+      }}
+      onDragEnd={() => drag?.end()}
+      onDragOver={(event) => {
+        if (drag?.over(row, lowerHalf(event))) event.preventDefault();
+      }}
+      onDrop={(event) => {
+        if (!drag) return;
+        event.preventDefault();
+        drag.drop(row, lowerHalf(event));
+      }}
       role="option"
       aria-selected={current}
       data-part="terminal-row"

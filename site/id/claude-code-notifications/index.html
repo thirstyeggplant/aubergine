@@ -103,7 +103,7 @@
       "url": "https://thirstyeggplant.com/id/claude-code-notifications/",
       "mainEntityOfPage": "https://thirstyeggplant.com/id/claude-code-notifications/",
       "datePublished": "2026-11-25",
-      "dateModified": "2026-11-25",
+      "dateModified": "2026-12-05",
       "inLanguage": "id",
       "author": { "@id": "https://github.com/thirstyeggplant#organization" },
       "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
@@ -123,7 +123,7 @@
       "@id": "https://thirstyeggplant.com/id/claude-code-notifications/#faq",
       "mainEntity": [
         { "@type": "Question", "name": "Bagaimana mendapat notifikasi saat Claude Code selesai?", "acceptedAnswer": { "@type": "Answer", "text": "Jalankan Claude Code dari Aubergine, lalu nyalakan Notify me on the desktop when a terminal starts waiting di Settings → Notifications. Halaman yang terbuka lalu menampilkan notifikasi browser saat sebuah terminal mulai menunggu Anda atau agennya selesai. Tanpa notifikasi pun, terminal bertuliskan finished." } },
-        { "@type": "Question", "name": "Bisakah Claude Code memutar suara saat membutuhkan input?", "acceptedAnswer": { "@type": "Answer", "text": "Aubergine tidak memutar suara. Notifikasi bersuara jika browser atau sistem Anda membuatnya bersuara. Hook buatan Anda sendiri di pengaturan Claude Code bisa memutar suara; Aubergine tidak pernah menulis ke pengaturan itu." } },
+        { "@type": "Question", "name": "Bisakah Claude Code memutar suara saat membutuhkan input?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, once you switch it on: tick Play a short sound in Settings, and the open page plays two notes when a terminal starts waiting for you and one when its agent has finished. It is off at first and plays nothing while no Aubergine page is open. A hook of your own in your Claude Code settings can play one too; Aubergine never writes to those settings." } },
         { "@type": "Question", "name": "Bagaimana melihat sesi Claude Code mana yang menunggu saat saya menjalankan beberapa?", "acceptedAnswer": { "@type": "Answer", "text": "Di Aubergine garis dan status terminal yang menunggu berwarna menunggu, barisnya di daftar bertuliskan waiting for you, dan angka di samping For you menunjukkan berapa banyak yang menunggu. W pindah ke yang berikutnya." } },
         { "@type": "Question", "name": "Apakah saya mendapat notifikasi saat browser ditutup?", "acceptedAnswer": { "@type": "Answer", "text": "Tidak. Notifikasi datang dari halaman Aubergine yang terbuka. Statusnya disimpan, jadi terminal yang menunggu sudah ditandai saat Anda membuka halaman lagi." } },
         { "@type": "Question", "name": "Apakah ini berfungsi dengan agen selain Claude Code?", "acceptedAnswer": { "@type": "Answer", "text": "Tidak dengan sendirinya: hook-nya dibuat untuk Claude Code. Agen lain mana pun bisa melaporkan hal yang sama dengan aubergine attention waiting, working dan done saat instruksinya sendiri menyuruhnya begitu; aubergine guide --snippet mencetak baris untuk instruksi itu." } }
@@ -164,7 +164,7 @@
 
     <h2>Apa yang tidak dilakukannya</h2>
     <ul>
-      <li><strong>Tidak ada suara sendiri.</strong> Aubergine tidak memutar suara apa pun. Notifikasi bersuara hanya jika browser atau sistem Anda membuat notifikasi bersuara.</li>
+      <li><span lang="en" dir="ltr"><strong>A sound only if you switch it on.</strong> Settings has a tick for a short sound: two notes when a terminal starts waiting for you, one when its agent has finished. It is off at first, is remembered by that browser, and plays only while an Aubergine page is open there.</span></li>
       <li><strong>Tidak ada apa-apa saat tidak ada halaman yang terbuka.</strong> Notifikasi datang dari halaman Aubergine yang terbuka di browser Anda; server tidak mengirim apa pun sendiri. Saat semua halaman tertutup, terminal tetap bertuliskan <strong>waiting for you</strong>, dan angkanya ada saat Anda membuka halaman.</li>
       <li><strong>Tidak ada push ke ponsel.</strong> Tidak ada aplikasi dan tidak ada layanan push. Browser ponsel bisa dipasangkan untuk membuka halaman yang sama; lihat <a href="../check-agents-from-your-phone/">Memantau agen dari ponsel Anda</a>, yang belum dicoba di ponsel sungguhan.</li>
       <li><strong>Apa yang diperiksa.</strong> Uji browser memeriksa notifikasi terhadap pengganti notifikasi milik browser. Seperti apa notifikasi sungguhan, dan apakah ia ditampilkan sama sekali, bergantung pada browser Anda dan pengaturan sistem Anda untuknya.</li>
@@ -173,7 +173,7 @@
     <h2>Pertanyaan</h2>
     <div class="questions">
       <details><summary>Bagaimana mendapat notifikasi saat Claude Code selesai?</summary><p>Jalankan Claude Code dari Aubergine, lalu nyalakan <strong>Notify me on the desktop when a terminal starts waiting</strong> di <strong>Settings → Notifications</strong>. Halaman yang terbuka lalu menampilkan notifikasi browser saat sebuah terminal mulai menunggu Anda atau agennya selesai. Tanpa notifikasi pun, terminal bertuliskan <strong>finished</strong>.</p></details>
-      <details><summary>Bisakah Claude Code memutar suara saat membutuhkan input?</summary><p>Aubergine tidak memutar suara. Notifikasi bersuara jika browser atau sistem Anda membuatnya bersuara. Hook buatan Anda sendiri di pengaturan Claude Code bisa memutar suara; Aubergine tidak pernah menulis ke pengaturan itu.</p></details>
+      <details><summary>Bisakah Claude Code memutar suara saat membutuhkan input?</summary><p><span lang="en" dir="ltr">Yes, once you switch it on: tick <em>Play a short sound</em> in Settings, and the open page plays two notes when a terminal starts waiting for you and one when its agent has finished. It is off at first and plays nothing while no Aubergine page is open. A hook of your own in your Claude Code settings can play one too; Aubergine never writes to those settings.</span></p></details>
       <details><summary>Bagaimana melihat sesi Claude Code mana yang menunggu saat saya menjalankan beberapa?</summary><p>Di Aubergine garis dan status terminal yang menunggu berwarna menunggu, barisnya di daftar bertuliskan <strong>waiting for you</strong>, dan angka di samping <strong>For you</strong> menunjukkan berapa banyak yang menunggu. <code>W</code> pindah ke yang berikutnya.</p></details>
       <details><summary>Apakah saya mendapat notifikasi saat browser ditutup?</summary><p>Tidak. Notifikasi datang dari halaman Aubergine yang terbuka. Statusnya disimpan, jadi terminal yang menunggu sudah ditandai saat Anda membuka halaman lagi.</p></details>
       <details><summary>Apakah ini berfungsi dengan agen selain Claude Code?</summary><p>Tidak dengan sendirinya: hook-nya dibuat untuk Claude Code. Agen lain mana pun bisa melaporkan hal yang sama dengan <code>aubergine attention waiting</code>, <code>working</code> dan <code>done</code> saat instruksinya sendiri menyuruhnya begitu; <code>aubergine guide --snippet</code> mencetak baris untuk instruksi itu.</p></details>

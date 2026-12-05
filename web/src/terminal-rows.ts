@@ -1,4 +1,4 @@
-import { needsUser, sortedCanvases, type AppState, type Canvas, type Layout, type Run, type Session } from '@aubergine/shared';
+import { needsUser, sortedCanvases, type AppState, type Canvas, type Run, type Session } from '@aubergine/shared';
 import { SCOPE_FILTER, TAG_FILTER, TEXT_FILTER, filterById, type FilterContext } from './list-filters';
 import { listGroups } from './terminal-list';
 import { groupFoldId, shownGroupColor } from './groups';
@@ -88,10 +88,12 @@ export interface Row {
   /** The label of the frame it lies in, if any. */
   frame: { id: string; label: string } | null;
   parked: boolean;
+  /** For a parked session: the canvas it was parked from, while that canvas is still there; null otherwise. */
+  parkedFrom: string | null;
   /** The terminal's own color: of its node, or of the place it was parked from; `none` when it has none. */
   color: string;
   state: RowState;
-  /** Its place in the natural order: canvases in tab order, each in reading order, parked last. */
+  /** Its place in the natural order: canvases in tab order, each as arranged by hand and else in reading order, parked last. */
   index: number;
 }
 
@@ -101,18 +103,41 @@ interface Placement {
   color: string;
 }
 
-const placements = new WeakMap<Layout, Placement[]>();
+const placements = new WeakMap<Canvas, Placement[]>();
 
-/** The sessions of a canvas in reading order, each with its frame. Worked out once per layout. */
-function placementsOf(layout: Layout): Placement[] {
-  let known = placements.get(layout);
+/** The sessions of a canvas in the list's order (by hand first, then reading order), each with its frame. Worked out once per canvas as it stands. */
+function placementsOf(canvas: Canvas): Placement[] {
+  let known = placements.get(canvas);
   if (!known) {
-    known = listGroups(layout).flatMap((group) =>
+    known = listGroups(canvas.layout, canvas.terminalOrder).flatMap((group) =>
       group.nodes.map((node) => ({ sessionId: node.sessionId, frame: group.frame ? { id: group.frame.id, label: group.frame.label || 'Frame' } : null, color: node.color })),
     );
-    placements.set(layout, known);
+    placements.set(canvas, known);
   }
   return known;
+}
+
+/**
+ * The canvas a parked session belongs to: the one it was parked from, while that canvas is still there. Null for one
+ * that is not parked, and for one whose canvas is gone or was never known: such a terminal belongs to no canvas.
+ */
+export function parkedPlace(app: Pick<AppState, 'canvases'>, session: Session): string | null {
+  if (session.state !== 'parked') return null;
+  const from = session.parkedFrom?.canvasId;
+  return from !== undefined && app.canvases.some((canvas) => canvas.id === from) ? from : null;
+}
+
+/**
+ * The parked sessions that are listed with a canvas: the ones parked from it, and the ones that belong to no canvas
+ * (theirs is gone), which are listed with every canvas so that none is out of reach.
+ */
+export function parkedAt(app: Pick<AppState, 'canvases' | 'sessions'> | null | undefined, canvasId: string | null): Session[] {
+  if (!app) return [];
+  return app.sessions.filter((session) => {
+    if (session.state !== 'parked') return false;
+    const place = parkedPlace(app, session);
+    return place === null || place === canvasId;
+  });
 }
 
 /**
@@ -130,7 +155,7 @@ export function createRowSelector(): (app: AppState) => Row[] {
     const sessions = new Map(app.sessions.map((s) => [s.id, s]));
     const next = new Map<string, Row>();
     const rows: Row[] = [];
-    const add = (session: Session, canvas: Canvas | null, frame: Placement['frame'], color: string): void => {
+    const add = (session: Session, canvas: Canvas | null, frame: Placement['frame'], color: string, parkedFrom: string | null = null): void => {
       const index = rows.length;
       const before = byId.get(session.id);
       const same =
@@ -141,21 +166,22 @@ export function createRowSelector(): (app: AppState) => Row[] {
         before.canvasName === (canvas?.name ?? null) &&
         before.frame?.id === frame?.id &&
         before.frame?.label === frame?.label &&
+        before.parkedFrom === parkedFrom &&
         before.color === color;
       const row: Row = same
         ? before
-        : { session, canvasId: canvas?.id ?? null, canvasName: canvas?.name ?? null, frame, parked: canvas === null, color, state: rowState(session), index };
+        : { session, canvasId: canvas?.id ?? null, canvasName: canvas?.name ?? null, frame, parked: canvas === null, parkedFrom, color, state: rowState(session), index };
       next.set(session.id, row);
       rows.push(row);
     };
     for (const canvas of sortedCanvases(app)) {
-      for (const placement of placementsOf(canvas.layout)) {
+      for (const placement of placementsOf(canvas)) {
         const session = sessions.get(placement.sessionId);
         if (session) add(session, canvas, placement.frame, placement.color);
       }
     }
     for (const session of app.sessions) {
-      if (session.state === 'parked') add(session, null, null, session.parkedFrom?.color ?? 'none');
+      if (session.state === 'parked') add(session, null, null, session.parkedFrom?.color ?? 'none', parkedPlace(app, session));
     }
     byId = next;
     last = { sessions: app.sessions, canvases: app.canvases, rows };

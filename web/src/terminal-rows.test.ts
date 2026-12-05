@@ -10,6 +10,7 @@ import {
   ago,
   buildItems,
   createRowSelector,
+  parkedAt,
   kindCounts,
   kindWords,
   LAYOUTS,
@@ -157,9 +158,25 @@ describe('filters', () => {
     expect(filterRows(rows, view(), main.id)).toBe(rows);
   });
 
-  it('narrow to the canvas being looked at, keeping the parked ones', () => {
+  it('narrow to the canvas being looked at, keeping the parked ones that belong to no canvas', () => {
     expect(pass({ filters: [SCOPE_FILTER] })).toEqual(['api', 'db', 'web', 'old']);
     expect(pass({ filters: [SCOPE_FILTER] }, deploys.id)).toEqual(['builder', 'old']);
+  });
+
+  it('list a parked terminal with the canvas it was parked from, and nowhere else', () => {
+    const from = (canvasId: string) => ({ canvasId, rect: { x: 0, y: 0, width: 100, height: 60 }, color: 'none' as const });
+    const mine = session('mine', { state: 'parked', parkedFrom: from(deploys.id) });
+    const orphan = session('orphan', { state: 'parked', parkedFrom: from(newId()) });
+    const withParked: AppState = { ...app, sessions: [...app.sessions, mine, orphan] };
+    const listed = (canvasId: string) => names(filterRows(createRowSelector()(withParked), view({ filters: [SCOPE_FILTER] }), canvasId));
+    // One whose canvas is gone, like one that never had a place, is listed with every canvas: it must stay in reach.
+    expect(listed(main.id)).toEqual(['api', 'db', 'web', 'old', 'orphan']);
+    expect(listed(deploys.id)).toEqual(['builder', 'old', 'mine', 'orphan']);
+    expect(parkedAt(withParked, main.id).map((s) => s.name)).toEqual(['old', 'orphan']);
+    expect(parkedAt(withParked, deploys.id).map((s) => s.name)).toEqual(['old', 'mine', 'orphan']);
+    expect(parkedAt(null, main.id)).toEqual([]);
+    // With every canvas in scope each of them is listed.
+    expect(names(filterRows(createRowSelector()(withParked), view(), main.id))).toContain('mine');
   });
 
   it('each test one thing', () => {

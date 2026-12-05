@@ -1,4 +1,4 @@
-import { DEVICE_UNUSED_DAYS, deviceStatus, type ActivityEntry, type Device } from '@aubergine/shared';
+import { DEVICE_UNUSED_DAYS, deviceStatus, type ActivityEntry, type Device, type Looker } from '@aubergine/shared';
 
 /** What the page says about devices, codes and who did what: pure, so that it is tested without a page. */
 
@@ -41,12 +41,12 @@ function hostOf(origin: string | null): string | null {
 }
 
 /** The words of one row of the list of devices. */
-export function deviceWords(device: Pick<Device, 'name' | 'kind' | 'origin' | 'createdAt' | 'lastUsedAt' | 'revokedAt'> & { person?: string | null; role?: 'owner' | 'watcher' }, now: number, thisDevice: boolean): DeviceWords {
+export function deviceWords(device: Pick<Device, 'name' | 'kind' | 'origin' | 'createdAt' | 'lastUsedAt' | 'revokedAt'> & { person?: string | null; role?: 'owner' | 'watcher'; projects?: Device['projects'] }, now: number, thisDevice: boolean): DeviceWords {
   const status = deviceStatus(device, now);
   const host = device.kind === 'page' ? hostOf(device.origin) : null;
   return {
     name: device.name,
-    known: [...(device.role === 'watcher' ? ['looks only'] : []), ...(device.person ? [`for ${device.person}`] : []), `added ${ago(device.createdAt, now)}`, device.lastUsedAt ? `last used ${ago(device.lastUsedAt, now)}` : 'never used', ...(host ? [host] : [])],
+    known: [...(device.role === 'watcher' ? [device.projects && device.projects.kind === 'projects' ? `looks only, at ${device.projects.projectIds.length === 1 ? 'one project' : `${device.projects.projectIds.length} projects`}` : 'looks only'] : []), ...(device.person ? [`for ${device.person}`] : []), `added ${ago(device.createdAt, now)}`, device.lastUsedAt ? `last used ${ago(device.lastUsedAt, now)}` : 'never used', ...(host ? [host] : [])],
     chip: status === 'revoked' ? 'revoked' : status === 'unused' ? `unused for ${DEVICE_UNUSED_DAYS} days` : null,
     thisDevice,
   };
@@ -103,4 +103,19 @@ export function aboutDevice(entry: Pick<ActivityEntry, 'deviceId' | 'deviceName'
   const name = entry.deviceName ?? (entry.deviceId ? deviceName(entry.deviceId) : null);
   if (name) return `device “${name}”`;
   return entry.deviceId ? 'a device' : null;
+}
+
+/** What a tab that shows a canvas is called: who its device is for, else the device, else where it is signed in. */
+export const lookerName = (looker: Pick<Looker, 'device' | 'person'>): string => looker.person ?? looker.device ?? 'A tab at the server’s computer';
+
+/**
+ * What the top bar says of the other tabs that show this canvas, and its tooltip, or null where there is none. It
+ * says which tabs are open here, by the names the owner gave their devices: not that anyone is in front of one.
+ */
+export function lookersWords(lookers: readonly Looker[], canvasId: string | null): { says: string; title: string } | null {
+  const others = lookers.filter((one) => !one.you && one.canvasId === canvasId);
+  if (canvasId === null || others.length === 0) return null;
+  const names = others.map((one) => `${lookerName(one)}${one.watching ? ' (looks only)' : ''}`);
+  const says = others.length === 1 ? `${lookerName(others[0] as Looker)} is here` : `${others.length} others here`;
+  return { says, title: `Also showing this canvas: ${names.join(', ')}. These are tabs that are open, by the names their devices were given.` };
 }

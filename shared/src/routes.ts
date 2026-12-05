@@ -867,7 +867,7 @@ export const ROUTES = {
     path: '/v1/drafts/:draftId',
     tag: 'Drafts',
     summary: 'Hand in a new version of a draft',
-    description: 'For a draft that was sent back, or to replace one still waiting.',
+    description: 'For a draft that was sent back, or to replace one still waiting. A token hands in a new version of a draft it proposed itself; another one is answered as not there.',
     action: 'drafts.propose',
     params: draftId,
     body: ProposeDraftRequest,

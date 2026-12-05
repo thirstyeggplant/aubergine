@@ -31,9 +31,10 @@ import {
   type AppState,
   type Layout,
   GroupColor,
+  TerminalOrder,
 } from './entities';
 import { ApiToken } from './tokens';
-import { Device } from './devices';
+import { Device, PersonName } from './devices';
 import { Id } from './ids';
 import { TerminalFields } from './fields';
 import { SessionMessages } from './messages';
@@ -51,7 +52,13 @@ import { Run, Workflow } from './workflows';
  */
 /** What can be changed about a canvas itself. */
 export const CanvasChanges = z
-  .object({ name: CanvasName, color: NodeColor, order: z.number().finite(), labels: Labels })
+  .object({
+    name: CanvasName,
+    color: NodeColor,
+    order: z.number().finite().describe('Its place among the tabs; lower comes first.'),
+    terminalOrder: TerminalOrder.describe('Its terminals in the order the list shows them. One left out follows these, in reading order; an empty list is reading order again.'),
+    labels: Labels,
+  })
   .partial();
 export type CanvasChanges = z.infer<typeof CanvasChanges>;
 
@@ -179,6 +186,8 @@ export const ChangeEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('device.revoked'), deviceId: Id, at: Timestamp }),
   /** Recorded at most about once a minute per device. */
   z.object({ type: z.literal('device.used'), deviceId: Id, at: Timestamp }),
+  /** Who a device is for was written again by the owner. A word about the device: what it may do is as it was. */
+  z.object({ type: z.literal('device.person'), deviceId: Id, person: PersonName.nullable() }),
   /** A workflow was created, or saved as a new version. */
   z.object({ type: z.literal('workflow.changed'), workflow: Workflow }),
   z.object({ type: z.literal('workflow.removed'), workflowId: Id }),
@@ -271,7 +280,7 @@ export function applyEvent(state: AppState, event: ChangeEvent): AppState {
     case 'session.parked':
       return state.sessions.some((s) => s.id === event.sessionId && s.state === 'parked') ? state : park(state, event.sessionId);
     case 'session.restored':
-      return patchSession(placeNode(state, event.canvasId, event.node), event.sessionId, { state: 'open', parkedFrom: null, peopleOnly: false, typedBy: null, recap: null });
+      return patchSession(placeNode(state, event.canvasId, event.node), event.sessionId, { state: 'open', parkedFrom: null });
     case 'session.moved':
       return placeNode(state, event.canvasId, event.node);
     case 'session.restarted':
@@ -440,6 +449,8 @@ export function applyEvent(state: AppState, event: ChangeEvent): AppState {
       return { ...state, devices: state.devices.map((d) => (d.id === event.deviceId && d.revokedAt === null ? { ...d, revokedAt: event.at } : d)) };
     case 'device.used':
       return { ...state, devices: state.devices.map((d) => (d.id === event.deviceId ? { ...d, lastUsedAt: event.at } : d)) };
+    case 'device.person':
+      return { ...state, devices: state.devices.map((d) => (d.id === event.deviceId ? { ...d, person: event.person } : d)) };
     case 'workflow.changed':
       return { ...state, workflows: [...state.workflows.filter((w) => w.id !== event.workflow.id), event.workflow] };
     case 'workflow.removed':
