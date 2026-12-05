@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ko" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run the Aubergine server: start, update, reach it from elsewhere</title>
+<meta name="description" content="Start and stop the Aubergine server, start it at login, update it, find its data, reach it from another device, share it with others, and run it in a container.">
+<link rel="canonical" href="https://thirstyeggplant.com/ko/run-the-server/">
+<link rel="alternate" hreflang="en" href="https://thirstyeggplant.com/run-the-server/">
+<link rel="alternate" hreflang="es" href="https://thirstyeggplant.com/es/run-the-server/">
+<link rel="alternate" hreflang="pt-BR" href="https://thirstyeggplant.com/pt/run-the-server/">
+<link rel="alternate" hreflang="fr" href="https://thirstyeggplant.com/fr/run-the-server/">
+<link rel="alternate" hreflang="de" href="https://thirstyeggplant.com/de/run-the-server/">
+<link rel="alternate" hreflang="ja" href="https://thirstyeggplant.com/ja/run-the-server/">
+<link rel="alternate" hreflang="zh-Hans" href="https://thirstyeggplant.com/zh/run-the-server/">
+<link rel="alternate" hreflang="ko" href="https://thirstyeggplant.com/ko/run-the-server/">
+<link rel="alternate" hreflang="id" href="https://thirstyeggplant.com/id/run-the-server/">
+<link rel="alternate" hreflang="hi" href="https://thirstyeggplant.com/hi/run-the-server/">
+<link rel="alternate" hreflang="bn" href="https://thirstyeggplant.com/bn/run-the-server/">
+<link rel="alternate" hreflang="ar" href="https://thirstyeggplant.com/ar/run-the-server/">
+<link rel="alternate" hreflang="x-default" href="https://thirstyeggplant.com/run-the-server/">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#F7F0E4">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../style.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Aubergine">
+<meta property="og:title" content="Run the Aubergine server: start, update, reach it from elsewhere">
+<meta property="og:description" content="Start and stop the Aubergine server, start it at login, update it, find its data, reach it from another device, share it with others, and run it in a container.">
+<meta property="og:url" content="https://thirstyeggplant.com/ko/run-the-server/">
+<meta property="og:image" content="https://thirstyeggplant.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Aubergine: 터미널이 놓인 캔버스. 하나는 작업 중이고 하나는 사용자를 기다리고 있습니다">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://thirstyeggplant.com/og.png">
+<meta name="twitter:image:alt" content="Aubergine: 터미널이 놓인 캔버스. 하나는 작업 중이고 하나는 사용자를 기다리고 있습니다">
+<meta name="twitter:title" content="Run the Aubergine server: start, update, reach it from elsewhere">
+<meta name="twitter:description" content="Start and stop the Aubergine server, start it at login, update it, find its data, reach it from another device, share it with others, and run it in a container.">
+<link rel="alternate" type="text/plain" href="../../llms.txt" title="llms.txt">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="mark" href="../"><img src="../../icon.svg" alt="" width="32" height="32"><span>Aubergine</span></a>
+    <nav class="nav" aria-label="페이지">
+      <ul>
+        <li><a href="../claude/">Claude Code</a></li>
+        <li><a href="../chatgpt/">Codex</a></li>
+        <li><a href="../install/">설치</a></li>
+        <li><a href="../guides/">가이드</a></li>
+        <li><a href="../security/">보안</a></li>
+        <li><a href="../faq/">FAQ</a></li>
+        <li><a href="https://github.com/thirstyeggplant/aubergine">GitHub</a></li>
+      </ul>
+    </nav>
+    
+    <details class="menu languages">
+      <summary aria-label="언어: 한국어"><span class="lang-long" aria-hidden="true">한국어</span><span class="lang-short" aria-hidden="true">KO</span></summary>
+      <ul class="menu-list"><li><a href="../../run-the-server/" hreflang="en" lang="en" dir="ltr">English</a></li><li><a href="../../es/run-the-server/" hreflang="es" lang="es" dir="ltr">Español</a></li><li><a href="../../pt/run-the-server/" hreflang="pt-BR" lang="pt-BR" dir="ltr">Português</a></li><li><a href="../../fr/run-the-server/" hreflang="fr" lang="fr" dir="ltr">Français</a></li><li><a href="../../de/run-the-server/" hreflang="de" lang="de" dir="ltr">Deutsch</a></li><li><a href="../../ja/run-the-server/" hreflang="ja" lang="ja" dir="ltr">日本語</a></li><li><a href="../../zh/run-the-server/" hreflang="zh-Hans" lang="zh-Hans" dir="ltr">简体中文</a></li><li><a href="./" hreflang="ko" lang="ko" dir="ltr" aria-current="true">한국어</a></li><li><a href="../../id/run-the-server/" hreflang="id" lang="id" dir="ltr">Bahasa Indonesia</a></li><li><a href="../../hi/run-the-server/" hreflang="hi" lang="hi" dir="ltr">हिन्दी</a></li><li><a href="../../bn/run-the-server/" hreflang="bn" lang="bn" dir="ltr">বাংলা</a></li><li><a href="../../ar/run-the-server/" hreflang="ar" lang="ar" dir="rtl">العربية</a></li></ul>
+    </details>
+        <details class="menu pages">
+      <summary>메뉴</summary>
+      <ul class="menu-list">
+        <li><a href="../claude/">Claude Code</a></li>
+        <li><a href="../chatgpt/">Codex</a></li>
+        <li><a href="../install/">설치</a></li>
+        <li><a href="../guides/">가이드</a></li>
+        <li><a href="../security/">보안</a></li>
+        <li><a href="../faq/">FAQ</a></li>
+        <li><a href="https://github.com/thirstyeggplant/aubergine">GitHub</a></li>
+      </ul>
+    </details>
+  </div>
+</header>
+
+<div class="translated">
+  <div class="wrap translated-in">
+    <p>Aubergine 앱 자체는 영어로 되어 있습니다. 버튼, 메뉴, 그림은 모두 영어판 그대로입니다.</p>
+    <p>이 페이지는 영어 원문을 기계 번역한 것입니다. <a href="https://github.com/thirstyeggplant/aubergine/issues">수정 제안 보내기</a>.</p>
+  </div>
+</div>
+<main id="main" tabindex="-1">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://github.com/thirstyeggplant#organization",
+      "name": "thirstyeggplant",
+      "url": "https://github.com/thirstyeggplant",
+      "logo": "https://thirstyeggplant.com/icon.svg"
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "https://thirstyeggplant.com/ko/run-the-server/#article",
+      "headline": "Run the Aubergine server",
+      "description": "Start and stop the Aubergine server, start it at login, update it, find its data, reach it from another device, share it with others, and run it in a container.",
+      "url": "https://thirstyeggplant.com/ko/run-the-server/",
+      "mainEntityOfPage": "https://thirstyeggplant.com/ko/run-the-server/",
+      "datePublished": "2026-12-05",
+      "dateModified": "2026-12-05",
+      "inLanguage": "ko",
+      "author": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "isPartOf": { "@id": "https://thirstyeggplant.com/#website" },
+      "about": { "@id": "https://thirstyeggplant.com/#software" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Aubergine", "item": "https://thirstyeggplant.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://thirstyeggplant.com/docs/" },
+        { "@type": "ListItem", "position": 3, "name": "Run the server", "item": "https://thirstyeggplant.com/ko/run-the-server/" }
+      ]
+    }
+  ]
+}
+</script>
+<header class="page-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="현재 위치"><ol><li><a href="../">Aubergine</a></li><li><a href="../docs/"><span lang="en" dir="ltr">Docs</span></a></li><li><span lang="en" dir="ltr">Run the server</span></li></ol></nav>
+    <h1><span lang="en" dir="ltr">Run the Aubergine server</span></h1>
+    <p class="lead"><span lang="en" dir="ltr">One server on one computer runs your terminals. This page is about keeping it running, keeping it current, and reaching it from somewhere else.</span></p>
+  </div>
+</header>
+<div class="wrap page-body">
+  <div class="prose">
+    <h2><span lang="en" dir="ltr">Start and stop</span></h2>
+    <p><span lang="en" dir="ltr"><code>aubergine start</code> runs the server in the foreground; <code>--open</code> also opens your browser, signed in. Ctrl+C stops it. Your terminals are tmux sessions and keep running while it is stopped: start it again and reload the page.</span></p>
+    <p><span lang="en" dir="ltr"><code>aubergine service install</code> starts it at login, on macOS, so you only ever open the browser; <code>aubergine service uninstall</code> undoes that.</span></p>
+    <p><span lang="en" dir="ltr"><code>aubergine open --print</code> prints an address that signs a browser in at this computer. Treat it like a password.</span></p>
+
+    <h2><span lang="en" dir="ltr">Update</span></h2>
+    <p><span lang="en" dir="ltr">Installed with npm: <code>npm install -g @meatgarden/aubergine@latest</code>. Installed with the installer: <code>aubergine update</code>. Then restart the server; terminals keep running through it. Aubergine never checks for a new version by itself. A state file from an older version is migrated when it is first read, and a copy of the older file is kept beside it.</span></p>
+
+    <h2><span lang="en" dir="ltr">Where things are</span></h2>
+    <p><span lang="en" dir="ltr"><code>aubergine version</code> says where the code and your data are. The data folder holds the state, the settings file <code>config.json</code>, your theme files, stylesheet and plugins, and the logs. <code>aubergine settings path</code> prints where the settings file is, and <code>aubergine settings list</code> every setting with its value.</span></p>
+    <p><span lang="en" dir="ltr">The port is 4600 unless <code>AUBERGINE_PORT</code> says otherwise; <code>AUBERGINE_DATA_DIR</code> names another data folder. A missing or broken settings file means defaults, never a server that will not start.</span></p>
+
+    <h2><span lang="en" dir="ltr">From another device</span></h2>
+    <p><span lang="en" dir="ltr"><strong>Off until you set it up.</strong> The server listens on <code>127.0.0.1</code> and that never changes. To use it from a phone or another computer you either open an SSH tunnel, or write the HTTPS address under <code>access.addresses</code> in the settings, put something on the same machine that carries HTTPS to it, and pair each browser with a one-time code (<code>aubergine device add</code>).</span></p>
+    <p><span lang="en" dir="ltr"><strong>A paired device is the whole owner.</strong> It reaches every terminal, which is a shell on that machine as you. Each device can be revoked, and revoking closes at once everything it holds open.</span></p>
+    <p><span lang="en" dir="ltr"><a href="https://github.com/thirstyeggplant/aubergine/blob/main/docs/remote.md">Using Aubergine from elsewhere</a> is the full guide. It was run once, on one Mac; a real phone was not tried. See also <a href="../check-agents-from-your-phone/">checking on agents from your phone</a>.</span></p>
+
+    <h2><span lang="en" dir="ltr">Several people on one server</span></h2>
+    <p><span lang="en" dir="ltr">A code can say who its device is for (<code>aubergine device add --person "Ada"</code>). The name shows in the list of devices and in the activity log. It limits nothing: every such device is still the whole owner.</span></p>
+    <p><span lang="en" dir="ltr">A <strong>watcher</strong> (<code>aubergine device add --watch</code>) is a device that may only look: it sees every project, canvas and terminal, live, and can change nothing. The server refuses whatever it tries. It still sees everything a terminal shows, so mark a terminal people only before showing something a watcher should not see.</span></p>
+    <p><span lang="en" dir="ltr">Not built: accounts for separate people who each do less than the owner, a company sign-in, a watcher limited to some projects.</span></p>
+
+    <h2><span lang="en" dir="ltr">Two servers in one page</span></h2>
+    <p><span lang="en" dir="ltr">A page can show another Aubergine server as well as its own, say a cloud machine beside your laptop: you link it with a code made there, and switch between them in the project menu. Nothing is merged, and neither server is told about the other. Tried with two servers on one computer only.</span></p>
+
+    <h2><span lang="en" dir="ltr">In a container</span></h2>
+    <p><span lang="en" dir="ltr">The repository has a container image and a Compose file with a web server that carries HTTPS; only the web server's ports are published. It was run once, on 22 November 2026, on an Apple-silicon Mac with Docker in Colima, under a local name with the web server's own certificate. Not tried: a public certificate, a cloud machine, an agent inside the container. The steps are in <a href="https://github.com/thirstyeggplant/aubergine/blob/main/docs/remote.md#in-a-container">the guide</a>.</span></p>
+
+    <p><span lang="en" dir="ltr">Related: <a href="../install/">install</a> · <a href="../privacy/">every connection Aubergine makes</a> · <a href="../security/">security</a> · <a href="../docs/">all documentation</a></span></p>
+  </div>
+</div>
+
+<section class="close" aria-labelledby="close-h">
+  <div class="wrap close-in">
+    <h2 id="close-h">5분이면 시작합니다</h2>
+    <div class="close-do">
+      <p>tmux 3.2 이상과 Node.js 22 이상이 설치된 macOS가 필요합니다. <code>brew install tmux node</code>로 둘 다 설치할 수 있습니다.</p>
+      <p class="cmd cmd-big"><code>npm install -g @meatgarden/aubergine</code><button type="button" class="copy" data-copy data-copied="복사됨" aria-live="polite" hidden>복사</button></p>
+      <p class="actions"><a class="button" href="../install/">설치</a><a class="button button-quiet" href="../docs/"><span lang="en" dir="ltr">Docs</span></a></p>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <a class="mark" href="../"><img src="../../icon.svg" alt="" width="28" height="28"><span>Aubergine</span></a>
+    <nav aria-label="전체 페이지">
+      <ul class="foot-links">
+        <li><a href="../">홈</a></li>
+        <li><a href="../claude/">Claude Code</a></li>
+        <li><a href="../chatgpt/">Codex와 ChatGPT</a></li>
+        <li><a href="../install/">설치</a></li>
+        <li><a href="../guides/">가이드</a></li>
+        <li><a href="../docs/"><span lang="en" dir="ltr">Docs</span></a></li>
+        <li><a href="../run-multiple-coding-agents/">여러 에이전트 실행하기</a></li>
+        <li><a href="../working-copies/">작업 사본</a></li>
+        <li><a href="../queue-and-schedules/">대기열과 일정</a></li>
+        <li><a href="../customize-terminal-themes/">사용자 지정</a></li>
+        <li><a href="../compare/">비교</a></li>
+        <li><a href="../compare/rex/"><span lang="en" dir="ltr">Aubergine vs Rex</span></a></li>
+        <li><a href="../security/">보안</a></li>
+        <li><a href="../roadmap/">로드맵</a></li>
+        <li><a href="../faq/">FAQ</a></li>
+        <li><a href="https://github.com/thirstyeggplant/aubergine">GitHub</a></li>
+        <li><a href="../../llms.txt">llms.txt</a></li>
+      </ul>
+    </nav>
+
+    <div class="share">
+      <p class="share-label">이 페이지 공유</p>
+      <ul class="foot-links">
+        <li><a href="https://x.com/intent/post?text=Run%20the%20Aubergine%20server%3A%20start%2C%20update%2C%20reach%20it%20from%20elsewhere&amp;url=https%3A%2F%2Fthirstyeggplant.com%2Fko%2Frun-the-server%2F" rel="noopener nofollow">X</a></li>
+        <li><a href="https://bsky.app/intent/compose?text=Run%20the%20Aubergine%20server%3A%20start%2C%20update%2C%20reach%20it%20from%20elsewhere%20https%3A%2F%2Fthirstyeggplant.com%2Fko%2Frun-the-server%2F" rel="noopener nofollow">Bluesky</a></li>
+        <li><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fthirstyeggplant.com%2Fko%2Frun-the-server%2F" rel="noopener nofollow">LinkedIn</a></li>
+        <li><a href="https://www.reddit.com/submit?url=https%3A%2F%2Fthirstyeggplant.com%2Fko%2Frun-the-server%2F&amp;title=Run%20the%20Aubergine%20server%3A%20start%2C%20update%2C%20reach%20it%20from%20elsewhere" rel="noopener nofollow">Reddit</a></li>
+        <li><a href="https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fthirstyeggplant.com%2Fko%2Frun-the-server%2F&amp;t=Run%20the%20Aubergine%20server%3A%20start%2C%20update%2C%20reach%20it%20from%20elsewhere" rel="noopener nofollow">Hacker News</a></li>
+        <li><a href="mailto:?subject=Run%20the%20Aubergine%20server%3A%20start%2C%20update%2C%20reach%20it%20from%20elsewhere&amp;body=https%3A%2F%2Fthirstyeggplant.com%2Fko%2Frun-the-server%2F">이메일</a></li>
+        <li><button type="button" class="share-copy" data-copy-text="https://thirstyeggplant.com/ko/run-the-server/" data-copied="복사됨" aria-live="polite" hidden>링크 복사</button></li>
+      </ul>
+    </div>
+    <p class="foot-line">Aubergine은 <a href="https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE">MIT 라이선스</a>로 공개된 무료 오픈 소스이며, 여러분의 컴퓨터에서 실행됩니다. Rex를 대신할 수 있는 오픈 소스 대안입니다. Aubergine은 Rex나 그 제작사와 관계가 없으며, Rex는 그 제작사의 제품 이름입니다.</p>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('[data-copy]').forEach(function (button) {
+  button.hidden = false;
+  button.addEventListener('click', function () {
+    var words = button.textContent;
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(button.parentNode.querySelector('code').textContent).then(function () {
+      button.textContent = button.getAttribute('data-copied');
+      setTimeout(function () { button.textContent = words; }, 1600);
+    });
+  });
+});
+document.querySelectorAll('[data-copy-text]').forEach(function (button) {
+  if (!navigator.clipboard) return;
+  button.hidden = false;
+  button.addEventListener('click', function () {
+    var words = button.textContent;
+    navigator.clipboard.writeText(button.getAttribute('data-copy-text')).then(function () {
+      button.textContent = button.getAttribute('data-copied');
+      setTimeout(function () { button.textContent = words; }, 1600);
+    });
+  });
+});
+document.addEventListener('keydown', function (event) {
+  if (event.key !== 'Escape') return;
+  document.querySelectorAll('details.menu[open]').forEach(function (menu) { menu.open = false; menu.querySelector('summary').focus(); });
+});
+document.addEventListener('click', function (event) {
+  document.querySelectorAll('details.menu[open]').forEach(function (menu) { if (!menu.contains(event.target)) menu.open = false; });
+});
+document.querySelectorAll('details.menu').forEach(function (menu) {
+  menu.addEventListener('toggle', function () {
+    if (!menu.open) return;
+    document.querySelectorAll('details.menu[open]').forEach(function (other) { if (other !== menu) other.open = false; });
+  });
+});
+</script>
+</body>
+</html>

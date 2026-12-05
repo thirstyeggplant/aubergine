@@ -1,0 +1,96 @@
+<!--page {"updated":"2026-12-05","order":7.2,"key":"api","path":"api/","llms":{"name":"API, events, webhooks and MCP","about":"API tokens and their scopes, the event stream with resume, signed webhooks from rules, the MCP server, the reference and the limits"}}-->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://github.com/thirstyeggplant#organization",
+      "name": "thirstyeggplant",
+      "url": "https://github.com/thirstyeggplant",
+      "logo": "https://thirstyeggplant.com/icon.svg"
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "{{=url}}#article",
+      "headline": {{json:api.title}},
+      "description": {{json:api.meta.description}},
+      "url": "{{=url}}",
+      "mainEntityOfPage": "{{=url}}",
+      "datePublished": "2026-12-05",
+      "dateModified": "{{=updated}}",
+      "inLanguage": "{{=lang}}",
+      "author": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "isPartOf": { "@id": "https://thirstyeggplant.com/#website" },
+      "about": { "@id": "https://thirstyeggplant.com/#software" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Aubergine", "item": "https://thirstyeggplant.com/" },
+        { "@type": "ListItem", "position": 2, "name": {{json:docs.crumb}}, "item": "https://thirstyeggplant.com/docs/" },
+        { "@type": "ListItem", "position": 3, "name": {{json:api.crumb}}, "item": "{{=url}}" }
+      ]
+    }
+  ]
+}
+</script>
+<header class="page-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="{{attr:site.crumbs}}"><ol><li><a href="/">Aubergine</a></li><li><a href="/docs/">{{docs.crumb}}</a></li><li>{{api.crumb}}</li></ol></nav>
+    <h1>{{api.title}}</h1>
+    <p class="lead">{{api.lead}}</p>
+  </div>
+</header>
+<div class="wrap page-body">
+  <div class="prose">
+    <h2>{{api.token.title}}</h2>
+    <p>{{api.token.make}}</p>
+    <p>{{api.token.call}}</p>
+
+    <pre><code>TOKEN=$(aubergine token create "build script" --scope read --scope sessions:write --expires 30d)
+curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:4600/v1/canvases</code></pre>
+
+    <h2>{{api.scopes.title}}</h2>
+    <ul>
+      <li>{{api.scopes.read}}</li>
+      <li>{{api.scopes.sessions}}</li>
+      <li>{{api.scopes.terminal}}</li>
+      <li>{{api.scopes.more}}</li>
+      <li>{{api.scopes.never}}</li>
+    </ul>
+
+    <p>{{api.scopes.log}}</p>
+
+    <h2>{{api.events.title}}</h2>
+    <p>{{api.events.text}}</p>
+
+    <h2>{{api.hooks.title}}</h2>
+    <p>{{api.hooks.text}}</p>
+
+    <h2>{{api.mcp.title}}</h2>
+    <p>{{api.mcp.text}}</p>
+    <p>{{api.mcp.quoted}}</p>
+    <p>{{api.mcp.none}}</p>
+
+    <h2>{{api.ref.title}}</h2>
+    <p>{{api.ref.text}}</p>
+
+    <h2>{{api.limits.title}}</h2>
+    <p>{{api.limits.text}}</p>
+
+    <p>{{api.related}}</p>
+  </div>
+</div>
+
+<section class="close" aria-labelledby="close-h">
+  <div class="wrap close-in">
+    <h2 id="close-h">{{home.install.title}}</h2>
+    <div class="close-do">
+      <p>{{home.install.intro}}</p>
+      <p class="cmd cmd-big"><code>npm install -g @meatgarden/aubergine</code><button type="button" class="copy" data-copy data-copied="{{attr:site.copied}}" aria-live="polite" hidden>{{site.copy}}</button></p>
+      <p class="actions"><a class="button" href="/install/">{{home.hero.install}}</a><a class="button button-quiet" href="/cli/">{{cli.crumb}}</a></p>
+    </div>
+  </div>
+</section>

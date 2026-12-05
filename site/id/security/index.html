@@ -142,7 +142,7 @@
     <ul>
       <li>Server hanya terikat ke <code>127.0.0.1</code>. Setiap permintaan, dan setiap upgrade WebSocket, diperiksa <code>Host</code> dan <code>Origin</code>-nya, dan browser harus memegang cookie akses.</li>
       <li>Memakai Aubergine dari perangkat lain mati sampai Anda menyiapkannya: sesuatu di komputer yang sama meneruskan HTTPS kepadanya dengan nama yang Anda tulis di pengaturan, dan setiap browser dipasangkan dengan kode sekali pakai dan bisa dicabut. Perangkat yang dipasangkan bisa melakukan semua yang bisa dilakukan pemilik. <a href="https://github.com/thirstyeggplant/aubergine/blob/main/docs/remote.md">Memakai Aubergine dari tempat lain</a> menjelaskan caranya.</li>
-      <li>Aubergine tidak memanggil model dan tidak memulai permintaan jaringan sendiri, dengan dua pengecualian: mengambil sumber library (alamat Git) saat <em>Anda</em> memintanya, dan menanyakan pull request dari branch sebuah terminal ke alat <code>gh</code> milik Anda sendiri, jika terpasang dan sudah masuk.</li>
+      <li><span lang="en" dir="ltr">Aubergine calls no model and starts no network request of its own, with three exceptions: fetching a library source (a Git address) when <em>you</em> ask for it, asking your own <code>gh</code> tool, where it is installed and signed in, for the pull request of a terminal's branch, and sending a webhook for a rule you made, to an address you wrote in the settings file. <a href="../privacy/">Every connection Aubergine makes</a> lists them all.</span></li>
       <li>Notifikasi desktop berasal dari halaman yang terbuka. Tidak ada yang meninggalkan komputer Anda.</li>
     </ul>
     <h2>Tiga jenis pemanggil, masing-masing dinilai sendiri</h2>
@@ -199,11 +199,13 @@
         <li><a href="../chatgpt/">Codex dan ChatGPT</a></li>
         <li><a href="../install/">Instalasi</a></li>
         <li><a href="../guides/">Panduan</a></li>
+        <li><a href="../docs/"><span lang="en" dir="ltr">Docs</span></a></li>
         <li><a href="../run-multiple-coding-agents/">Menjalankan beberapa agen</a></li>
         <li><a href="../working-copies/">Salinan kerja</a></li>
         <li><a href="../queue-and-schedules/">Antrean dan jadwal</a></li>
         <li><a href="../customize-terminal-themes/">Sesuaikan</a></li>
         <li><a href="../compare/">Perbandingan</a></li>
+        <li><a href="../compare/rex/"><span lang="en" dir="ltr">Aubergine vs Rex</span></a></li>
         <li><a href="./" aria-current="page">Keamanan</a></li>
         <li><a href="../roadmap/">Peta jalan</a></li>
         <li><a href="../faq/">FAQ</a></li>

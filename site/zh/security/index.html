@@ -142,7 +142,7 @@
     <ul>
       <li>服务器只绑定 <code>127.0.0.1</code>。每个请求和每次 WebSocket 升级都会检查 <code>Host</code> 和 <code>Origin</code>，浏览器还必须持有访问 Cookie。</li>
       <li>从其他设备使用 Aubergine 默认关闭，直到你自己设置：同一台电脑上的某个程序以你在设置中写的名称为它提供 HTTPS，每个浏览器都用一次性代码配对，并且可以吊销。已配对的设备能做所有者能做的一切。<a href="https://github.com/thirstyeggplant/aubergine/blob/main/docs/remote.md">Using Aubergine from elsewhere</a> 说明了具体做法。</li>
-      <li>Aubergine 不调用模型，也不会自行发起网络请求，只有两个例外：在<em>你</em>要求时获取一个库来源（Git 地址），以及在你自己的 <code>gh</code> 工具已安装并登录时，向它查询某个终端分支的拉取请求。</li>
+      <li><span lang="en" dir="ltr">Aubergine calls no model and starts no network request of its own, with three exceptions: fetching a library source (a Git address) when <em>you</em> ask for it, asking your own <code>gh</code> tool, where it is installed and signed in, for the pull request of a terminal's branch, and sending a webhook for a rule you made, to an address you wrote in the settings file. <a href="../privacy/">Every connection Aubergine makes</a> lists them all.</span></li>
       <li>桌面通知来自打开的页面。没有任何东西离开你的电脑。</li>
     </ul>
     <h2>三类调用方，各自单独判断</h2>
@@ -199,11 +199,13 @@
         <li><a href="../chatgpt/">Codex 与 ChatGPT</a></li>
         <li><a href="../install/">安装</a></li>
         <li><a href="../guides/">指南</a></li>
+        <li><a href="../docs/"><span lang="en" dir="ltr">Docs</span></a></li>
         <li><a href="../run-multiple-coding-agents/">运行多个智能体</a></li>
         <li><a href="../working-copies/">工作副本</a></li>
         <li><a href="../queue-and-schedules/">队列与定时计划</a></li>
         <li><a href="../customize-terminal-themes/">自定义</a></li>
         <li><a href="../compare/">对比</a></li>
+        <li><a href="../compare/rex/"><span lang="en" dir="ltr">Aubergine vs Rex</span></a></li>
         <li><a href="./" aria-current="page">安全</a></li>
         <li><a href="../roadmap/">路线图</a></li>
         <li><a href="../faq/">常见问题</a></li>

@@ -135,7 +135,7 @@
     <ul>
       <li>The server binds to <code>127.0.0.1</code> only. Every request, and every WebSocket upgrade, has its <code>Host</code> and <code>Origin</code> checked, and the browser must hold an access cookie.</li>
       <li>Using Aubergine from another device is off until you set it up: something on the same computer carries HTTPS to it under a name you write in the settings, and each browser is paired with a one-time code and can be revoked. A paired device can do everything the owner can. <a href="https://github.com/thirstyeggplant/aubergine/blob/main/docs/remote.md">Using Aubergine from elsewhere</a> says how.</li>
-      <li>Aubergine calls no model and starts no network request of its own, with two exceptions: fetching a library source (a Git address) when <em>you</em> ask for it, and asking your own <code>gh</code> tool, where it is installed and signed in, for the pull request of a terminal's branch.</li>
+      <li>Aubergine calls no model and starts no network request of its own, with three exceptions: fetching a library source (a Git address) when <em>you</em> ask for it, asking your own <code>gh</code> tool, where it is installed and signed in, for the pull request of a terminal's branch, and sending a webhook for a rule you made, to an address you wrote in the settings file. <a href="../privacy/">Every connection Aubergine makes</a> lists them all.</li>
       <li>Desktop notifications come from the open page. Nothing leaves your computer.</li>
     </ul>
     <h2>Three kinds of caller, each judged on its own</h2>
@@ -192,11 +192,13 @@
         <li><a href="../chatgpt/">Codex and ChatGPT</a></li>
         <li><a href="../install/">Install</a></li>
         <li><a href="../guides/">Guides</a></li>
+        <li><a href="../docs/">Docs</a></li>
         <li><a href="../run-multiple-coding-agents/">Run several agents</a></li>
         <li><a href="../working-copies/">Working copies</a></li>
         <li><a href="../queue-and-schedules/">Queue and schedules</a></li>
         <li><a href="../customize-terminal-themes/">Customize</a></li>
         <li><a href="../compare/">Compare</a></li>
+        <li><a href="../compare/rex/">Aubergine vs Rex</a></li>
         <li><a href="./" aria-current="page">Security</a></li>
         <li><a href="../roadmap/">Roadmap</a></li>
         <li><a href="../faq/">FAQ</a></li>

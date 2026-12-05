@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="pt-BR" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The aubergine command: script your terminals from a shell</title>
+<meta name="description" content="Start terminals, read what they show, type into them, run a command and wait for it, and line up work for agents, all from the aubergine command line.">
+<link rel="canonical" href="https://thirstyeggplant.com/pt/cli/">
+<link rel="alternate" hreflang="en" href="https://thirstyeggplant.com/cli/">
+<link rel="alternate" hreflang="es" href="https://thirstyeggplant.com/es/cli/">
+<link rel="alternate" hreflang="pt-BR" href="https://thirstyeggplant.com/pt/cli/">
+<link rel="alternate" hreflang="fr" href="https://thirstyeggplant.com/fr/cli/">
+<link rel="alternate" hreflang="de" href="https://thirstyeggplant.com/de/cli/">
+<link rel="alternate" hreflang="ja" href="https://thirstyeggplant.com/ja/cli/">
+<link rel="alternate" hreflang="zh-Hans" href="https://thirstyeggplant.com/zh/cli/">
+<link rel="alternate" hreflang="ko" href="https://thirstyeggplant.com/ko/cli/">
+<link rel="alternate" hreflang="id" href="https://thirstyeggplant.com/id/cli/">
+<link rel="alternate" hreflang="hi" href="https://thirstyeggplant.com/hi/cli/">
+<link rel="alternate" hreflang="bn" href="https://thirstyeggplant.com/bn/cli/">
+<link rel="alternate" hreflang="ar" href="https://thirstyeggplant.com/ar/cli/">
+<link rel="alternate" hreflang="x-default" href="https://thirstyeggplant.com/cli/">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#F7F0E4">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../style.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Aubergine">
+<meta property="og:title" content="The aubergine command: script your terminals from a shell">
+<meta property="og:description" content="Start terminals, read what they show, type into them, run a command and wait for it, and line up work for agents, all from the aubergine command line.">
+<meta property="og:url" content="https://thirstyeggplant.com/pt/cli/">
+<meta property="og:image" content="https://thirstyeggplant.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Aubergine: um canvas de terminais, um ocupado e outro esperando por você">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://thirstyeggplant.com/og.png">
+<meta name="twitter:image:alt" content="Aubergine: um canvas de terminais, um ocupado e outro esperando por você">
+<meta name="twitter:title" content="The aubergine command: script your terminals from a shell">
+<meta name="twitter:description" content="Start terminals, read what they show, type into them, run a command and wait for it, and line up work for agents, all from the aubergine command line.">
+<link rel="alternate" type="text/plain" href="../../llms.txt" title="llms.txt">
+</head>
+<body>
+<a class="skip" href="#main">Pular para a página</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="mark" href="../"><img src="../../icon.svg" alt="" width="32" height="32"><span>Aubergine</span></a>
+    <nav class="nav" aria-label="Páginas">
+      <ul>
+        <li><a href="../claude/">Claude Code</a></li>
+        <li><a href="../chatgpt/">Codex</a></li>
+        <li><a href="../install/">Instalar</a></li>
+        <li><a href="../guides/">Guias</a></li>
+        <li><a href="../security/">Segurança</a></li>
+        <li><a href="../faq/">FAQ</a></li>
+        <li><a href="https://github.com/thirstyeggplant/aubergine">GitHub</a></li>
+      </ul>
+    </nav>
+    
+    <details class="menu languages">
+      <summary aria-label="Idioma: Português"><span class="lang-long" aria-hidden="true">Português</span><span class="lang-short" aria-hidden="true">PT</span></summary>
+      <ul class="menu-list"><li><a href="../../cli/" hreflang="en" lang="en" dir="ltr">English</a></li><li><a href="../../es/cli/" hreflang="es" lang="es" dir="ltr">Español</a></li><li><a href="./" hreflang="pt-BR" lang="pt-BR" dir="ltr" aria-current="true">Português</a></li><li><a href="../../fr/cli/" hreflang="fr" lang="fr" dir="ltr">Français</a></li><li><a href="../../de/cli/" hreflang="de" lang="de" dir="ltr">Deutsch</a></li><li><a href="../../ja/cli/" hreflang="ja" lang="ja" dir="ltr">日本語</a></li><li><a href="../../zh/cli/" hreflang="zh-Hans" lang="zh-Hans" dir="ltr">简体中文</a></li><li><a href="../../ko/cli/" hreflang="ko" lang="ko" dir="ltr">한국어</a></li><li><a href="../../id/cli/" hreflang="id" lang="id" dir="ltr">Bahasa Indonesia</a></li><li><a href="../../hi/cli/" hreflang="hi" lang="hi" dir="ltr">हिन्दी</a></li><li><a href="../../bn/cli/" hreflang="bn" lang="bn" dir="ltr">বাংলা</a></li><li><a href="../../ar/cli/" hreflang="ar" lang="ar" dir="rtl">العربية</a></li></ul>
+    </details>
+        <details class="menu pages">
+      <summary>Menu</summary>
+      <ul class="menu-list">
+        <li><a href="../claude/">Claude Code</a></li>
+        <li><a href="../chatgpt/">Codex</a></li>
+        <li><a href="../install/">Instalar</a></li>
+        <li><a href="../guides/">Guias</a></li>
+        <li><a href="../security/">Segurança</a></li>
+        <li><a href="../faq/">FAQ</a></li>
+        <li><a href="https://github.com/thirstyeggplant/aubergine">GitHub</a></li>
+      </ul>
+    </details>
+  </div>
+</header>
+
+<div class="translated">
+  <div class="wrap translated-in">
+    <p>O Aubergine em si está em inglês: seus botões, menus e imagens são os da versão em inglês.</p>
+    <p>Esta página foi traduzida do inglês por uma máquina. <a href="https://github.com/thirstyeggplant/aubergine/issues">Envie uma correção</a>.</p>
+  </div>
+</div>
+<main id="main" tabindex="-1">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://github.com/thirstyeggplant#organization",
+      "name": "thirstyeggplant",
+      "url": "https://github.com/thirstyeggplant",
+      "logo": "https://thirstyeggplant.com/icon.svg"
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "https://thirstyeggplant.com/pt/cli/#article",
+      "headline": "The aubergine command",
+      "description": "Start terminals, read what they show, type into them, run a command and wait for it, and line up work for agents, all from the aubergine command line.",
+      "url": "https://thirstyeggplant.com/pt/cli/",
+      "mainEntityOfPage": "https://thirstyeggplant.com/pt/cli/",
+      "datePublished": "2026-12-05",
+      "dateModified": "2026-12-05",
+      "inLanguage": "pt-BR",
+      "author": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "isPartOf": { "@id": "https://thirstyeggplant.com/#website" },
+      "about": { "@id": "https://thirstyeggplant.com/#software" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Aubergine", "item": "https://thirstyeggplant.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://thirstyeggplant.com/docs/" },
+        { "@type": "ListItem", "position": 3, "name": "The command", "item": "https://thirstyeggplant.com/pt/cli/" }
+      ]
+    }
+  ]
+}
+</script>
+<header class="page-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Onde você está"><ol><li><a href="../">Aubergine</a></li><li><a href="../docs/"><span lang="en" dir="ltr">Docs</span></a></li><li><span lang="en" dir="ltr">The command</span></li></ol></nav>
+    <h1><span lang="en" dir="ltr">The <code>aubergine</code> command</span></h1>
+    <p class="lead"><span lang="en" dir="ltr">Everything the page does for terminals, a shell can do too. The command talks to the running server over HTTP, takes a terminal by its name or its ID, and is on the <code>PATH</code> of every terminal Aubergine starts.</span></p>
+  </div>
+</header>
+<div class="wrap page-body">
+  <div class="prose">
+    <h2><span lang="en" dir="ltr">Run Aubergine</span></h2>
+    <ul>
+      <li><span lang="en" dir="ltr"><code>aubergine start --open</code> starts the server in the foreground and opens your browser, signed in. <code>aubergine open</code> opens the browser when the server already runs.</span></li>
+      <li><span lang="en" dir="ltr"><code>aubergine doctor</code> checks everything Aubergine needs, one line per check. <code>aubergine version</code> says the version and where the code and your data are.</span></li>
+      <li><span lang="en" dir="ltr">Updating, starting at login and uninstalling are on <a href="../run-the-server/">Run the server</a>.</span></li>
+    </ul>
+
+    <h2><span lang="en" dir="ltr">Terminals and canvases</span></h2>
+    <ul>
+      <li><span lang="en" dir="ltr"><code>aubergine list</code> lists every terminal with its state, command and folder; <code>aubergine canvas list</code> lists the canvases with how many terminals are on each and how many wait for you.</span></li>
+      <li><span lang="en" dir="ltr"><code>aubergine new [name]</code> starts a terminal on a canvas (<code>--canvas &lt;name&gt;</code> says which; <code>--copy</code> starts it in a working copy of its own).</span></li>
+      <li><span lang="en" dir="ltr"><code>aubergine here</code> puts the terminal you are typing in on the canvas, and <code>aubergine attach &lt;name&gt;</code> shows one of the canvas's terminals in this window of your own terminal app. Both views show the very same shell.</span></li>
+      <li><span lang="en" dir="ltr"><code>aubergine scan</code> lists open terminals that are not on the canvas yet, and <code>aubergine import</code> gives them a terminal there in the same folder.</span></li>
+    </ul>
+
+    <h2><span lang="en" dir="ltr">Read a terminal, type into it, run and wait</span></h2>
+    <ul>
+      <li><span lang="en" dir="ltr"><code>aubergine screen &lt;terminal&gt;</code> prints what it shows now, as text; <code>aubergine output &lt;terminal&gt; --lines 500</code> prints what it printed recently. Reading attaches nothing and resizes nothing.</span></li>
+      <li><span lang="en" dir="ltr"><code>aubergine send &lt;terminal&gt; "git status" --enter</code> types text exactly as given; without <code>--enter</code> nothing is pressed. Whatever has the keyboard there receives it: a shell runs it, an agent reads it as a prompt.</span></li>
+      <li><span lang="en" dir="ltr"><code>aubergine run &lt;terminal&gt; --timeout 120 -- pnpm test</code> types one command at a shell's prompt, waits until the shell says it finished, prints the output and exits with the command's exit code. It is refused while a program or an agent has the keyboard, and it needs a shell that reports when commands finish, which today means zsh.</span></li>
+    </ul>
+
+    <p><span lang="en" dir="ltr">These act as you, not as a token, and each is recorded in the activity log as done from the command line.</span></p>
+
+    <h2 id="inside"><span lang="en" dir="ltr">Inside a terminal: a program says what it is doing</span></h2>
+    <p><span lang="en" dir="ltr">Typed inside a terminal Aubergine started, these act on that terminal alone, with the terminal's own narrow credential. This is how any agent or script reports what Claude Code reports by itself.</span></p>
+    <ul>
+      <li><span lang="en" dir="ltr"><code>aubergine attention waiting "what is needed"</code>, <code>working</code>, <code>done</code> or <code>none</code>: whether you are needed there.</span></li>
+      <li><span lang="en" dir="ltr"><code>aubergine note "…"</code> adds a line to the terminal's note log; <code>aubergine recap --write</code> hands in a recap of where the work stands.</span></li>
+      <li><span lang="en" dir="ltr"><code>aubergine describe --name "…" --summary "…"</code>, <code>aubergine link add &lt;address&gt;</code> and <code>aubergine field set &lt;label&gt; &lt;value&gt;</code>: what the terminal says about itself. What you wrote yourself stays yours, and the agent's is offered to you.</span></li>
+      <li><span lang="en" dir="ltr"><code>aubergine ask "…"</code> asks you for something only a person can do; <code>aubergine inbox</code>, <code>reply</code> and <code>tell</code> are messages between terminals, where you allowed them.</span></li>
+      <li><span lang="en" dir="ltr"><code>aubergine workflow status</code> says where the terminal's run stands and what to do now; <code>aubergine workflow done</code> finishes the current step.</span></li>
+      <li><span lang="en" dir="ltr"><code>aubergine guide</code> prints all of this for an agent, cut to what it may do; <code>aubergine guide --snippet</code> prints five lines to paste into your project's instructions for agents.</span></li>
+    </ul>
+    <p><span lang="en" dir="ltr">Every terminal has <code>AUBERGINE_URL</code>, <code>AUBERGINE_SESSION_ID</code> and <code>AUBERGINE_TOKEN</code> in its environment, so a program can make the same calls over HTTP without the command.</span></p>
+
+    <h2><span lang="en" dir="ltr">Work for agents</span></h2>
+    <ul>
+      <li><span lang="en" dir="ltr"><code>aubergine workflow list | new | run | approve</code>: workflows, their runs, and the approvals that are yours. <code>aubergine board</code> shows every run that is going.</span></li>
+      <li><span lang="en" dir="ltr"><code>aubergine task</code>, <code>todo</code>, <code>rule</code> and <code>schedule</code>: the queue of tasks, what waits on you, what happens when something happens, and what runs at a time of day.</span></li>
+      <li><span lang="en" dir="ltr"><code>aubergine copies</code> lists the working copies and ends one the way you choose; <code>aubergine where</code>, inside a terminal, says whether it works in one.</span></li>
+      <li><span lang="en" dir="ltr"><code>aubergine library list | show | install</code>: workflows and steps others published.</span></li>
+    </ul>
+
+    <h2><span lang="en" dir="ltr">What is yours alone</span></h2>
+    <p><span lang="en" dir="ltr"><code>aubergine token</code> makes and revokes API tokens, <code>aubergine device</code> pairs and revokes other devices, <code>aubergine project</code> manages projects, and <code>aubergine settings</code>, <code>theme</code>, <code>css</code> and <code>plugin</code> are about your own setup. No token and no agent's credential can do these. An agent that types them in a terminal still acts as you: the guide tells it not to, which is advice and not a lock.</span></p>
+
+    <h2><span lang="en" dir="ltr">Every command</span></h2>
+    <p><span lang="en" dir="ltr">The whole list, with every option, is under <a href="https://github.com/thirstyeggplant/aubergine#command-line">Command line</a> in the README. For programs, the same things are routes of <a href="../api/">the API</a>.</span></p>
+
+  </div>
+</div>
+
+<section class="close" aria-labelledby="close-h">
+  <div class="wrap close-in">
+    <h2 id="close-h">Funcionando em cinco minutos</h2>
+    <div class="close-do">
+      <p>Você precisa de macOS com tmux 3.2 ou mais recente e Node.js 22 ou mais recente. <code>brew install tmux node</code> instala os dois.</p>
+      <p class="cmd cmd-big"><code>npm install -g @meatgarden/aubergine</code><button type="button" class="copy" data-copy data-copied="Copiado" aria-live="polite" hidden>Copiar</button></p>
+      <p class="actions"><a class="button" href="../install/">Instalar</a><a class="button button-quiet" href="../api/"><span lang="en" dir="ltr">API and automation</span></a></p>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <a class="mark" href="../"><img src="../../icon.svg" alt="" width="28" height="28"><span>Aubergine</span></a>
+    <nav aria-label="Todas as páginas">
+      <ul class="foot-links">
+        <li><a href="../">Início</a></li>
+        <li><a href="../claude/">Claude Code</a></li>
+        <li><a href="../chatgpt/">Codex e ChatGPT</a></li>
+        <li><a href="../install/">Instalar</a></li>
+        <li><a href="../guides/">Guias</a></li>
+        <li><a href="../docs/"><span lang="en" dir="ltr">Docs</span></a></li>
+        <li><a href="../run-multiple-coding-agents/">Vários agentes ao mesmo tempo</a></li>
+        <li><a href="../working-copies/">Cópias de trabalho</a></li>
+        <li><a href="../queue-and-schedules/">Fila e agendamentos</a></li>
+        <li><a href="../customize-terminal-themes/">Personalizar</a></li>
+        <li><a href="../compare/">Comparar</a></li>
+        <li><a href="../compare/rex/"><span lang="en" dir="ltr">Aubergine vs Rex</span></a></li>
+        <li><a href="../security/">Segurança</a></li>
+        <li><a href="../roadmap/">Roadmap</a></li>
+        <li><a href="../faq/">Perguntas frequentes</a></li>
+        <li><a href="https://github.com/thirstyeggplant/aubergine">GitHub</a></li>
+        <li><a href="../../llms.txt">llms.txt</a></li>
+      </ul>
+    </nav>
+
+    <div class="share">
+      <p class="share-label">Compartilhar esta página</p>
+      <ul class="foot-links">
+        <li><a href="https://x.com/intent/post?text=The%20aubergine%20command%3A%20script%20your%20terminals%20from%20a%20shell&amp;url=https%3A%2F%2Fthirstyeggplant.com%2Fpt%2Fcli%2F" rel="noopener nofollow">X</a></li>
+        <li><a href="https://bsky.app/intent/compose?text=The%20aubergine%20command%3A%20script%20your%20terminals%20from%20a%20shell%20https%3A%2F%2Fthirstyeggplant.com%2Fpt%2Fcli%2F" rel="noopener nofollow">Bluesky</a></li>
+        <li><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fthirstyeggplant.com%2Fpt%2Fcli%2F" rel="noopener nofollow">LinkedIn</a></li>
+        <li><a href="https://www.reddit.com/submit?url=https%3A%2F%2Fthirstyeggplant.com%2Fpt%2Fcli%2F&amp;title=The%20aubergine%20command%3A%20script%20your%20terminals%20from%20a%20shell" rel="noopener nofollow">Reddit</a></li>
+        <li><a href="https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fthirstyeggplant.com%2Fpt%2Fcli%2F&amp;t=The%20aubergine%20command%3A%20script%20your%20terminals%20from%20a%20shell" rel="noopener nofollow">Hacker News</a></li>
+        <li><a href="mailto:?subject=The%20aubergine%20command%3A%20script%20your%20terminals%20from%20a%20shell&amp;body=https%3A%2F%2Fthirstyeggplant.com%2Fpt%2Fcli%2F">E-mail</a></li>
+        <li><button type="button" class="share-copy" data-copy-text="https://thirstyeggplant.com/pt/cli/" data-copied="Copiado" aria-live="polite" hidden>Copiar link</button></li>
+      </ul>
+    </div>
+    <p class="foot-line">O Aubergine é livre e de código aberto sob a <a href="https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE">licença MIT</a>, e roda no seu próprio computador. É uma alternativa de código aberto ao Rex. O Aubergine não é afiliado ao Rex nem aos seus criadores; Rex é o nome do produto deles.</p>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('[data-copy]').forEach(function (button) {
+  button.hidden = false;
+  button.addEventListener('click', function () {
+    var words = button.textContent;
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(button.parentNode.querySelector('code').textContent).then(function () {
+      button.textContent = button.getAttribute('data-copied');
+      setTimeout(function () { button.textContent = words; }, 1600);
+    });
+  });
+});
+document.querySelectorAll('[data-copy-text]').forEach(function (button) {
+  if (!navigator.clipboard) return;
+  button.hidden = false;
+  button.addEventListener('click', function () {
+    var words = button.textContent;
+    navigator.clipboard.writeText(button.getAttribute('data-copy-text')).then(function () {
+      button.textContent = button.getAttribute('data-copied');
+      setTimeout(function () { button.textContent = words; }, 1600);
+    });
+  });
+});
+document.addEventListener('keydown', function (event) {
+  if (event.key !== 'Escape') return;
+  document.querySelectorAll('details.menu[open]').forEach(function (menu) { menu.open = false; menu.querySelector('summary').focus(); });
+});
+document.addEventListener('click', function (event) {
+  document.querySelectorAll('details.menu[open]').forEach(function (menu) { if (!menu.contains(event.target)) menu.open = false; });
+});
+document.querySelectorAll('details.menu').forEach(function (menu) {
+  menu.addEventListener('toggle', function () {
+    if (!menu.open) return;
+    document.querySelectorAll('details.menu[open]').forEach(function (other) { if (other !== menu) other.open = false; });
+  });
+});
+</script>
+</body>
+</html>

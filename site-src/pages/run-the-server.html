@@ -1,0 +1,89 @@
+<!--page {"updated":"2026-12-05","order":7.3,"key":"server","path":"run-the-server/","llms":{"name":"Run the server","about":"start, stop, start at login, update, where data is kept, use from another device, several people and watchers, two servers in one page, a container"}}-->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://github.com/thirstyeggplant#organization",
+      "name": "thirstyeggplant",
+      "url": "https://github.com/thirstyeggplant",
+      "logo": "https://thirstyeggplant.com/icon.svg"
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "{{=url}}#article",
+      "headline": {{json:server.title}},
+      "description": {{json:server.meta.description}},
+      "url": "{{=url}}",
+      "mainEntityOfPage": "{{=url}}",
+      "datePublished": "2026-12-05",
+      "dateModified": "{{=updated}}",
+      "inLanguage": "{{=lang}}",
+      "author": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "isPartOf": { "@id": "https://thirstyeggplant.com/#website" },
+      "about": { "@id": "https://thirstyeggplant.com/#software" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Aubergine", "item": "https://thirstyeggplant.com/" },
+        { "@type": "ListItem", "position": 2, "name": {{json:docs.crumb}}, "item": "https://thirstyeggplant.com/docs/" },
+        { "@type": "ListItem", "position": 3, "name": {{json:server.crumb}}, "item": "{{=url}}" }
+      ]
+    }
+  ]
+}
+</script>
+<header class="page-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="{{attr:site.crumbs}}"><ol><li><a href="/">Aubergine</a></li><li><a href="/docs/">{{docs.crumb}}</a></li><li>{{server.crumb}}</li></ol></nav>
+    <h1>{{server.title}}</h1>
+    <p class="lead">{{server.lead}}</p>
+  </div>
+</header>
+<div class="wrap page-body">
+  <div class="prose">
+    <h2>{{server.start.title}}</h2>
+    <p>{{server.start.text}}</p>
+    <p>{{server.start.login}}</p>
+    <p>{{server.start.browser}}</p>
+
+    <h2>{{server.update.title}}</h2>
+    <p>{{server.update.text}}</p>
+
+    <h2>{{server.where.title}}</h2>
+    <p>{{server.where.text}}</p>
+    <p>{{server.where.env}}</p>
+
+    <h2>{{server.else.title}}</h2>
+    <p>{{server.else.off}}</p>
+    <p>{{server.else.owner}}</p>
+    <p>{{server.else.guide}}</p>
+
+    <h2>{{server.people.title}}</h2>
+    <p>{{server.people.name}}</p>
+    <p>{{server.people.watch}}</p>
+    <p>{{server.people.not}}</p>
+
+    <h2>{{server.two.title}}</h2>
+    <p>{{server.two.text}}</p>
+
+    <h2>{{server.box.title}}</h2>
+    <p>{{server.box.text}}</p>
+
+    <p>{{server.related}}</p>
+  </div>
+</div>
+
+<section class="close" aria-labelledby="close-h">
+  <div class="wrap close-in">
+    <h2 id="close-h">{{home.install.title}}</h2>
+    <div class="close-do">
+      <p>{{home.install.intro}}</p>
+      <p class="cmd cmd-big"><code>npm install -g @meatgarden/aubergine</code><button type="button" class="copy" data-copy data-copied="{{attr:site.copied}}" aria-live="polite" hidden>{{site.copy}}</button></p>
+      <p class="actions"><a class="button" href="/install/">{{home.hero.install}}</a><a class="button button-quiet" href="/docs/">{{docs.crumb}}</a></p>
+    </div>
+  </div>
+</section>

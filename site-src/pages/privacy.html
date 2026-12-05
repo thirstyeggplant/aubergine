@@ -1,0 +1,94 @@
+<!--page {"updated":"2026-12-05","order":8.1,"key":"privacy","path":"privacy/","llms":{"name":"Privacy and telemetry","about":"no telemetry, no account, no update check; the list of every outgoing connection (a library source, gh, a webhook, an update, a linked server), what is kept and where"}}-->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://github.com/thirstyeggplant#organization",
+      "name": "thirstyeggplant",
+      "url": "https://github.com/thirstyeggplant",
+      "logo": "https://thirstyeggplant.com/icon.svg"
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "{{=url}}#article",
+      "headline": {{json:privacy.title}},
+      "description": {{json:privacy.meta.description}},
+      "url": "{{=url}}",
+      "mainEntityOfPage": "{{=url}}",
+      "datePublished": "2026-12-05",
+      "dateModified": "{{=updated}}",
+      "inLanguage": "{{=lang}}",
+      "author": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "isPartOf": { "@id": "https://thirstyeggplant.com/#website" },
+      "about": { "@id": "https://thirstyeggplant.com/#software" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Aubergine", "item": "https://thirstyeggplant.com/" },
+        { "@type": "ListItem", "position": 2, "name": {{json:docs.crumb}}, "item": "https://thirstyeggplant.com/docs/" },
+        { "@type": "ListItem", "position": 3, "name": {{json:privacy.crumb}}, "item": "{{=url}}" }
+      ]
+    }
+  ]
+}
+</script>
+<header class="page-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="{{attr:site.crumbs}}"><ol><li><a href="/">Aubergine</a></li><li><a href="/docs/">{{docs.crumb}}</a></li><li>{{privacy.crumb}}</li></ol></nav>
+    <h1>{{privacy.title}}</h1>
+    <p class="lead">{{privacy.lead}}</p>
+  </div>
+</header>
+<div class="wrap page-body">
+  <div class="prose">
+    <h2>{{privacy.out.title}}</h2>
+    <div class="table">
+      <table class="table-stack">
+        <thead><tr><th>{{privacy.out.what}}</th><th>{{privacy.out.when}}</th><th>{{privacy.out.where}}</th></tr></thead>
+        <tbody>
+          <tr><td>{{privacy.row.library}}</td><td data-label="{{attr:privacy.out.whenShort}}">{{privacy.row.library.when}}</td><td data-label="{{attr:privacy.out.whereShort}}">{{privacy.row.library.where}}</td></tr>
+          <tr><td>{{privacy.row.gh}}</td><td data-label="{{attr:privacy.out.whenShort}}">{{privacy.row.gh.when}}</td><td data-label="{{attr:privacy.out.whereShort}}">{{privacy.row.gh.where}}</td></tr>
+          <tr><td>{{privacy.row.webhook}}</td><td data-label="{{attr:privacy.out.whenShort}}">{{privacy.row.webhook.when}}</td><td data-label="{{attr:privacy.out.whereShort}}">{{privacy.row.webhook.where}}</td></tr>
+          <tr><td>{{privacy.row.update}}</td><td data-label="{{attr:privacy.out.whenShort}}">{{privacy.row.update.when}}</td><td data-label="{{attr:privacy.out.whereShort}}">{{privacy.row.update.where}}</td></tr>
+          <tr><td>{{privacy.row.linked}}</td><td data-label="{{attr:privacy.out.whenShort}}">{{privacy.row.linked.when}}</td><td data-label="{{attr:privacy.out.whereShort}}">{{privacy.row.linked.where}}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>{{privacy.in.title}}</h2>
+    <p>{{privacy.in.text}}</p>
+
+    <h2>{{privacy.kept.title}}</h2>
+    <ul>
+      <li>{{privacy.kept.state}}</li>
+      <li>{{privacy.kept.output}}</li>
+      <li>{{privacy.kept.conversations}}</li>
+      <li>{{privacy.kept.notify}}</li>
+    </ul>
+
+    <h2>{{privacy.not.title}}</h2>
+    <ul>
+      <li>{{privacy.not.agents}}</li>
+      <li>{{privacy.not.install}}</li>
+      <li>{{privacy.not.site}}</li>
+    </ul>
+
+    <p>{{privacy.wrong}}</p>
+    <p>{{privacy.related}}</p>
+  </div>
+</div>
+
+<section class="close" aria-labelledby="close-h">
+  <div class="wrap close-in">
+    <h2 id="close-h">{{home.install.title}}</h2>
+    <div class="close-do">
+      <p>{{home.install.intro}}</p>
+      <p class="cmd cmd-big"><code>npm install -g @meatgarden/aubergine</code><button type="button" class="copy" data-copy data-copied="{{attr:site.copied}}" aria-live="polite" hidden>{{site.copy}}</button></p>
+      <p class="actions"><a class="button" href="/install/">{{home.hero.install}}</a><a class="button button-quiet" href="/security/">{{security.crumb}}</a></p>
+    </div>
+  </div>
+</section>

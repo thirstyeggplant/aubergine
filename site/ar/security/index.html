@@ -142,7 +142,7 @@
     <ul>
       <li>يرتبط الخادم بـ <code>127.0.0.1</code> فقط. كل طلب، وكل ترقية WebSocket، يُتحقَّق من <code>Host</code> و<code>Origin</code> فيه، ويجب أن يحمل المتصفح ملف تعريف ارتباط للوصول.</li>
       <li>استخدام Aubergine من جهاز آخر معطّل حتى تعدّه: شيء على الحاسوب نفسه يوصل إليه HTTPS تحت اسم تكتبه في الإعدادات، وكل متصفح يُقرَن برمز لمرة واحدة ويمكن إلغاؤه. والجهاز المقترن يستطيع أن يفعل كل ما يستطيعه المالك. <a href="https://github.com/thirstyeggplant/aubergine/blob/main/docs/remote.md">Using Aubergine from elsewhere</a> يقول كيف.</li>
-      <li>لا يستدعي Aubergine أي نموذج ولا يبدأ أي طلب شبكة من تلقاء نفسه، مع استثناءين: جلب مصدر مكتبة (عنوان Git) حين تطلب <em>أنت</em> ذلك، وسؤال أداة <code>gh</code> الخاصة بك، حيث تكون مثبتة ومسجَّلًا الدخول فيها، عن طلب السحب لفرع طرفية.</li>
+      <li><span lang="en" dir="ltr">Aubergine calls no model and starts no network request of its own, with three exceptions: fetching a library source (a Git address) when <em>you</em> ask for it, asking your own <code>gh</code> tool, where it is installed and signed in, for the pull request of a terminal's branch, and sending a webhook for a rule you made, to an address you wrote in the settings file. <a href="../privacy/">Every connection Aubergine makes</a> lists them all.</span></li>
       <li>إشعارات سطح المكتب تأتي من الصفحة المفتوحة. لا شيء يغادر حاسوبك.</li>
     </ul>
     <h2>ثلاثة أنواع من المستدعين، ويُحكم على كلٍّ منها على حدة</h2>
@@ -199,11 +199,13 @@
         <li><a href="../chatgpt/">Codex و ChatGPT</a></li>
         <li><a href="../install/">التثبيت</a></li>
         <li><a href="../guides/">الأدلة</a></li>
+        <li><a href="../docs/"><span lang="en" dir="ltr">Docs</span></a></li>
         <li><a href="../run-multiple-coding-agents/">تشغيل عدة وكلاء</a></li>
         <li><a href="../working-copies/">نسخ العمل</a></li>
         <li><a href="../queue-and-schedules/">الطابور والجداول الزمنية</a></li>
         <li><a href="../customize-terminal-themes/">التخصيص</a></li>
         <li><a href="../compare/">مقارنة</a></li>
+        <li><a href="../compare/rex/"><span lang="en" dir="ltr">Aubergine vs Rex</span></a></li>
         <li><a href="./" aria-current="page">الأمان</a></li>
         <li><a href="../roadmap/">خارطة الطريق</a></li>
         <li><a href="../faq/">الأسئلة الشائعة</a></li>
