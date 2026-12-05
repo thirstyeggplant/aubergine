@@ -1,5 +1,5 @@
-import { PROTOCOL_VERSION, openProjects, readPairingCode, type ProjectRow } from '@aubergine/shared';
-import { ApiError, NotUnderstood, ownApi, pairWith, projectsAt, revokeAt, type LinkedTarget } from '../api';
+import { PROTOCOL_VERSION, openProjects, readPairingCode, type ProjectRow, type PairedPage } from '@aubergine/shared';
+import { ApiError, NotUnderstood, ownApi, pairWith, projectsAt, revokeAt, type LinkedTarget, vouchWith } from '../api';
 import { addServer, findByAddress, findServer, loadServers, newLinkId, removeServer, saveServers, ServerLabel, serverAddressProblem, type LinkedServer } from '../servers';
 import { useApp } from '../store';
 
@@ -59,12 +59,17 @@ export async function linkServer(fields: { address: string; label: string; code:
   } catch (error) {
     return linkFailureWords(error, location.origin);
   }
-  const target: LinkedTarget = { id: '', address: checked.origin, credential: paired.credential };
+  return keepLinked(checked.origin, checked.label, paired, servers);
+}
+
+/** What a server that made this page a device is kept as, and shown: or, where it cannot be, the device is revoked there and a sentence says why. */
+function keepLinked(origin: string, label: string, paired: PairedPage, servers: readonly LinkedServer[]): string | null {
+  const target: LinkedTarget = { id: '', address: origin, credential: paired.credential };
   if (paired.protocolVersion !== PROTOCOL_VERSION) {
     void revokeAt(target, paired.device.id);
     return OTHER_VERSION;
   }
-  const entry: LinkedServer = { id: newLinkId(servers), label: checked.label, address: checked.origin, credential: paired.credential, deviceId: paired.device.id, addedAt: new Date().toISOString() };
+  const entry: LinkedServer = { id: newLinkId(servers), label, address: origin, credential: paired.credential, deviceId: paired.device.id, addedAt: new Date().toISOString() };
   const next = addServer(loadServers(), entry);
   if (next.length === servers.length || !saveServers(next)) {
     void revokeAt(target, paired.device.id);
@@ -74,6 +79,37 @@ export async function linkServer(fields: { address: string; label: string; code:
   useApp.getState().showServer(entry.id);
   return null;
 }
+
+/** Said where a server did not take a directory's word: it may not believe that directory, or not let this page show it. */
+export const wordNotTakenWords = (host: string, origin: string): string =>
+  `That server did not take ${host}’s word. It lets a person in so only where its owner named that directory, and this page (${origin}) under access.pages, in its settings. Ask for a code made at that server instead.`;
+
+/**
+ * Links a server on a directory's word: the statement the directory gave for that server is handed to it, and what
+ * it answers is kept as after a code. The device there is named for this page. Answers a sentence for what went
+ * wrong, or null.
+ */
+export async function linkOnWord(server: { address: string; label: string }, statement: string, directoryHost: string): Promise<string | null> {
+  const servers = loadServers();
+  const where = serverAddressProblem(server.address);
+  if (!where.ok) return where.problem;
+  if (where.origin === location.origin) return 'That is the address of this page’s own server.';
+  const known = findByAddress(servers, where.origin);
+  if (known) return `That server is linked already, as “${known.label}”.`;
+  const label = ServerLabel.safeParse(server.label);
+  if (!label.success) return 'The directory’s name for that server cannot be kept. Link it with a code, and give it a name.';
+  let paired;
+  try {
+    paired = await vouchWith(where.origin, statement, DEVICE_NAME_ON_WORD);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return wordNotTakenWords(directoryHost, location.origin);
+    return linkFailureWords(error, location.origin);
+  }
+  return keepLinked(where.origin, label.data, paired, servers);
+}
+
+/** What a page let in on a directory's word is called at that server; who it is for is the directory's to say. */
+export const DEVICE_NAME_ON_WORD = 'Linked page';
 
 /**
  * Unlinks a server: the own server is shown first if it was the one shown, the server leaves this browser, and that

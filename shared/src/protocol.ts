@@ -112,6 +112,8 @@ export const paths = {
   outsideMove: '/api/v1/outside/move',
   /** POST `{ code }`: a browser at an outside address becomes a device. Needs no sign-in. */
   pair: '/auth/pair',
+  /** POST `{ statement, name }`: a linked page hands in a statement signed by a directory this server's owner named, and becomes a device. Needs no sign-in. */
+  vouch: '/auth/vouch',
   /** GET: the devices paired with this server. The owner's alone. */
   devices: '/api/v1/devices',
   /** DELETE: revoke a device. Its open sockets are closed at once. The owner's alone. */

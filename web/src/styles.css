@@ -674,11 +674,37 @@ code {
   color: var(--danger) !important;
 }
 /* ---------- Link a server: the directories over the fields ---------- */
+.add-device-projects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.add-device-projects legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+}
 .link-directories {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   margin-bottom: var(--space-4);
+}
+.link-directory-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.link-directory-line > .link-directory-row {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.link-directory-word-said {
+  flex: 1 0 100%;
+  margin: 0;
 }
 .link-directory-head {
   display: flex;

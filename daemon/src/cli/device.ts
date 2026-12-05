@@ -1,4 +1,5 @@
 import qrcode from 'qrcode';
+import { z } from 'zod';
 import { DeviceList, DeviceName, ErrorResponse, PairingCodeAnswer, PersonName, RevokedDevice, paths, showControl, type DeviceView } from '@aubergine/shared';
 import { UsageError } from './commands';
 
@@ -9,7 +10,7 @@ import { UsageError } from './commands';
  * and kept nowhere: the server holds it, as a hash, for three minutes.
  */
 
-export type DeviceCommand = { action: 'add'; name: string; page?: string; person?: string; watch?: true } | { action: 'list' } | { action: 'revoke'; query: string; yes: boolean };
+export type DeviceCommand = { action: 'add'; name: string; page?: string; person?: string; watch?: true; projects?: string[] } | { action: 'list' } | { action: 'revoke'; query: string; yes: boolean } | { action: 'for'; query: string; person: string | null };
 
 /** What a new device is called when no name is given. */
 export const DEFAULT_DEVICE_NAME = 'Another device';
@@ -27,6 +28,7 @@ export function parseDeviceCommand(words: readonly string[]): DeviceCommand {
     let page: string | null = null;
     let person: string | null = null;
     let watch = false;
+    const projects: string[] = [];
     for (let index = 0; index < rest.length; index += 1) {
       const word = rest[index] as string;
       if (word === '--page' || word.startsWith('--page=')) {
@@ -37,6 +39,12 @@ export function parseDeviceCommand(words: readonly string[]): DeviceCommand {
       }
       if (word === '--watch') {
         watch = true;
+        continue;
+      }
+      if (word === '--project' || word.startsWith('--project=')) {
+        const which = word === '--project' ? rest[(index += 1)] : word.slice('--project='.length);
+        if (which === undefined || which.trim() === '' || which.startsWith('--')) throw new UsageError('--project needs the name or the ID of a project');
+        projects.push(which.trim());
         continue;
       }
       if (word === '--person' || word.startsWith('--person=')) {
@@ -51,9 +59,19 @@ export function parseDeviceCommand(words: readonly string[]): DeviceCommand {
       if (given === undefined || given.trim() === '' || given.startsWith('--')) throw new UsageError('--name needs a name');
       name = given;
     }
+    if (projects.length > 0 && !watch) throw new UsageError('--project goes with --watch: only a device that looks and changes nothing can be limited to some projects. A device that can do everything reaches every project.');
     const checked = DeviceName.safeParse(name ?? (page === null ? DEFAULT_DEVICE_NAME : DEFAULT_PAGE_NAME));
     if (!checked.success) throw new UsageError('A device’s name is one line of plain text, at most 80 characters.');
-    return { action: 'add', name: checked.data, ...(page === null ? {} : { page }), ...(person === null ? {} : { person }), ...(watch ? { watch: true as const } : {}) };
+    return { action: 'add', name: checked.data, ...(page === null ? {} : { page }), ...(person === null ? {} : { person }), ...(watch ? { watch: true as const } : {}), ...(projects.length > 0 ? { projects } : {}) };
+  }
+  if (action === 'for') {
+    // device for <name|id> <who>, or --nobody: who it is for, written again.
+    const [query, ...who] = rest;
+    if (query === undefined || query.startsWith('--') || who.length !== 1) throw new UsageError('device for needs the name or the ID of one device, and then who it is for, or --nobody');
+    if (who[0] === '--nobody') return { action: 'for', query, person: null };
+    const named = PersonName.safeParse(who[0]?.startsWith('--') ? '' : who[0]);
+    if (!named.success) throw new UsageError('Who a device is for is one line of plain text, at most 80 characters.');
+    return { action: 'for', query, person: named.data };
   }
   if (action === 'revoke' || action === 'remove') {
     const unknown = rest.find((word) => word.startsWith('--') && word !== '--yes');
@@ -62,7 +80,7 @@ export function parseDeviceCommand(words: readonly string[]): DeviceCommand {
     if (query === '') throw new UsageError('device revoke needs the name or the ID of one device (see: aubergine device list)');
     return { action: 'revoke', query, yes: rest.includes('--yes') };
   }
-  throw new UsageError('device needs "add [--name <name>] [--person <who>] [--watch] [--page <origin>]", "list" or "revoke <name|id>"');
+  throw new UsageError('device needs "add [--name <name>] [--person <who>] [--watch [--project <name|id>]…] [--page <origin>]", "list", "for <name|id> <who>|--nobody" or "revoke <name|id>"');
 }
 
 export interface DeviceCommandDeps {
@@ -82,8 +100,31 @@ function refusal(answer: { status: number; body: unknown }): string {
 }
 
 /** What is said under a code made for a watcher: what such a device sees, and that it changes nothing. */
-const WATCHER_CODE_WORDS = (until: Date): string =>
-  `It works once, for three minutes (until ${until.toTimeString().slice(0, 5)}). Whoever has it can look: every canvas and project, and what every terminal shows unless the terminal is people only. They can type nothing, start nothing and change nothing.`;
+const WATCHER_CODE_WORDS = (until: Date, projects: readonly string[] = []): string =>
+  `It works once, for three minutes (until ${until.toTimeString().slice(0, 5)}). Whoever has it can look: ${
+    projects.length === 0 ? 'every canvas and project' : `the canvases of ${projects.map((name) => `"${showControl(name)}"`).join(', ')}, and what is shared with every project`
+  }, and what every terminal ${projects.length === 0 ? '' : 'there '}shows unless the terminal is people only. They can type nothing, start nothing and change nothing.`;
+
+/** The projects named on the command line, as the server knows them: each by its name (whatever the capitals) or its ID. */
+async function projectsNamed(names: readonly string[], request: DeviceCommandDeps['request']): Promise<{ id: string; name: string }[]> {
+  const answer = await request('GET', '/v1/projects?limit=200');
+  const items = z.object({ items: z.array(z.object({ id: z.string(), name: z.string() })) }).safeParse(answer.body);
+  if (answer.status !== 200 || !items.success) throw new UsageError('The projects could not be read from the server.');
+  return names.map((name) => {
+    const wanted = name.toLowerCase();
+    const found = items.data.items.filter((project) => project.id === wanted || project.name.toLowerCase() === wanted);
+    if (found.length !== 1) throw new UsageError(found.length === 0 ? `No project is named "${showControl(name)}". See: aubergine project list` : `${found.length} projects are named "${showControl(name)}". Use the ID.`);
+    return found[0] as { id: string; name: string };
+  });
+}
+
+/** What a request for a watcher's code says beyond its name: the role, and the projects where some are named. */
+async function watching(command: Extract<DeviceCommand, { action: 'add' }>, request: DeviceCommandDeps['request']): Promise<{ body: Record<string, unknown>; names: string[] }> {
+  if (!command.watch) return { body: {}, names: [] };
+  if (command.projects === undefined) return { body: { role: 'watcher' }, names: [] };
+  const found = await projectsNamed(command.projects, request);
+  return { body: { role: 'watcher', projects: { kind: 'projects', projectIds: found.map((project) => project.id) } }, names: found.map((project) => project.name) };
+}
 
 /** The device a name or an ID means: an ID or the start of one (eight characters at least), else a name, ignoring case. Revoked ones only by ID. */
 export function resolveDevice<T extends { id: string; name: string; revokedAt: string | null }>(devices: readonly T[], query: string): T {
@@ -102,7 +143,7 @@ const day = (iso: string | null): string => (iso === null ? 'never' : iso.slice(
 export function formatDevices(devices: readonly DeviceView[]): string {
   if (devices.length === 0) return 'No devices. Pair one with: aubergine device add --name <name>';
   // A page's origin was checked against the settings when it was paired; shown through showControl all the same.
-  const kindOf = (device: DeviceView): string => `${device.kind === 'page' ? `page ${showControl(device.origin ?? '?')}` : device.kind}${device.role === 'watcher' ? ', watcher' : ''}`;
+  const kindOf = (device: DeviceView): string => `${device.kind === 'page' ? `page ${showControl(device.origin ?? '?')}` : device.kind}${device.role === 'watcher' ? (device.projects.kind === 'all' ? ', watcher' : `, watcher of ${device.projects.projectIds.length} ${device.projects.projectIds.length === 1 ? 'project' : 'projects'}`) : ''}`;
   // Who each was made for, where any was made for someone: a word written by whoever made its code.
   const people = devices.some((device) => device.person !== null);
   const who = (device: DeviceView): string[] => (people ? [device.person === null ? '-' : showControl(device.person)] : []);
@@ -122,7 +163,8 @@ async function qrOf(text: string, interactive: boolean): Promise<string> {
 export async function runDeviceCommand(command: DeviceCommand, deps: DeviceCommandDeps): Promise<number> {
   const { request, print } = deps;
   if (command.action === 'add' && command.page !== undefined) {
-    const answer = await request('POST', paths.pairingCodes, { name: command.name, kind: 'page', origin: command.page, ...(command.person === undefined ? {} : { person: command.person }), ...(command.watch ? { role: 'watcher' } : {}) });
+    const watch = await watching(command, request);
+    const answer = await request('POST', paths.pairingCodes, { name: command.name, kind: 'page', origin: command.page, ...(command.person === undefined ? {} : { person: command.person }), ...watch.body });
     if (answer.status === 409) {
       print(refusal(answer));
       print('For example, in config.json in the data folder:\n  "access": { "pages": ["http://127.0.0.1:4600"] }\nSee "Letting another Aubergine\u2019s page show this server" in the README.');
@@ -132,13 +174,14 @@ export async function runDeviceCommand(command: DeviceCommand, deps: DeviceComma
     const made = PairingCodeAnswer.parse(answer.body);
     const until = new Date(made.expiresAt);
     print(`Pairing code for the page "${showControl(command.name)}": ${made.code}`);
-    print(command.watch ? WATCHER_CODE_WORDS(until) : `It works once, for three minutes (until ${until.toTimeString().slice(0, 5)}). Whoever has it can sign in as you, with a shell on this computer.`);
+    print(command.watch ? WATCHER_CODE_WORDS(until, watch.names) : `It works once, for three minutes (until ${until.toTimeString().slice(0, 5)}). Whoever has it can sign in as you, with a shell on this computer.`);
     if (command.person !== undefined) print(`The device will be listed as ${showControl(command.person)}’s. That is a word about the device: it can do everything you can.`);
     print(`\nIn the page at ${showControl(command.page)}, choose "Link a server\u2026" and type this code there.`);
     return 0;
   }
   if (command.action === 'add') {
-    const answer = await request('POST', paths.pairingCodes, { name: command.name, kind: 'browser', ...(command.person === undefined ? {} : { person: command.person }), ...(command.watch ? { role: 'watcher' } : {}) });
+    const watch = await watching(command, request);
+    const answer = await request('POST', paths.pairingCodes, { name: command.name, kind: 'browser', ...(command.person === undefined ? {} : { person: command.person }), ...watch.body });
     if (answer.status === 409) {
       print(refusal(answer));
       print('For example, in config.json in the data folder:\n  "access": { "addresses": ["https://aubergine.example.net"] }\nThe address is one that something on this computer carries HTTPS for, to this server. See "From another device" in the README.');
@@ -148,7 +191,7 @@ export async function runDeviceCommand(command: DeviceCommand, deps: DeviceComma
     const made = PairingCodeAnswer.parse(answer.body);
     const until = new Date(made.expiresAt);
     print(`Pairing code for "${showControl(command.name)}": ${made.code}`);
-    print(command.watch ? WATCHER_CODE_WORDS(until) : `It works once, for three minutes (until ${until.toTimeString().slice(0, 5)}). Whoever has it can sign in as you, with a shell on this computer.`);
+    print(command.watch ? WATCHER_CODE_WORDS(until, watch.names) : `It works once, for three minutes (until ${until.toTimeString().slice(0, 5)}). Whoever has it can sign in as you, with a shell on this computer.`);
     if (command.person !== undefined) print(`The device will be listed as ${showControl(command.person)}’s. That is a word about the device: it can do everything you can.`);
     for (const address of made.addresses) {
       const link = pairingLink(address, made.code);
@@ -167,6 +210,13 @@ export async function runDeviceCommand(command: DeviceCommand, deps: DeviceComma
   }
 
   const device = resolveDevice(devices, command.query);
+  if (command.action === 'for') {
+    const changed = await request('PATCH', paths.device(device.id), { person: command.person });
+    if (changed.status !== 200) throw new UsageError(refusal(changed));
+    print(command.person === null ? `"${showControl(device.name)}" is now listed as nobody’s.` : `"${showControl(device.name)}" is now listed as ${showControl(command.person)}’s.`);
+    print(`That is a word about the device: what it may do is as it was (${device.role === 'watcher' ? 'it looks, and changes nothing' : 'everything you can'}).`);
+    return 0;
+  }
   if (device.revokedAt !== null) {
     print(`"${showControl(device.name)}" was already revoked.`);
     return 0;

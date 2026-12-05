@@ -169,6 +169,7 @@ Reaching this server from another device or page. Written by hand only; a wrong 
 |---|---|---|---|
 | `access.addresses` | HTTPS origins this server also answers under, through something on this computer that carries HTTPS to it. Read when the server starts. | no entries | by hand |
 | `access.pages` | Origins of the pages of another Aubergine that may show this server. Read when the server starts. | no entries | by hand |
+| `access.directories` | Directories whose word lets a person into this server without a code made here: each `{ "name", "address", "keys", "role" }`, with the directory’s origin, the public keys it signs with, and the most such a person may do ("watcher", the default, or "owner"). Whoever holds a directory’s signing key can let anyone in with that role; with "owner" that is a shell on this computer. Read when the server starts. | no entries | by hand |
 
 ## `webhooks`
 

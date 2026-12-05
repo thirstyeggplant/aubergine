@@ -199,6 +199,9 @@ export const USAGE = `Usage: aubergine <command>
                              shown in the list and in the activity log. It limits nothing: every device is the owner
                              --watch makes a watcher: a device that can look and change nothing. It sees every
                              canvas, and what every terminal shows unless the terminal is people only
+                             --project <name|id> (with --watch, as often as needed) limits a watcher to those
+                             projects and what is shared with every project
+  device for <name|id> <who> Write again who a device is for (--nobody: nobody is named). What it may do stays
   device add --page <origin> [--name <name>]
                              Let the page of another Aubergine at that origin (listed in access.pages) show this
                              server: prints a code to type into "Link a server…" in that page

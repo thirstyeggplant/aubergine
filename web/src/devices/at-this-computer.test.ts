@@ -25,12 +25,12 @@ describe('what acts on the desktop of the computer Aubergine runs on', () => {
     expect(only).toEqual(['outside.open', 'terminal.openOnDesktop']);
     for (const id of only) {
       const command = commandById(id);
-      expect(offeredHere(command, { here: true })).toBe(true);
-      expect(offeredHere(command, { here: false })).toBe(false);
+      expect(offeredHere(command, { here: true, watching: false })).toBe(true);
+      expect(offeredHere(command, { here: false, watching: false })).toBe(false);
     }
     expect(commandById('outside.open').available({ here: false } as AppStore)).toBe(false);
     expect(commandById('outside.open').available({ here: true } as AppStore)).toBe(true);
-    expect(COMMANDS.filter((command) => !offeredHere(command, { here: false })).map((c) => c.id).sort()).toEqual(only);
+    expect(COMMANDS.filter((command) => !offeredHere(command, { here: false, watching: false })).map((c) => c.id).sort()).toEqual(only);
     expect(NOT_AT_THIS_COMPUTER).toMatch(/^Not available on this device/);
   });
 });

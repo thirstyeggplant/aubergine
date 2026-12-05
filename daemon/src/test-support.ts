@@ -1,3 +1,5 @@
+import { generateKeyPairSync, sign, type KeyObject } from 'node:crypto';
+import { STATEMENT_SIGNED_PREFIX, toBase64Url } from '@aubergine/shared';
 import { randomBytes } from 'node:crypto';
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
@@ -37,4 +39,17 @@ export async function standInProgram(dir: string): Promise<string> {
   const launcher = `${dir}/stand-in-agent.mjs`;
   await writeFile(launcher, "import { spawnSync } from 'node:child_process';\nprocess.exit(spawnSync('/bin/sh', process.argv.slice(2), { stdio: 'inherit' }).status ?? 1);\n");
   return `'${process.execPath}' '${launcher}'`;
+}
+
+/** A key pair, and the public key as a directory gives it. */
+export function directoryKey(): { privateKey: KeyObject; publicKey: string } {
+  const pair = generateKeyPairSync('ed25519');
+  const der = pair.publicKey.export({ format: 'der', type: 'spki' });
+  return { privateKey: pair.privateKey, publicKey: toBase64Url(new Uint8Array(der.subarray(der.length - 32))) };
+}
+
+/** A statement as a directory would sign it. */
+export function signStatement(privateKey: KeyObject, payload: Record<string, unknown>): string {
+  const body = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
+  return `v1.${body}.${toBase64Url(new Uint8Array(sign(null, Buffer.from(`${STATEMENT_SIGNED_PREFIX}${body}`, 'ascii'), privateKey)))}`;
 }

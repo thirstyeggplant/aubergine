@@ -291,12 +291,15 @@ In the page it is the second field of **Add a device**, "Who it is for, if not y
 ```sh
 aubergine device add --name "Wall screen" --watch
 aubergine device add --page https://their-page.example.net --name "Ada's page" --person "Ada" --watch
+aubergine device add --name "Website board" --watch --project "Website"
 ```
 
 In the page: **Add a device**, then **Look only** under "What it may do".
 
 - **What a watcher sees:** every project and canvas, the terminals on them with their names, states, notes and runs, the queue and the board, and what each terminal shows, live. The top bar says **Watching**.
-- **What a watcher cannot do:** type into a terminal, start, end or move one, change a note or a canvas, approve anything, make a token or a device, or change a setting. The page still shows the buttons; the server refuses each with "This device may look and change nothing: it is a watcher."
+- **A watcher of some projects:** `--project <name or ID>`, as often as needed, or the projects ticked under "Which projects it sees" in the dialog. It then sees those projects and what is shared with every project (workflows, saved steps), and nothing of another: not its name, its canvases or its terminals. Only a watcher is limited so: a device that can do everything reaches every project, and naming projects for one is refused.
+- **What a watcher cannot do:** type into a terminal, start, end or move one, change a note or a canvas, approve anything, make a token or a device, or change a setting. The page leaves out most of what a watcher cannot use (New terminal, New canvas, the Type tab, adding to a log, and every command that makes or changes something); where a button is still shown, the server refuses it with "This device may look and change nothing: it is a watcher." Leaving a button out is for clarity; the server is what refuses.
+- **Who a device is for can be written again:** `aubergine device for "Wall screen" "Ada"` (or `--nobody`). What a device may do, and which projects a watcher sees, are set when its code is made and never changed: for another, revoke it and pair again.
 - **People only closes a terminal to a watcher**, as it does to programs: not what it shows, not the command that runs there.
 - **What a watcher is not shown:** tokens, devices, the settings beyond how the page looks, the owner's own stylesheet and plugins, the activity log, past conversations, how an agent is set up.
 - A watcher's view of a terminal is read-only for the terminal itself too, and its size changes nobody's.
@@ -395,7 +398,53 @@ The page takes a token only from a message that came from the directory's own or
 
 Tried with a stand-in directory and sign-in window served by the browser test, in Chromium. Not tried: a real company sign-in in that window (a sign-in provider's own pages may cut the window off from the page that opened it), Safari and Firefox.
 
-Not built: a server that puts itself into a directory, and a server that lets a person in on a directory's word.
+Not built: a server that puts itself into a directory.
+
+#### A server that takes a directory's word
+
+A server can let a person in on the word of a directory its owner named, so that nobody makes and sends a code for each person. It is off unless written by hand, in that server's `config.json`, read when the server starts:
+
+```json
+{
+  "access": {
+    "pages": ["https://aubergine.example.net"],
+    "directories": [
+      { "name": "Example Co", "address": "https://directory.example.net/directory.json", "keys": ["<the directory's public key>"], "role": "watcher" }
+    ]
+  }
+}
+```
+
+- `address` is the directory's file, by the same rule as a directory added in the page. `keys` are one to three Ed25519 public keys the directory publishes (43 characters each); more than one is for the days a directory changes its key. `name` is your own word for it, shown in `aubergine doctor` and written on the devices it let in.
+- `role` is the most a person it vouches for may be here: `watcher` (the usual one: looks and changes nothing) or `owner`. The server gives the lesser of this and what the directory said of the person.
+- **`owner` means a shell on this computer for everyone that directory vouches for.** `aubergine doctor` says so on a line for each directory, every time.
+- **Whoever holds a directory's key can let anyone in, with that entry's role.** The server checks a signature; it does not know who the person is. Name a directory as you would hand out codes, and remove the entry and start the server again to stop believing it. Devices it already let in stay until revoked (Settings → Devices, or `aubergine device revoke`).
+- The page that links must still be written under `access.pages`: a directory's word is taken from a linked page only, and never from a page the owner did not name.
+- At most five directories. A wrong entry is reported and skipped; two entries with one address are both skipped.
+
+In the page: where a directory you are signed in to offers it, each of its servers has **Link without a code**. The page asks the directory for a statement about that one server and this page, hands it to that server, and keeps what the server answers as it does after a code. If the server does not take it, the page says so in a sentence and a code still works.
+
+For whoever writes such a directory:
+
+1. The directory's file may say where statements are asked for, at its own origin, with no query:
+
+   ```json
+   { "aubergineDirectory": 1, "vouches": "https://directory.example.net/vouch", "organizations": [] }
+   ```
+
+2. The page sends `POST` there with `Authorization: Bearer <the token>` and `{ "aubergineDirectory": 1, "server": "<the server's origin>", "page": "<the page's origin>" }`. Answer `200` with `{ "aubergineDirectory": 1, "statement": "…" }`; `401` as for the file; `403` with `{ "aubergineDirectory": 1 }` where this person is not let into that server; `429` with `Retry-After`. The same CORS headers as the file.
+3. A statement is `v1.<P>.<S>`, at most 4096 characters. `P` is the base64url (no padding) of this JSON; `S` is the base64url of the Ed25519 signature over the ASCII text `aubergine-statement.v1.` followed by `P`:
+
+   ```json
+   { "aubergineStatement": 1, "directory": "<the file's address>", "server": "<origin>", "page": "<origin>", "person": "Ada", "role": "watcher", "id": "<16 to 64 of a-z and 0-9, new each time>", "from": 1796342400, "until": 1796342520 }
+   ```
+
+   `from` and `until` are seconds, at most 120 apart. `person` is one line of at most 80 characters.
+4. The page hands it to the server as `POST /auth/vouch` with `{ "statement": "…", "name": "…" }`, and is answered as after a code.
+
+What the server holds a statement to: signed by a key of the entry with that `directory` address; for exactly the origin the request came in under, and the origin of the page that sent it; within its two minutes (half a minute of slack for clocks); made after this server started; never seen before. A statement is taken once. Every refusal is the same `401`, and more than 20 tries a minute are answered `429`. The device it makes is a linked page's, for the `person` the statement names: a word carried from the directory, not something this server checked. Each is a line in the activity log, the refusals too.
+
+Tried with a stand-in directory served by the browser test, whose key the test makes, in Chromium. Not tried: a real directory, a real company sign-in behind it, Safari and Firefox.
 
 ### Afterwards
 
@@ -607,5 +656,6 @@ Signing an agent in, and giving Git its credentials (an SSH key, a credential he
 - **A stranger who finds the address** gets the page's files and a field for a code. Nothing else answers without a sign-in, and codes are hard to guess.
 - **An address anyone can open puts that field in front of everyone.** They would be guessing at a shell. A private network, or your organisation's own sign-in, in front of the address is recommended.
 - **A device, and a linked page, is the whole owner.** Pair and link only what you would hand your keyboard to.
+- **A directory you name under `access.directories` hands out sign-ins to your server.** Whoever holds its key lets in whom they like, with the role you wrote. Leave it at `watcher` unless every person that directory vouches for may have a shell here.
 - **The page is not laid out for a phone.** It works as it does in a narrow window.
 - **Tried once:** the container setup in `docker/`, on one Mac (Colima, linux/arm64), with Caddy in front under `aubergine.localhost`, and a browser on the same Mac. **Not tried:** a real name with a public certificate, a cloud machine, Linux outside that container, linux/amd64 beyond building and trying the image on a GitHub runner, a real phone, and two separate machines. The rest of what this guide says comes from the code and its tests, not from a setup someone has run.

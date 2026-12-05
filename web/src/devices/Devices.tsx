@@ -118,6 +118,9 @@ function AddDevice({ close }: { close: () => void }) {
   const [name, setName] = useState('Phone');
   const [person, setPerson] = useState('');
   const [role, setRole] = useState<'owner' | 'watcher'>('owner');
+  /** The projects a watcher is limited to. None chosen: every project. */
+  const [only, setOnly] = useState<readonly string[]>([]);
+  const projects = useApp((s) => s.whole?.projects) ?? [];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** The code and where it is used. Held here only: dropped when the dialog closes or the code runs out. */
@@ -147,7 +150,7 @@ function AddDevice({ close }: { close: () => void }) {
     setError(null);
     setRanOut(false);
     try {
-      const answer = await api.makePairingCode(name.trim(), person.trim() === '' ? null : person.trim(), role === 'watcher');
+      const answer = await api.makePairingCode(name.trim(), person.trim() === '' ? null : person.trim(), role === 'watcher', only);
       setNow(Date.now());
       setMade(answer);
       // The form it was typed in is gone: the dialog keeps the keyboard, so that Escape still closes it.
@@ -234,9 +237,21 @@ function AddDevice({ close }: { close: () => void }) {
             </div>
             <p className="ui-meta" data-testid="add-device-role-says">
               {role === 'watcher'
-                ? 'A watcher sees every canvas and project, and what every terminal shows unless the terminal is people only. It can type nothing, start nothing and change nothing.'
+                ? `A watcher sees ${only.length === 0 ? 'every canvas and project' : 'the projects ticked below and what is shared with every project'}, and what every terminal ${only.length === 0 ? '' : 'there '}shows unless the terminal is people only. It can type nothing, start nothing and change nothing.`
                 : 'Whoever signs in with the code is the owner here, with a shell on this computer.'}
             </p>
+            {role === 'watcher' && projects.length > 1 && (
+              <fieldset className="add-device-projects" data-testid="add-device-projects">
+                <legend>Which projects it sees</legend>
+                <p className="ui-meta">None ticked: every project, and those made later.</p>
+                {projects.map((project) => (
+                  <label className="ui-check" key={project.id}>
+                    <input type="checkbox" checked={only.includes(project.id)} onChange={(e) => setOnly(e.target.checked ? [...only, project.id] : only.filter((id) => id !== project.id))} />
+                    <span>{project.name}</span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
             <div className="dialog-actions">
               <Button kind="primary" type="submit" busy={busy} disabled={!valid} data-testid="add-device-go">
                 {ranOut ? 'Make another code' : 'Make a code'}

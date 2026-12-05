@@ -41,12 +41,12 @@ function hostOf(origin: string | null): string | null {
 }
 
 /** The words of one row of the list of devices. */
-export function deviceWords(device: Pick<Device, 'name' | 'kind' | 'origin' | 'createdAt' | 'lastUsedAt' | 'revokedAt'> & { person?: string | null; role?: 'owner' | 'watcher' }, now: number, thisDevice: boolean): DeviceWords {
+export function deviceWords(device: Pick<Device, 'name' | 'kind' | 'origin' | 'createdAt' | 'lastUsedAt' | 'revokedAt'> & { person?: string | null; role?: 'owner' | 'watcher'; projects?: Device['projects'] }, now: number, thisDevice: boolean): DeviceWords {
   const status = deviceStatus(device, now);
   const host = device.kind === 'page' ? hostOf(device.origin) : null;
   return {
     name: device.name,
-    known: [...(device.role === 'watcher' ? ['looks only'] : []), ...(device.person ? [`for ${device.person}`] : []), `added ${ago(device.createdAt, now)}`, device.lastUsedAt ? `last used ${ago(device.lastUsedAt, now)}` : 'never used', ...(host ? [host] : [])],
+    known: [...(device.role === 'watcher' ? [device.projects && device.projects.kind === 'projects' ? `looks only, at ${device.projects.projectIds.length === 1 ? 'one project' : `${device.projects.projectIds.length} projects`}` : 'looks only'] : []), ...(device.person ? [`for ${device.person}`] : []), `added ${ago(device.createdAt, now)}`, device.lastUsedAt ? `last used ${ago(device.lastUsedAt, now)}` : 'never used', ...(host ? [host] : [])],
     chip: status === 'revoked' ? 'revoked' : status === 'unused' ? `unused for ${DEVICE_UNUSED_DAYS} days` : null,
     thisDevice,
   };

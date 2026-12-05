@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { DEFAULT_SETTINGS, SETTINGS_SCHEMA_FILE, Settings, THEME_SCHEMA_FILE, accessEntries, webhookEntries, webhooksShown, settingsJsonSchema, byTagProblems, resolveColors, resolveShortcuts, themeFileJsonSchema, type AppearanceAnswer, type ChangeAppearanceRequest, type Platform, type UserTheme, type WebhookShown } from '@aubergine/shared';
+import { DEFAULT_SETTINGS, SETTINGS_SCHEMA_FILE, Settings, THEME_SCHEMA_FILE, accessEntries, trustedDirectories, webhookEntries, webhooksShown, settingsJsonSchema, byTagProblems, resolveColors, resolveShortcuts, themeFileJsonSchema, type AppearanceAnswer, type ChangeAppearanceRequest, type Platform, type TrustedDirectoryShown, type UserTheme, type WebhookShown } from '@aubergine/shared';
 
 export const SETTINGS_FILE = 'config.json';
 export { SETTINGS_SCHEMA_FILE };
@@ -138,6 +138,9 @@ export function accessProblems(raw: unknown, settings: Settings): string[] {
     if (list !== undefined && (!Array.isArray(list) || list.length > 20)) problems.push(`access.${kind}: is not a list of at most 20 origins.`);
     problems.push(...accessEntries(kind, settings.access[kind]).problems);
   }
+  const believed = access !== null && typeof access === 'object' ? (access as Record<string, unknown>).directories : undefined;
+  if (believed !== undefined && (!Array.isArray(believed) || believed.length > 5)) problems.push('access.directories: is not a list of at most 5 directories.');
+  problems.push(...trustedDirectories(settings.access.directories).problems);
   return problems;
 }
 
@@ -165,19 +168,21 @@ export async function webhookReport(dir: string): Promise<{ webhooks: WebhookSho
 }
 
 /** The outside addresses and linked pages the settings file names, as the server takes them at its start, and what is wrong with `access`. For `aubergine doctor`. */
-export async function accessReport(dir: string): Promise<{ addresses: string[]; pages: string[]; problems: string[] }> {
+export async function accessReport(dir: string): Promise<{ addresses: string[]; pages: string[]; directories: TrustedDirectoryShown[]; problems: string[] }> {
   let raw: unknown;
   try {
     raw = JSON.parse(await readFile(path.join(dir, SETTINGS_FILE), 'utf8'));
   } catch {
     // No file, or one that is not JSON: the server starts with the defaults, and so no outside address.
-    return { addresses: [], pages: [], problems: [] };
+    return { addresses: [], pages: [], directories: [], problems: [] };
   }
   const settings = Settings.safeParse(raw);
-  if (!settings.success) return { addresses: [], pages: [], problems: [] };
+  if (!settings.success) return { addresses: [], pages: [], directories: [], problems: [] };
   return {
     addresses: accessEntries('addresses', settings.data.access.addresses).entries.map((entry) => entry.origin),
     pages: accessEntries('pages', settings.data.access.pages).entries.map((entry) => entry.origin),
+    // By name, address and role: never a key.
+    directories: trustedDirectories(settings.data.access.directories).entries.map((entry) => ({ name: entry.name, address: entry.address, role: entry.role })),
     problems: accessProblems(raw, settings.data),
   };
 }
