@@ -139,7 +139,7 @@
 
     <h2><span lang="en" dir="ltr">Terminals and canvases</span></h2>
     <ul>
-      <li><span lang="en" dir="ltr"><code>aubergine list</code> lists every terminal with its state, command and folder; <code>aubergine canvas list</code> lists the canvases with how many terminals are on each and how many wait for you.</span></li>
+      <li><span lang="en" dir="ltr"><code>aubergine list</code> lists every terminal with its state, command and folder (<code>--json</code> gives the same as JSON for a script); <code>aubergine canvas list</code> lists the canvases with how many terminals are on each and how many wait for you.</span></li>
       <li><span lang="en" dir="ltr"><code>aubergine new [name]</code> starts a terminal on a canvas (<code>--canvas &lt;name&gt;</code> says which; <code>--copy</code> starts it in a working copy of its own).</span></li>
       <li><span lang="en" dir="ltr"><code>aubergine here</code> puts the terminal you are typing in on the canvas, and <code>aubergine attach &lt;name&gt;</code> shows one of the canvas's terminals in this window of your own terminal app. Both views show the very same shell.</span></li>
       <li><span lang="en" dir="ltr"><code>aubergine scan</code> lists open terminals that are not on the canvas yet, and <code>aubergine import</code> gives them a terminal there in the same folder.</span></li>
@@ -150,6 +150,8 @@
       <li><span lang="en" dir="ltr"><code>aubergine screen &lt;terminal&gt;</code> prints what it shows now, as text; <code>aubergine output &lt;terminal&gt; --lines 500</code> prints what it printed recently. Reading attaches nothing and resizes nothing.</span></li>
       <li><span lang="en" dir="ltr"><code>aubergine send &lt;terminal&gt; "git status" --enter</code> types text exactly as given; without <code>--enter</code> nothing is pressed. Whatever has the keyboard there receives it: a shell runs it, an agent reads it as a prompt.</span></li>
       <li><span lang="en" dir="ltr"><code>aubergine run &lt;terminal&gt; --timeout 120 -- pnpm test</code> types one command at a shell's prompt, waits until the shell says it finished, prints the output and exits with the command's exit code. It is refused while a program or an agent has the keyboard, and it needs a shell that reports when commands finish, which today means zsh.</span></li>
+      <li><span lang="en" dir="ltr"><code>aubergine wait &lt;terminal&gt;</code> waits until that terminal needs you: its agent waits for you or has finished. <code>--for waiting</code>, <code>--for done</code> or <code>--for idle</code> (its shell is back at the prompt; the command then exits with the last command's exit code) waits for one thing, and <code>--timeout 600</code> gives up after that many seconds with exit code 124. It changes nothing in the terminal.</span></li>
+      <li><span lang="en" dir="ltr"><code>aubergine events</code> prints what happens, one line a change, until you stop it: the time, the kind of change and the terminal's name, never what a terminal showed. <code>aubergine events &lt;terminal&gt;</code> follows one terminal, and <code>--json</code> prints each change as the server sent it.</span></li>
     </ul>
 
     <p><span lang="en" dir="ltr">These act as you, not as a token, and each is recorded in the activity log as done from the command line.</span></p>

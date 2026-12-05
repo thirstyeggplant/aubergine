@@ -103,7 +103,7 @@
       "url": "https://thirstyeggplant.com/ja/claude-code-notifications/",
       "mainEntityOfPage": "https://thirstyeggplant.com/ja/claude-code-notifications/",
       "datePublished": "2026-11-25",
-      "dateModified": "2026-11-25",
+      "dateModified": "2026-12-05",
       "inLanguage": "ja",
       "author": { "@id": "https://github.com/thirstyeggplant#organization" },
       "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
@@ -123,7 +123,7 @@
       "@id": "https://thirstyeggplant.com/ja/claude-code-notifications/#faq",
       "mainEntity": [
         { "@type": "Question", "name": "Claude Code が終わったときに通知を受け取るには？", "acceptedAnswer": { "@type": "Answer", "text": "Claude Code を Aubergine から起動し、Settings → Notifications で Notify me on the desktop when a terminal starts waiting をオンにします。すると開いているページが、ターミナルがあなたを待ち始めたときやエージェントが完了したときにブラウザーの通知を出します。通知がなくても、ターミナルは finished と表示します。" } },
-        { "@type": "Question", "name": "Claude Code が入力を必要とするときに音を鳴らせますか？", "acceptedAnswer": { "@type": "Answer", "text": "Aubergine は音を鳴らしません。ブラウザーやシステムが鳴らす設定なら、通知で音が鳴ります。Claude Code の設定に自分のフックを書けば音を鳴らせます。Aubergine がその設定に書き込むことはありません。" } },
+        { "@type": "Question", "name": "Claude Code が入力を必要とするときに音を鳴らせますか？", "acceptedAnswer": { "@type": "Answer", "text": "Yes, once you switch it on: tick Play a short sound in Settings, and the open page plays two notes when a terminal starts waiting for you and one when its agent has finished. It is off at first and plays nothing while no Aubergine page is open. A hook of your own in your Claude Code settings can play one too; Aubergine never writes to those settings." } },
         { "@type": "Question", "name": "複数動かしているとき、どの Claude Code のセッションが待っているかを見るには？", "acceptedAnswer": { "@type": "Answer", "text": "Aubergine では、待っているターミナルの枠線と状態が待機中の色になり、一覧の行に waiting for you と出て、For you の横の数が待っているものの数を示します。W で次のものへ移ります。" } },
         { "@type": "Question", "name": "ブラウザーを閉じていても通知されますか？", "acceptedAnswer": { "@type": "Answer", "text": "いいえ。通知は開いている Aubergine のページから出ます。状態は保存されるので、ページを開き直すと待っているターミナルに印が付いています。" } },
         { "@type": "Question", "name": "Claude Code 以外のエージェントでも動きますか？", "acceptedAnswer": { "@type": "Answer", "text": "自動ではありません。フックは Claude Code 向けに作られています。ほかのエージェントも、自分の指示でそうするよう書かれていれば、aubergine attention waiting、working、done で同じことを伝えられます。aubergine guide --snippet がその指示用の行を出力します。" } }
@@ -164,7 +164,7 @@
 
     <h2>しないこと</h2>
     <ul>
-      <li><strong>独自の音はありません。</strong>Aubergine は音を鳴らしません。通知で音が鳴るのは、ブラウザーやシステムが通知で音を鳴らす設定のときだけです。</li>
+      <li><span lang="en" dir="ltr"><strong>A sound only if you switch it on.</strong> Settings has a tick for a short sound: two notes when a terminal starts waiting for you, one when its agent has finished. It is off at first, is remembered by that browser, and plays only while an Aubergine page is open there.</span></li>
       <li><strong>ページが開いていなければ何も届きません。</strong>通知はブラウザーで開いている Aubergine のページから出ます。サーバーが自分で送ることはありません。すべてのページを閉じていても、ターミナルは <strong>waiting for you</strong> と表示したままで、ページを開けば数がそこにあります。</li>
       <li><strong>スマートフォンへのプッシュはありません。</strong>アプリもプッシュサービスもありません。スマートフォンのブラウザーをペアリングして同じページを開くことはできます。<a href="../check-agents-from-your-phone/">スマートフォンからエージェントを確認する</a>を参照してください。ただし実際のスマートフォンでは試していません。</li>
       <li><strong>確認したこと。</strong>ブラウザーのテストは、ブラウザー自身の通知の代役に対して通知を確認しています。本物の通知がどう見えるか、そもそも表示されるかは、ブラウザーとシステムの通知の設定次第です。</li>
@@ -173,7 +173,7 @@
     <h2>よくある質問</h2>
     <div class="questions">
       <details><summary>Claude Code が終わったときに通知を受け取るには？</summary><p>Claude Code を Aubergine から起動し、<strong>Settings → Notifications</strong> で <strong>Notify me on the desktop when a terminal starts waiting</strong> をオンにします。すると開いているページが、ターミナルがあなたを待ち始めたときやエージェントが完了したときにブラウザーの通知を出します。通知がなくても、ターミナルは <strong>finished</strong> と表示します。</p></details>
-      <details><summary>Claude Code が入力を必要とするときに音を鳴らせますか？</summary><p>Aubergine は音を鳴らしません。ブラウザーやシステムが鳴らす設定なら、通知で音が鳴ります。Claude Code の設定に自分のフックを書けば音を鳴らせます。Aubergine がその設定に書き込むことはありません。</p></details>
+      <details><summary>Claude Code が入力を必要とするときに音を鳴らせますか？</summary><p><span lang="en" dir="ltr">Yes, once you switch it on: tick <em>Play a short sound</em> in Settings, and the open page plays two notes when a terminal starts waiting for you and one when its agent has finished. It is off at first and plays nothing while no Aubergine page is open. A hook of your own in your Claude Code settings can play one too; Aubergine never writes to those settings.</span></p></details>
       <details><summary>複数動かしているとき、どの Claude Code のセッションが待っているかを見るには？</summary><p>Aubergine では、待っているターミナルの枠線と状態が待機中の色になり、一覧の行に <strong>waiting for you</strong> と出て、<strong>For you</strong> の横の数が待っているものの数を示します。<code>W</code> で次のものへ移ります。</p></details>
       <details><summary>ブラウザーを閉じていても通知されますか？</summary><p>いいえ。通知は開いている Aubergine のページから出ます。状態は保存されるので、ページを開き直すと待っているターミナルに印が付いています。</p></details>
       <details><summary>Claude Code 以外のエージェントでも動きますか？</summary><p>自動ではありません。フックは Claude Code 向けに作られています。ほかのエージェントも、自分の指示でそうするよう書かれていれば、<code>aubergine attention waiting</code>、<code>working</code>、<code>done</code> で同じことを伝えられます。<code>aubergine guide --snippet</code> がその指示用の行を出力します。</p></details>

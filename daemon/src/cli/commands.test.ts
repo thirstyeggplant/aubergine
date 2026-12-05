@@ -10,6 +10,9 @@ import {
   resolveCanvas,
   resolveSession,
   takeOption,
+  eventLine,
+  sessionOfEvent,
+  waitMet,
 } from './commands';
 
 function session(name: string, extra: Partial<Session> = {}): Session {
@@ -42,7 +45,9 @@ describe('parseCommand', () => {
     expect(parseCommand(['demo'])).toEqual({ name: 'demo', remove: false, open: true });
     expect(parseCommand(['demo', '--remove', '--no-open'])).toEqual({ name: 'demo', remove: true, open: false });
     expect(() => parseCommand(['demo', 'twice'])).toThrow(/does not know/);
-    expect(parseCommand(['list'])).toEqual({ name: 'list' });
+    expect(parseCommand(['list'])).toEqual({ name: 'list', json: false });
+    expect(parseCommand(['list', '--json'])).toEqual({ name: 'list', json: true });
+    expect(() => parseCommand(['list', '--loud'])).toThrow(UsageError);
     expect(parseCommand(['board'])).toEqual({ name: 'board', canvas: null, workflow: null, status: null, tag: null });
     expect(parseCommand(['board', '--canvas', 'Main', '--status', 'awaiting', '--tag', 'api', '--workflow', 'Fix a bug'])).toEqual({ name: 'board', canvas: 'Main', workflow: 'Fix a bug', status: 'awaiting', tag: 'api' });
     expect(() => parseCommand(['board', 'everything'])).toThrow(/does not know/);
@@ -374,5 +379,55 @@ describe('recap and history on the command line', () => {
     expect(parseCommand(['reply', id, 'main'])).toEqual({ name: 'reply', id, text: 'main' });
     expect(() => parseCommand(['reply', 'the-last-one', 'main'])).toThrow(/needs the ID of the message/);
     expect(() => parseCommand(['reply', id])).toThrow(/needs the answer/);
+  });
+});
+
+describe('wait, events and list --json', () => {
+  const session = (attention: string, shell: string | null, lastExit: number | null = null, message: string | null = null) => ({ attention: { state: attention, message }, status: { state: shell, lastExit } });
+
+  it('reads wait with what to wait for and for how long', () => {
+    expect(parseCommand(['wait', 'api', 'server'])).toEqual({ name: 'wait', query: 'api server', what: 'needs-you', timeout: null });
+    expect(parseCommand(['wait', 'api', '--for', 'idle', '--timeout', '90'])).toEqual({ name: 'wait', query: 'api', what: 'idle', timeout: 90 });
+    for (const words of [['wait'], ['wait', 'api', '--for', 'ever'], ['wait', 'api', '--timeout', 'soon'], ['wait', 'api', '--timeout', '0'], ['wait', 'api', '--loud']]) {
+      expect(() => parseCommand(words), words.join(' ')).toThrow(UsageError);
+    }
+  });
+
+  it('reads events with or without a terminal', () => {
+    expect(parseCommand(['events'])).toEqual({ name: 'events', query: null, json: false });
+    expect(parseCommand(['events', 'api', '--json'])).toEqual({ name: 'events', query: 'api', json: true });
+    expect(() => parseCommand(['events', '--loud'])).toThrow(UsageError);
+  });
+
+  it('says when what is waited for holds, and only then', () => {
+    expect(waitMet(session('working', 'busy'), 'needs-you')).toBeNull();
+    expect(waitMet(session('waiting', 'busy'), 'needs-you')).toBe('is waiting for you.');
+    expect(waitMet(session('waiting', 'busy', null, 'May I run the tests?'), 'waiting')).toBe('is waiting for you: May I run the tests?');
+    expect(waitMet(session('done', 'idle'), 'needs-you')).toBe('has finished.');
+    expect(waitMet(session('done', 'idle'), 'waiting')).toBeNull();
+    expect(waitMet(session('waiting', 'idle'), 'done')).toBeNull();
+    expect(waitMet(session('none', 'busy'), 'idle')).toBeNull();
+    expect(waitMet(session('none', null), 'idle')).toBeNull();
+    expect(waitMet(session('none', 'idle', 2), 'idle')).toBe('is at its prompt; the last command ended with 2.');
+    expect(waitMet(session('none', 'idle'), 'idle')).toBe('is at its prompt.');
+  });
+
+  it('shows control characters of a message an agent wrote', () => {
+    expect(waitMet(session('waiting', null, null, 'a\u001b[31mb'), 'waiting')).not.toContain('\u001b');
+  });
+
+  it('finds the terminal a change is about', () => {
+    expect(sessionOfEvent({ type: 'session.attention', sessionId: 'a' })).toBe('a');
+    expect(sessionOfEvent({ type: 'session.created', session: { id: 'b' } })).toBe('b');
+    expect(sessionOfEvent({ type: 'canvas.created', canvas: { id: 'c' } })).toBeNull();
+    expect(sessionOfEvent(null)).toBeNull();
+  });
+
+  it('says a change in one line, with the terminal by name and never a command line', () => {
+    const at = new Date(2026, 0, 2, 14, 20, 3);
+    const nameOf = (id: string) => (id === 'a' ? 'api' : null);
+    expect(eventLine({ type: 'session.attention', sessionId: 'a', attention: { state: 'waiting', message: 'secret question' } }, nameOf, at)).toBe('14:20:03  session.attention  "api"  waiting');
+    expect(eventLine({ type: 'session.status', sessionId: 'z', status: { state: 'busy', commandLine: 'deploy --token abc' } }, nameOf, at)).toBe('14:20:03  session.status  "z"  busy');
+    expect(eventLine({ type: 'hello', epoch: 'e', revision: 1 }, nameOf, at)).toBe('14:20:03  hello');
   });
 });

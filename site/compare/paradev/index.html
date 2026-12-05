@@ -155,7 +155,7 @@
           <tr><td>Several at once</td><td data-label="Paradev">One sidebar of every session by project, with tabs and panes</td><td data-label="Aubergine">Terminals side by side on a canvas, and one list of them all</td></tr>
           <tr><td>Keeping agents apart</td><td data-label="Paradev">A worktree, a branch and a terminal for every task</td><td data-label="Aubergine">A Git worktree on its own branch for a terminal, when you ask for one</td></tr>
           <tr><td>If you close it</td><td data-label="Paradev">Terminals go on in its daemon until you quit it completely; a restart ends them</td><td data-label="Aubergine">Terminals go on in tmux; a restart of the computer ends what ran</td></tr>
-          <tr><td>When an agent waits or is done</td><td data-label="Paradev">Working marks, a chime when one finishes, a badge on the dock</td><td data-label="Aubergine">The terminal's color, a count at the top, a key to the next one, notifications from the open page; no sound</td></tr>
+          <tr><td>When an agent waits or is done</td><td data-label="Paradev">Working marks, a chime when one finishes, a badge on the dock</td><td data-label="Aubergine">The terminal's color, a count at the top, a key to the next one, notifications and an optional sound from the open page</td></tr>
           <tr><td>Reviewing changes</td><td data-label="Paradev">A diff viewer with comments and edits, pull request checks, merging</td><td data-label="Aubergine">What changed, file by file; no commit, push, pull request or merge</td></tr>
           <tr><td>From another device</td><td data-label="Paradev">iOS and Android apps and remote access, on a paid plan; no web page</td><td data-label="Aubergine">A browser you pair, through a proxy you run; no app; not tried on a real phone</td></tr>
           <tr><td>For programs</td><td data-label="Paradev">A command, an SDK and an MCP server</td><td data-label="Aubergine">An HTTP API with scoped tokens, the <code>aubergine</code> command, an MCP server</td></tr>
@@ -172,7 +172,7 @@
     <h2>What Paradev has that Aubergine does not</h2>
     <ul>
       <li>A diff viewer in which you comment on and edit an agent's changes, watch a pull request's checks and merge. Aubergine shows what changed and never commits, pushes or merges.</li>
-      <li>A desktop app, iOS and Android apps, cloud workspaces, and a chime and a dock badge when an agent needs you. Aubergine is a browser page and plays no sound.</li>
+      <li>A desktop app, iOS and Android apps, cloud workspaces, and a chime and a dock badge when an agent needs you. Aubergine is a browser page; it has no dock badge, and its sound is a short one from the open page, off until you switch it on.</li>
       <li>Automations set off by a review request, a Slack message, an issue or a webhook, and hooks it installs so that many agents report their state. Aubergine starts nothing from outside, and sees an agent wait by itself only for Claude Code.</li>
     </ul>
 
