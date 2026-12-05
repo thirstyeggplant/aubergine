@@ -63,6 +63,7 @@ export const COMMAND_IDS = [
   'terminal.enter',
   'terminal.leave',
   'terminal.park',
+  'terminal.end',
   'terminal.rename',
   'terminal.moveToCanvas',
   'parked.restoreLast',

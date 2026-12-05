@@ -353,6 +353,19 @@ test('a terminal on the canvas survives a reload with its output', async ({ page
   await expect(node).toHaveCount(1);
   await expect(outputLine(page, 'second-2')).toHaveCount(1);
 
+  // A parked terminal is listed with the canvas it was parked from, and not over the others.
+  await page.getByRole('menuitem', { name: `Park ${movedName ?? ''}`, includeHidden: true }).dispatchEvent('click');
+  await expect(node).toHaveCount(0);
+  await expect(page.getByTestId('toolbar-parked')).toHaveText('Parked 1');
+  await tabs.first().click();
+  await expect(node).toHaveCount(1);
+  await expect(page.getByTestId('toolbar-parked')).toHaveCount(0);
+  await tabs.nth(1).click();
+  await page.getByTestId('toolbar-parked').filter({ hasText: 'Parked 1' }).click();
+  await page.getByTestId('parked-row').getByRole('button', { name: 'Restore' }).click();
+  await expect(node).toHaveCount(1);
+  await expect(page.getByTestId('toolbar-parked')).toHaveCount(0);
+
   // Closing that canvas with "park" takes the terminal off every canvas, still running.
   await page.getByRole('button', { name: 'Close canvas Canvas 2' }).click();
   await page.getByRole('alertdialog').getByLabel(/^Park it/).check();
@@ -373,6 +386,12 @@ test('a terminal on the canvas survives a reload with its output', async ({ page
   await expect(page.getByTestId('node-ended')).toContainText('This shell has ended');
   await page.getByRole('button', { name: 'Restart here' }).click();
   await expect(terminal).toHaveAttribute('data-link', 'open');
+
+  // "End terminal…" in a terminal's own menu ends it without parking it first, and asks first too.
+  await page.getByTestId('node-end').dispatchEvent('click');
+  await expect(page.getByRole('alertdialog')).toContainText('ends the shell');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(node).toHaveCount(1);
 
   // Ending a parked session for good asks first.
   await page.getByRole('menuitem', { name: /^Park Terminal/, includeHidden: true }).dispatchEvent('click'); // it is in the terminal's menu, and the terminal may sit under the minimap, so no aiming at a point
@@ -4645,7 +4664,7 @@ test('the drawer: what a terminal asks comes first, one thing to type into, besi
     await expect(drawer.locator('[data-fact="step"] dd')).toContainText('2 of 5');
     // The same menu as the row, without the line that opened this.
     await drawer.getByTestId('details-more').click();
-    await expect(page.getByTestId('details-menu').getByRole('menuitem')).toHaveText(['Rename', 'Tags…', 'Group…', 'Theme…', 'Open on desktop', 'Open in new browser tab', 'Move to canvas…', 'Park']);
+    await expect(page.getByTestId('details-menu').getByRole('menuitem')).toHaveText(['Rename', 'Tags…', 'Group…', 'Theme…', 'Open on desktop', 'Open in new browser tab', 'Move to canvas…', 'Park', 'End terminal…']);
     // It lies over everything, the side panel beside the drawer too, and is wholly in the window.
     expect(await onTop(page, 'details-menu')).toBe(true);
     expect(await page.getByTestId('details-menu').evaluate((el) => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight; })).toBe(true);
