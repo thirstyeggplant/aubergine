@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { countsOfPlace, shortFolder, showControl, type Difference, type WorkDetail, type WorkFile, type WorkPlaceDetail } from '@aubergine/shared';
 import { api } from '../api';
 import { DifferenceText } from '../environment/EnvironmentPanel';
+import { nextStop, patchText, reviewed } from './review';
 import { LinkChip } from '../links/LinkChip';
 import { useApp } from '../store';
 
@@ -10,13 +11,17 @@ import { useApp } from '../store';
  * files that differ there and the difference of each as text. Read when it opens, when the owner asks, and when
  * the server has read the counts again by itself.
  *
+ * A place's files can be read one at a time or all in one column (at most `REVIEW_FILES_MAX`, each asked for as one
+ * file is), with a step to the next change and the one before, and the text copied as it is drawn.
+ *
  * What a file says is drawn as text, line by line, in text nodes: nothing in it is markup, and nothing in it is a
  * link. A branch's name and a file's name come from the repository and are drawn through `showControl`.
  */
 
 const linesOf = (file: WorkFile): string => (file.added === null || file.removed === null ? '' : [file.added > 0 ? `+${file.added}` : '', file.removed > 0 ? `−${file.removed}` : ''].filter(Boolean).join(' '));
 
-function Place({ detail, open, onOpen }: { detail: WorkPlaceDetail; open: string | null; onOpen: (file: string) => void }) {
+/** `open`: the file that is read, `null` where every file is, `undefined` where none of this place is. */
+function Place({ detail, open, onOpen }: { detail: WorkPlaceDetail; open: string | null | undefined; onOpen: (file: string | null) => void }) {
   const { place } = detail;
   const request = place.pullRequest;
   return (
@@ -40,6 +45,11 @@ function Place({ detail, open, onOpen }: { detail: WorkPlaceDetail; open: string
           {place.gone} These are the last counts that were read.
         </p>
       )}
+      {detail.files.length > 1 && (
+        <button type="button" className="quiet changes-all" aria-pressed={open === null} onClick={() => onOpen(null)} data-testid="changes-all">
+          Read all {detail.files.length} files
+        </button>
+      )}
       <ul>
         {detail.files.map((entry) => (
           <li key={entry.path}>
@@ -61,8 +71,10 @@ export function ChangesPanel() {
   const id = useApp((s) => s.viewingChanges);
   const session = useApp((s) => (id ? (s.app?.sessions.find((x) => x.id === id) ?? null) : null));
   const [detail, setDetail] = useState<WorkDetail | null>(null);
-  const [open, setOpen] = useState<{ place: string; file: string } | null>(null);
-  const [difference, setDifference] = useState<Difference | null>(null);
+  const [open, setOpen] = useState<{ place: string; file: string | null } | null>(null);
+  const [differences, setDifferences] = useState<Difference[] | null>(null);
+  const [reading, setReading] = useState(false);
+  const [notCopied, setNotCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [asked, setAsked] = useState(0);
 
@@ -83,20 +95,58 @@ export function ChangesPanel() {
   useEffect(() => {
     setDetail(null);
     setOpen(null);
-    setDifference(null);
+    setDifferences(null);
   }, [id]);
+  // One file, or every file of the place one after another: each is asked for as one file is, and drawn as it comes.
+  const openPlace = open ? (detail?.places.find((one) => one.place.id === open.place) ?? null) : null;
+  const wanted = !open || !openPlace ? [] : open.file === null ? reviewed(openPlace.files).files.map((entry) => entry.path) : [open.file];
+  const more = open?.file === null && openPlace ? reviewed(openPlace.files).more : 0;
+  const wantedStamp = `${id ?? ''} ${open?.place ?? ''} ${wanted.join('\n')} ${stamp}`;
   useEffect(() => {
-    setDifference(null);
-    if (!id || !open) return;
+    setDifferences(null);
+    setNotCopied(false);
+    if (!id || !open || wanted.length === 0) return;
     let cancelled = false;
-    void api.sessionChangesDifference(id, open.place, open.file).then(
-      (found) => !cancelled && setDifference(found as Difference),
-      (e: unknown) => !cancelled && setDifference({ file: open.file, state: 'changed', text: '', cut: false, notDrawn: (e as Error).message }),
-    );
+    setReading(true);
+    void (async () => {
+      const read: Difference[] = [];
+      for (const file of wanted) {
+        const found = await api.sessionChangesDifference(id, open.place, file).then(
+          (answer) => answer as Difference,
+          (e: unknown): Difference => ({ file, state: 'changed', text: '', cut: false, notDrawn: (e as Error).message }),
+        );
+        if (cancelled) return;
+        read.push(found);
+        setDifferences([...read]);
+      }
+      setReading(false);
+    })();
     return () => {
       cancelled = true;
     };
-  }, [id, open, detail]);
+  }, [wantedStamp]); // eslint-disable-line react-hooks/exhaustive-deps -- `wantedStamp` holds what it depends on
+
+  // From one change to the next: the difference scrolls in its own box, and nothing else moves.
+  const review = useRef<HTMLDivElement>(null);
+  const stops = (): number[] => {
+    const box = review.current;
+    if (!box) return [];
+    const top = box.getBoundingClientRect().top;
+    return [...box.querySelectorAll('.is-place')].map((mark) => mark.getBoundingClientRect().top - top + box.scrollTop);
+  };
+  const step = (by: 1 | -1): void => {
+    const box = review.current;
+    const to = box ? nextStop(stops(), box.scrollTop, by) : null;
+    if (box && to !== null) box.scrollTop = to;
+  };
+  const copy = (): void => {
+    setNotCopied(false);
+    const text = patchText(differences ?? []);
+    void (navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('no clipboard'))).then(
+      () => useApp.getState().say('Copied the difference'),
+      () => setNotCopied(true),
+    );
+  };
 
   // The panel takes the keyboard when it opens, so that Escape closes it from wherever it was opened.
   const panel = useRef<HTMLDivElement>(null);
@@ -150,10 +200,47 @@ export function ChangesPanel() {
               <div className="copy-changes">
                 <div className="copy-files changes-places">
                   {places.map((one) => (
-                    <Place key={one.place.id} detail={one} open={open?.place === one.place.id ? open.file : null} onOpen={(file) => setOpen({ place: one.place.id, file })} />
+                    <Place key={one.place.id} detail={one} open={open?.place === one.place.id ? open.file : undefined} onOpen={(file) => setOpen({ place: one.place.id, file })} />
                   ))}
                 </div>
-                <div className="copy-difference">{open === null ? <p className="sheet-note">Choose a file to read its difference.</p> : difference ? <DifferenceText difference={difference} /> : <p className="sheet-note">Reading…</p>}</div>
+                <div className="copy-difference">
+                  {open === null ? (
+                    <p className="sheet-note">Choose a file to read its difference, or read all the files of a branch in one column.</p>
+                  ) : (
+                    <>
+                      <div className="changes-tools" data-testid="changes-tools">
+                        <button type="button" className="quiet" onClick={() => step(-1)} disabled={!differences} data-testid="changes-previous">
+                          Previous change
+                        </button>
+                        <button type="button" className="quiet" onClick={() => step(1)} disabled={!differences} data-testid="changes-next">
+                          Next change
+                        </button>
+                        <button type="button" className="quiet" onClick={copy} disabled={reading || patchText(differences ?? []) === ''} data-testid="changes-copy">
+                          Copy
+                        </button>
+                      </div>
+                      {notCopied && (
+                        <p className="dialog-error" role="status" data-testid="changes-not-copied">
+                          This browser did not let the page copy. Select the text and copy it yourself.
+                        </p>
+                      )}
+                      <div className="changes-review" ref={review} data-testid="changes-review" data-files={differences?.length ?? 0} data-reading={reading ? 'true' : 'false'}>
+                        {(differences ?? []).map((one) => (
+                          <section key={one.file} data-testid="changes-reviewed" data-file={one.file}>
+                            {open.file === null && <h4 className="changes-file-head">{showControl(one.file)}</h4>}
+                            <DifferenceText difference={one} />
+                          </section>
+                        ))}
+                        {reading && <p className="sheet-note">Reading…</p>}
+                      </div>
+                      {more > 0 && !reading && (
+                        <p className="sheet-note" data-testid="changes-more">
+                          {more} more {more === 1 ? 'file is' : 'files are'} not in this column: choose one from the list to read it.
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
             )}
           </>
