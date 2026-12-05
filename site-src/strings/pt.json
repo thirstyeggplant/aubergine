@@ -403,6 +403,14 @@
     "text": "Dê a cada agente sua própria cópia de um repositório, em seu próprio branch, para que dois agentes nunca editem os mesmos arquivos.",
     "from": "4230039c27f0"
   },
+  "home.built.changes.name": {
+    "text": "O que cada agente alterou",
+    "from": "3c6832f08c69"
+  },
+  "home.built.changes.text": {
+    "text": "Um emblema em cada terminal conta as linhas adicionadas e removidas e indica os seus pull requests. Clique nele para ver cada branch em que esse terminal trabalhou e a diferença de cada arquivo.",
+    "from": "b01c820368ab"
+  },
   "home.built.projects.name": {
     "text": "Projetos",
     "from": "04e2a9728af7"
@@ -1522,6 +1530,10 @@
   "several.apart.text": {
     "text": "Dois agentes na mesma pasta editam os mesmos arquivos. Inicie cada um na própria <a href=\"/working-copies/\">cópia de trabalho</a>: um checkout separado, no próprio branch, para que você possa ler o trabalho de cada agente separadamente. O Aubergine nunca faz merge, push ou rebase por você.",
     "from": "5f5f23de12b5"
+  },
+  "several.apart.read": {
+    "text": "Cada terminal traz um emblema com as linhas adicionadas e removidas na sua pasta e os seus pull requests. Clique nele para ler cada branch em que esse terminal trabalhou, arquivo por arquivo. Isso é lido dos arquivos, não de quem os escreveu: dois terminais na mesma pasta mostram o mesmo.",
+    "from": "0fdd867febd3"
   },
   "several.steps.title": {
     "text": "5. Dê etapas aos agentes e decida nos pontos de controle",

@@ -403,6 +403,14 @@
     "text": "Gib jedem Agenten seine eigene Kopie eines Repositorys auf einem eigenen Branch, damit zwei Agenten nie dieselben Dateien bearbeiten.",
     "from": "4230039c27f0"
   },
+  "home.built.changes.name": {
+    "text": "Was jeder Agent geändert hat",
+    "from": "3c6832f08c69"
+  },
+  "home.built.changes.text": {
+    "text": "Ein Abzeichen an jedem Terminal zählt die hinzugefügten und entfernten Zeilen und nennt seine Pull Requests. Ein Klick darauf zeigt jeden Branch, in dem dieses Terminal gearbeitet hat, und den Unterschied jeder Datei.",
+    "from": "b01c820368ab"
+  },
   "home.built.projects.name": {
     "text": "Projekte",
     "from": "04e2a9728af7"
@@ -1522,6 +1530,10 @@
   "several.apart.text": {
     "text": "Zwei Agenten in einem Ordner bearbeiten dieselben Dateien. Starte jeden in einer eigenen <a href=\"/working-copies/\">Arbeitskopie</a>: einem separaten Checkout auf einem eigenen Branch, damit du die Arbeit jedes Agenten getrennt lesen kannst. Aubergine merget, pusht und rebased nie für dich.",
     "from": "5f5f23de12b5"
+  },
+  "several.apart.read": {
+    "text": "Jedes Terminal trägt ein Abzeichen mit den in seinem Ordner hinzugefügten und entfernten Zeilen und seinen Pull Requests. Ein Klick darauf zeigt jeden Branch, in dem dieses Terminal gearbeitet hat, Datei für Datei. Es wird an den Dateien abgelesen, nicht daran, wer sie geschrieben hat: Zwei Terminals in einem Ordner zeigen dasselbe.",
+    "from": "0fdd867febd3"
   },
   "several.steps.title": {
     "text": "5. Gib Agenten Schritte vor und entscheide an den Toren",

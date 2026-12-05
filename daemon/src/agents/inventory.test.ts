@@ -2,7 +2,7 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { GRANTABLE_SCOPES, Inventory, inventoryText, matchNeed, searchInventory, type InventoryItem } from '@aubergine/shared';
+import { GRANTABLE_SCOPES, Inventory, inventoryText, matchNeed, searchInventory, skillsByGroup, type InventoryItem } from '@aubergine/shared';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FileActivityLog } from '../activity';
@@ -107,6 +107,33 @@ async function fixtures(): Promise<void> {
   });
   await text(path.join(project, '.claude', 'skills', 'release', 'SKILL.md'), '---\nname: release\n---\n');
   await text(path.join(project, 'CLAUDE.md'), 'Project rules.');
+  // Skills that are switched off, each in its own way, and ones that could be added.
+  const oldRoot = path.join(home, '.claude', 'plugins', 'cache', 'team-tools', 'old-thing', '0.9.0');
+  await text(path.join(oldRoot, 'skills', 'rusty', 'SKILL.md'), '---\nname: rusty\n---\n');
+  await json(path.join(home, '.claude', 'plugins', 'installed_plugins.json'), { version: 2, plugins: { 'deploy@team-tools': [{ scope: 'user', installPath: pluginRoot, version: '1.2.0' }], 'old-thing@team-tools': [{ scope: 'user', installPath: oldRoot, version: '0.9.0' }] } });
+  await text(path.join(pluginRoot, 'extra', 'canary', 'SKILL.md'), '---\nname: canary\n---\n');
+  await json(path.join(pluginRoot, '.claude-plugin', 'plugin.json'), { name: 'deploy', skills: ['./extra', '../../../../../../outside'], mcpServers: { 'deploy-api': { command: 'node', args: ['server.js', 'plugin-secret-6634'], env: { DEPLOY_KEY: 'plugin-secret-6634' } } } });
+  await text(path.join(home, '.claude', 'skills', 'by-hand', 'SKILL.md'), '---\nname: by-hand\ndescription: hunter2-topaz\ndisable-model-invocation: true\n---\n');
+  await text(path.join(home, '.claude', 'skills', 'quiet', 'SKILL.md'), '---\nuser-invocable: false\n---\n');
+  await text(path.join(project, '.claude', 'skills', 'context', 'SKILL.md'), '---\nname: context\n---\n');
+  await text(path.join(home, '.claude', 'skills', 'retired', 'SKILL.md'), '---\nname: retired\n---\n');
+  await text(path.join(home, '.claude', 'skills', 'refused', 'SKILL.md'), '---\nname: refused\n---\n');
+  await text(path.join(home, '.claude', 'skills', 'synced', 'from-my-account', 'SKILL.md'), '---\nname: from-my-account\n---\n');
+  await json(path.join(project, '.claude', 'settings.local.json'), { enabledPlugins: { 'old-thing@team-tools': false }, disabledMcpjsonServers: ['refused-one'], skillOverrides: { retired: 'off', context: 'name-only' }, permissions: { deny: ['Skill(refused *)'] } });
+  const market = path.join(home, '.claude', 'plugins', 'marketplaces', 'team-tools');
+  await json(path.join(home, '.claude', 'plugins', 'known_marketplaces.json'), { 'team-tools': { source: { source: 'github', repo: 'made-up/team-tools' }, installLocation: market, lastUpdated: '2026-01-01T00:00:00.000Z' } });
+  await json(path.join(market, '.claude-plugin', 'marketplace.json'), {
+    name: 'team-tools',
+    owner: { name: 'made up', email: 'p4ssw0rd-garnet' },
+    plugins: [
+      { name: 'deploy', source: './plugins/deploy' },
+      { name: 'charts', source: './plugins/charts', description: 'hunter2-topaz' },
+      { name: 'elsewhere', source: { source: 'github', repo: 'made-up/elsewhere' } },
+      { name: 'escape', source: '../../../../skills' },
+    ],
+  });
+  await text(path.join(market, 'plugins', 'deploy', 'skills', 'ship', 'SKILL.md'), '---\nname: ship\n---\n');
+  await text(path.join(market, 'plugins', 'charts', 'skills', 'plot', 'SKILL.md'), '---\nname: plot\n---\nmanaged-secret-5521');
 
   await json(path.join(managed, 'managed-settings.json'), { hooks: { PreToolUse: [{ hooks: [{ type: 'command', command: '/opt/corp/audit --key managed-secret-5521' }] }] }, managedMcpServers: { 'corp-search': { type: 'http', url: 'https://search.corp.example/mcp', headers: { 'X-Api-Key': 'managed-secret-5521' } } } });
 }
@@ -248,6 +275,22 @@ describe('what is switched on', () => {
       ]),
     );
     expect(one(items, 'other', 'tester')).toMatchObject({ detail: 'a subagent' });
+    // How a skill may be used, and what switches one off: its own file, the agent's switch, a permission rule, its plugin.
+    expect(one(items, 'skill', 'by-hand')).toMatchObject({ state: 'on', detail: 'a skill · only when you type it' });
+    expect(one(items, 'skill', 'quiet')).toMatchObject({ state: 'on', detail: 'a skill · only the agent uses it: it is not in your menu' });
+    expect(one(items, 'skill', 'context')).toMatchObject({ state: 'on', detail: 'a skill · the agent is told its name only, by your settings for this project' });
+    expect(one(items, 'skill', 'retired')).toMatchObject({ state: 'off', detail: 'a skill · switched off in your settings for this project' });
+    expect(one(items, 'skill', 'refused')).toMatchObject({ state: 'off', detail: 'a skill · refused by a permission rule in your settings for this project' });
+    expect(one(items, 'skill', 'old-thing:rusty')).toMatchObject({ state: 'off', source: { kind: 'plugin' }, detail: 'a skill · its plugin is switched off' });
+    expect(one(items, 'skill', 'deploy:canary')).toMatchObject({ state: 'on' });
+    expect(one(items, 'skill', 'from-my-account')).toMatchObject({ state: 'on', source: { kind: 'account' } });
+    expect(named(items, 'skill', 'synced')).toEqual([]);
+    // In a marketplace on this computer and not installed: it could be added. An installed plugin is not listed twice,
+    // and a plugin kept elsewhere, or named by a path that leaves the marketplace, is not looked into.
+    expect(one(items, 'skill', 'charts:plot')).toMatchObject({ state: 'available', source: { kind: 'plugin', name: 'charts@team-tools' }, detail: 'a skill · in the marketplace team-tools on this computer, not installed' });
+    expect(items.filter((item) => item.kind === 'skill' && item.state === 'available').map((item) => item.name)).toEqual(['charts:plot']);
+    expect(named(items, 'skill', 'deploy:ship')).toHaveLength(1);
+    expect(skillsByGroup(items).off.map((item) => item.name).sort()).toEqual(['old-thing:rusty', 'refused', 'retired']);
     expect(items.filter((item) => item.kind === 'permission-rule').map((item) => [item.name, item.source.kind, item.detail])).toEqual(
       expect.arrayContaining([
         ['allow: Bash: npm', 'user', '2 rules'],
@@ -340,6 +383,14 @@ describe('what is switched on', () => {
     } finally {
       await chmod(path.join(home, '.claude.json'), 0o600);
     }
+  });
+
+  it('says so when a switch for a skill is not one of the words it knows, and never shows the value', async () => {
+    await json(path.join(home, '.claude', 'settings.json'), { skillOverrides: { review: 'sk-live-OPAL7781' } });
+    const { inventory, text: answer } = await inventoryOf(await agent());
+    expect(inventory.notes.some((note) => note.level === 'unrecognised' && note.text.includes('"review"'))).toBe(true);
+    expect(one(inventory.items, 'skill', 'review')).toMatchObject({ state: 'on', detail: 'a skill' });
+    expect(answer).not.toContain('sk-live-OPAL7781');
   });
 
   it('always says what files cannot say: whether a server answers, what the agent has loaded, connectors from the account', async () => {

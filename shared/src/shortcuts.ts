@@ -22,6 +22,7 @@ export const COMMAND_IDS = [
   'agent.new',
   'agent.newWithTools',
   'agent.switchedOn',
+  'agent.skills',
   'agent.askRecap',
   'history.open',
   'terminal.message',

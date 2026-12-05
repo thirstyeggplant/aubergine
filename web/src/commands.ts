@@ -453,6 +453,17 @@ export const COMMANDS: readonly Command[] = [
     },
   },
   {
+    id: 'agent.skills',
+    title: 'Skills of this agent…',
+    description: 'Shows the skills and commands the agent in this terminal is set up with: which are on, which are switched off and by what, and which could be added from a marketplace on this computer. Read only.',
+    group: 'Terminals',
+    available: (state) => targetSession(state)?.agent != null,
+    run: (state) => {
+      const session = targetSession(state);
+      if (session?.agent) state.showInventory(session.id, 'skills');
+    },
+  },
+  {
     id: 'agent.askRecap',
     title: 'Ask this agent for a recap',
     description: 'Types one fixed sentence into the terminal asking its agent to write what the terminal is about and where it stands. It shows with the terminal\'s notes.',
