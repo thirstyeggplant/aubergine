@@ -399,7 +399,35 @@ The page takes a token only from a message that came from the directory's own or
 
 Tried with a stand-in directory and sign-in window served by the browser test, in Chromium. Not tried: a real company sign-in in that window (a sign-in provider's own pages may cut the window off from the page that opened it), Safari and Firefox.
 
-Not built: a server that puts itself into a directory.
+#### A server that puts itself into a directory
+
+Where a directory offers it, whoever keeps the directory makes a **join code** for your server, and you run one command where the server runs:
+
+```sh
+aubergine directory join https://directory.example.net/join --code <the code>
+```
+
+- The server needs an outside address (`access.addresses`): that is what is listed. With several, say which with `--address`. `--name` says what the server is called there; the computer's name where none is given.
+- **One request is made, by the command, when you run it.** The running server asks a directory nothing, nothing asks again, and no credential is kept: the code is in the request's body and works once.
+- **Being listed lets nobody in.** The people who read that directory then see the server's name and address; each still needs a code made at the server.
+- The command writes no file. It prints the entry for `access.directories`, with the role `watcher`, which you may add by hand so that the people that directory vouches for link without a code (below). Read what that means before you add it.
+- Taking a server out of a directory is done where the directory is kept.
+
+For whoever writes such a directory: the command sends `POST` to the address it was given (the rule of a directory's address: `https`, nothing after a `?` or `#`), with no cookie, no `Authorization` and no redirect followed, ten seconds for the whole request:
+
+```json
+{ "aubergineDirectory": 1, "code": "<20 to 128 of A-Z a-z 0-9 - _>", "server": { "label": "Build box", "address": "https://aubergine.example.net" } }
+```
+
+Answer `200` with what the server is listed under and what the directory calls itself and signs with (at most 16 KB is read):
+
+```json
+{ "aubergineDirectory": 1, "organization": "Payments", "directory": { "name": "Example Co", "address": "https://directory.example.net", "keys": ["<a public key>"] } }
+```
+
+`401` where the code is not taken (wrong, used or run out: one answer), `409` where a server with that address is listed already, `429` with `Retry-After`. Anything else is said as not understood.
+
+Tried against a stand-in directory the tests start on the same computer.
 
 #### A server that takes a directory's word
 
@@ -410,13 +438,13 @@ A server can let a person in on the word of a directory its owner named, so that
   "access": {
     "pages": ["https://aubergine.example.net"],
     "directories": [
-      { "name": "Example Co", "address": "https://directory.example.net/directory.json", "keys": ["<the directory's public key>"], "role": "watcher" }
+      { "name": "Example Co", "address": "https://directory.example.net", "keys": ["<the directory's public key>"], "role": "watcher" }
     ]
   }
 }
 ```
 
-- `address` is the address the directory signs its statements with: the directory says which (its file's address, or its origin), and a directory that offers this gives you the whole entry to copy. `keys` are one to three Ed25519 public keys the directory publishes (43 characters each); more than one is for the days a directory changes its key. `name` is your own word for it, shown in `aubergine doctor` and written on the devices it let in.
+- `address` is the directory's origin (`https://directory.example.net`, with no path): what its statements carry as `directory`. A directory that offers this gives you the whole entry to copy. `keys` are one to three Ed25519 public keys the directory publishes (43 characters each); more than one is for the days a directory changes its key. `name` is your own word for it, shown in `aubergine doctor` and written on the devices it let in.
 - `role` is the most a person it vouches for may be here: `watcher` (the usual one: looks and changes nothing) or `owner`. The server gives the lesser of this and what the directory said of the person.
 - **`owner` means a shell on this computer for everyone that directory vouches for.** `aubergine doctor` says so on a line for each directory, every time.
 - **Whoever holds a directory's key can let anyone in, with that entry's role.** The server checks a signature; it does not know who the person is. Name a directory as you would hand out codes, and remove the entry and start the server again to stop believing it. Devices it already let in stay until revoked (Settings → Devices, or `aubergine device revoke`).
@@ -437,7 +465,7 @@ For whoever writes such a directory:
 3. A statement is `v1.<P>.<S>`, at most 4096 characters. `P` is the base64url (no padding) of this JSON; `S` is the base64url of the Ed25519 signature over the ASCII text `aubergine-statement.v1.` followed by `P`:
 
    ```json
-   { "aubergineStatement": 1, "directory": "<the address servers are told to write>", "server": "<origin>", "page": "<origin>", "person": "Ada", "role": "watcher", "id": "<16 to 64 of a-z and 0-9, new each time>", "from": 1796342400, "until": 1796342520 }
+   { "aubergineStatement": 1, "directory": "<the directory's origin>", "server": "<origin>", "page": "<origin>", "person": "Ada", "role": "watcher", "id": "<16 to 64 of a-z and 0-9, new each time>", "from": 1796342400, "until": 1796342520 }
    ```
 
    `from` and `until` are seconds, at most 120 apart. Base64url is taken in its one canonical spelling only: the spare bits of a last character are zero. `person` is one line of at most 80 characters.

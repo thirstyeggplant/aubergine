@@ -14,6 +14,8 @@ export type Command =
   | { name: 'copies'; words: string[] }
   /** `device …`: its own words, parsed by the device commands. */
   | { name: 'device'; words: string[] }
+  /** `directory join …`: asks a directory to list this server. Read from the settings file; the server is not needed. */
+  | { name: 'directory'; words: string[] }
   /** `settings …`: where the settings file is, its schema, every key. Read from the file; the server is not needed. */
   | { name: 'settings'; words: string[] }
   /** `css …`: where the owner's own stylesheet is, and a starter. Read and written in the data folder, the server not needed. */
@@ -211,6 +213,11 @@ export const USAGE = `Usage: aubergine <command>
   device list                The paired devices and linked pages: their kind, when each was added and last used,
                              and its state
   device revoke <name|id>    Sign a device out at once and close what it has open; asks first unless --yes
+  directory join <address> --code <code> [--name <name>] [--address <outside address>]
+                             Ask a directory to list this server, with a code made where that directory is kept.
+                             One request, made now; the server itself makes none. Being listed lets nobody in.
+                             Prints what to write under access.directories, by hand, to let the people that
+                             directory vouches for link without a code; it writes no file
   workflow list              The workflows, with how many steps each has and how many runs are going
   workflow show <name>       One workflow in full: what every step says
   workflow new <name> [--template <template>]
@@ -586,6 +593,8 @@ export function parseCommand(argv: readonly string[]): Command {
     case 'device':
     case 'devices':
       return { name: 'device', words: rest };
+    case 'directory':
+      return { name: 'directory', words: rest };
     case 'settings':
       return { name: 'settings', words: rest };
     case 'css':
