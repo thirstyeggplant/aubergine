@@ -1,6 +1,3 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { COMMAND_IDS, type CommandId } from '@aubergine/shared';
 import { COMMANDS, WATCHER_COMMANDS, offered, offeredHere } from '../commands';
@@ -52,17 +49,14 @@ describe('the menu of a terminal, in its row and in its details', () => {
   });
 });
 
-/** Every `.tsx` under `web/src` that is not a test. */
-function components(folder: string): string[] {
-  return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(folder, entry.name);
-    if (entry.isDirectory()) return components(path);
-    return entry.name.endsWith('.tsx') && !entry.name.includes('.test.') ? [path] : [];
-  });
-}
+/** Every `.tsx` under `web/src` that is not a test, by its name from there, with its text. */
+const COMPONENTS = new Map(
+  Object.entries(import.meta.glob<string>('../**/*.tsx', { query: '?raw', import: 'default', eager: true }))
+    .map(([path, text]): [string, string] => [path.replace(/^\.\.\//, ''), text])
+    .filter(([name]) => !name.includes('.test.')),
+);
 
 describe('a component that draws a line for a command a watcher is not offered', () => {
-  const root = fileURLToPath(new URL('..', import.meta.url));
   const ids = new Set<string>(COMMAND_IDS);
   /**
    * Mounted only where its command is offered, so it asks nothing itself: the terminals open elsewhere (the canvas
@@ -73,9 +67,8 @@ describe('a component that draws a line for a command a watcher is not offered',
 
   it('asks whether it is offered, or whether the page is watching', () => {
     const silent: string[] = [];
-    for (const file of components(root)) {
-      const name = relative(root, file).split('\\').join('/');
-      const text = readFileSync(file, 'utf8');
+    expect(COMPONENTS.size).toBeGreaterThan(50);
+    for (const [name, text] of COMPONENTS) {
       const named = [...text.matchAll(/(?:runCommand|actHere|onAct)\((?:[^,()]*,\s*)?'([a-zA-Z.]+)'\)/g)].map((match) => match[1] as string).filter((id) => ids.has(id));
       const closed = named.filter((id) => !WATCHER_COMMANDS.has(id));
       if (closed.length === 0 || MOUNTED_BY_ITS_COMMAND.has(name)) continue;
@@ -85,7 +78,6 @@ describe('a component that draws a line for a command a watcher is not offered',
   });
 
   it('is looked for among files that are there', () => {
-    const names = new Set(components(root).map((file) => relative(root, file).split('\\').join('/')));
-    for (const name of MOUNTED_BY_ITS_COMMAND) expect(names.has(name), name).toBe(true);
+    for (const name of MOUNTED_BY_ITS_COMMAND) expect(COMPONENTS.has(name), name).toBe(true);
   });
 });

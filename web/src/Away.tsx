@@ -44,6 +44,8 @@ export function Away() {
     if (!ready) return;
     const look = (): void => {
       if (document.visibilityState !== 'visible') return;
+      // What changed while away is the owner's to ask for: nothing is asked for a watcher.
+      if (useApp.getState().watching) return;
       const lastSeen = read();
       mark();
       if (!wasAway(lastSeen, new Date(), afterMinutes) || lastSeen === null) return;
