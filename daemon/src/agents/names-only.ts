@@ -174,3 +174,39 @@ export function describeRule(rule: unknown): string {
   }
   return `${tool}: a pattern`;
 }
+
+/**
+ * How a skill says it may be used, from the head of its file: two switches
+ * and nothing else. Its description and its text are never read out; they
+ * may hold anything.
+ */
+export function skillSwitches(text: unknown): { byAgent: boolean; byYou: boolean } {
+  const switches = { byAgent: true, byYou: true };
+  if (typeof text !== 'string') return switches;
+  const lines = (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text).split(/\r?\n/);
+  if (lines[0]?.trim() !== '---') return switches;
+  for (const line of lines.slice(1, 200)) {
+    if (line.trim() === '---') break;
+    const match = /^(disable-model-invocation|user-invocable):\s*["']?(true|false|yes|no|on|off|1|0)["']?\s*(?:#.*)?$/i.exec(line);
+    if (!match) continue;
+    const yes = ['true', 'yes', 'on', '1'].includes((match[2] as string).toLowerCase());
+    if ((match[1] as string).toLowerCase() === 'disable-model-invocation') switches.byAgent = !yes;
+    else switches.byYou = yes;
+  }
+  return switches;
+}
+
+/**
+ * Which skills a permission rule names, when it is a rule about skills:
+ * `all` for `Skill` alone, the skill's name for `Skill(name)` and
+ * `Skill(name *)`. Anything else is null. A name that could not be a
+ * skill's is not given back.
+ */
+export function skillOfRule(rule: unknown): 'all' | { name: string } | null {
+  if (typeof rule !== 'string') return null;
+  const match = /^Skill(?:\(([^()]*)\))?$/.exec(rule.trim());
+  if (!match) return null;
+  if (match[1] === undefined || match[1].trim() === '' || match[1].trim() === '*') return 'all';
+  const name = match[1].trim().split(/\s+/)[0] as string;
+  return /^[A-Za-z0-9_.:/-]{1,200}$/.test(name) ? { name } : null;
+}

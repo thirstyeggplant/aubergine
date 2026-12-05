@@ -192,7 +192,9 @@ export interface AppStore {
   openHistory: (view: { folder: string | null; query: string } | null) => void;
   /** The session whose "what is switched on" panel is open. */
   inventoryFor: string | null;
-  showInventory: (sessionId: string | null) => void;
+  /** Which part of how an agent is set up the panel opens on: everything, or its skills alone. */
+  inventoryView: 'all' | 'skills';
+  showInventory: (sessionId: string | null, view?: 'all' | 'skills') => void;
   /** The question about tools for a new agent session is on screen. */
   choosingAgentTools: boolean;
   chooseAgentTools: (open: boolean) => void;
@@ -331,7 +333,8 @@ export const useApp = create<AppStore>((set, get) => ({
   historyView: null,
   openHistory: (historyView) => set({ historyView }),
   inventoryFor: null,
-  showInventory: (inventoryFor) => set({ inventoryFor }),
+  inventoryView: 'all',
+  showInventory: (inventoryFor, inventoryView = 'all') => set({ inventoryFor, inventoryView }),
   choosingAgentTools: false,
   chooseAgentTools: (choosingAgentTools) => set({ choosingAgentTools }),
   startingTerminal: false,

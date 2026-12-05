@@ -253,6 +253,9 @@ export function Details({ id, onClose, standalone = false, noteElsewhere = false
           <button type="button" className="quiet" onClick={() => useApp.getState().showInventory(id)}>
             How this agent is set up…
           </button>
+          <button type="button" className="quiet" onClick={() => useApp.getState().showInventory(id, 'skills')} data-testid="drawer-skills">
+            Its skills…
+          </button>
         </div>
       )}
       {noteElsewhere ? (
