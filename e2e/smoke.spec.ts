@@ -688,12 +688,25 @@ test('a terminal on the canvas survives a reload with its output', async ({ page
   await page.keyboard.press('1');
   await expect(page).toHaveURL(firstCanvas);
   await expect(node).toHaveCount(1);
+  // A parked terminal is listed with the canvas it was parked from: here, where none was parked, there is nothing to restore.
+  await page.keyboard.press(mac ? 'Meta+k' : 'Control+Shift+K');
+  await page.keyboard.type('>restore');
+  await expect(page.getByTestId('picker-command-row')).toHaveCount(1);
+  await expect(page.getByTestId('picker-command-row')).toContainText('not available right now');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // On the canvas it was parked from, the command brings it back.
+  await page.keyboard.press(mac ? 'Meta+k' : 'Control+Shift+K');
+  await page.keyboard.press('2');
+  await expect(page).toHaveURL(secondCanvas);
+  await expect(node).toHaveCount(0);
+  await expect(page.getByTestId('toolbar-parked')).toHaveText('Parked 1');
   await page.keyboard.press(mac ? 'Meta+k' : 'Control+Shift+K');
   await page.keyboard.type('>restore');
   await expect(page.getByTestId('picker-command-row')).toHaveCount(1);
   await expect(page.getByTestId('picker-row')).toHaveCount(0);
   await page.keyboard.press('Enter');
-  await expect(node).toHaveCount(2);
+  await expect(node).toHaveCount(1);
   await expect(page.getByTestId('toolbar-parked')).toHaveCount(0);
 });
 
