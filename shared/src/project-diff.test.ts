@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ProjectComparison, countLine, diffProject, differenceLine, renderComparison, unifiedDifference, type ProjectDifference } from './project-diff';
+import { ProjectComparison, countLine, diffProject, differenceLine, differenceName, differencesByHeading, fieldWords, renderComparison, unifiedDifference, type ProjectDifference } from './project-diff';
 import { readProjectFile, type ProjectFile } from './project-file';
 import { showControl } from './text';
 
@@ -273,5 +273,30 @@ describe('a unified difference', () => {
     const here = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'].join('\n');
     expect(unifiedDifference(here, here.replace('six', 'SIX')).split('\n')).toEqual(['--- here', '+++ in the file', '@@ -3,7 +3,7 @@', ' three', ' four', ' five', '-six', '+SIX', ' seven', ' eight', ' nine']);
     expect(unifiedDifference('same', 'same').split('\n')).toEqual(['--- here', '+++ in the file']);
+  });
+});
+
+describe('a comparison under its headings', () => {
+  it('is the differences in their order, a canvas named in the heading of its terminals, each thing said by its name', () => {
+    const comparison = diffProject(
+      changed((raw) => {
+        (raw.canvases as Loose[])[0]!.name = 'Renamed';
+      }),
+      read(full()),
+    );
+    const groups = differencesByHeading(comparison);
+    expect(groups.flatMap((group) => group.differences)).toEqual(comparison.differences);
+    expect(new Set(groups.map((group) => group.heading)).size).toBe(groups.length);
+    expect(groups[0]?.heading).toBe('Canvases');
+    expect(groups[0]?.differences.map(differenceName)).toContain('Renamed');
+    // What the command prints is made of the same headings.
+    const words = renderComparison(comparison).split('\n');
+    for (const group of groups) expect(words).toContain(group.heading);
+  });
+
+  it('says a field with both values where there are two, and by its word alone otherwise', () => {
+    expect(fieldWords({ field: 'color', file: 'blue', here: 'red' })).toBe('color: blue in the file, red here');
+    expect(fieldWords({ field: 'moved', file: null, here: null })).toBe('moved');
+    expect(differenceName({ group: 'frames', kind: 'only-here', name: '', canvas: 'Main', count: 1, inFile: 0, here: 1, what: [], texts: [] })).toBe('A frame with no label');
   });
 });

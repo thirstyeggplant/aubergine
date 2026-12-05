@@ -1167,9 +1167,16 @@ describe('agent API', () => {
     const { session } = await createSession();
     const added = await request('POST', paths.sessionNotes(session.id), { body: { text: 'Remember to rebase.' } });
     expect(added.statusCode).toBe(201);
+    // The owner may mark one as a decision; the kinds that say what happened or what was asked of an agent are not the page's to write.
+    expect((await request('POST', paths.sessionNotes(session.id), { body: { text: 'Rebase, not merge: the history stays flat.', kind: 'decision' } })).statusCode).toBe(201);
+    expect((await request('POST', paths.sessionNotes(session.id), { body: { text: 'Not a prompt.', kind: 'prompt' } })).statusCode).toBe(201);
     await stop();
     await start();
-    expect(hub.state.sessions[0]?.noteLog).toMatchObject([{ author: 'user', text: 'Remember to rebase.' }]);
+    expect(hub.state.sessions[0]?.noteLog).toMatchObject([
+      { author: 'user', kind: 'note', text: 'Remember to rebase.' },
+      { author: 'user', kind: 'decision', text: 'Rebase, not merge: the history stays flat.' },
+      { author: 'user', kind: 'note', text: 'Not a prompt.' },
+    ]);
   });
 });
 

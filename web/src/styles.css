@@ -324,6 +324,49 @@ code {
   margin: var(--space-2) 0;
   font-size: var(--font-body);
 }
+.compare-count {
+  margin: var(--space-3) 0 var(--space-4);
+  font-size: var(--font-title);
+  font-weight: var(--weight-strong);
+}
+.compare-list {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+}
+.compare-item {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: baseline;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+.compare-kind {
+  justify-self: start;
+}
+.compare-name {
+  font-weight: var(--weight-strong);
+  overflow-wrap: anywhere;
+}
+.compare-fields {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.compare-text {
+  display: block;
+  margin-top: var(--space-1);
+}
+.compare-text > .difference-text {
+  margin-top: var(--space-1);
+}
+.compare-foot {
+  margin-top: var(--space-4);
+  color: var(--text-muted);
+}
 .project-template-words {
   flex: 1;
   min-width: 240px;

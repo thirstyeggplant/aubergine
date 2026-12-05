@@ -180,7 +180,8 @@ const DRAW: Record<string, Draw> = {
   folder: (c) => words(c, showControl(shortFolder(c.session.cwd)), c.session.cwd ? showControl(c.session.cwd) : undefined),
   step: (c) => (c.hasRun && !c.standalone ? <RunStrip sessionId={c.session.id} variant="row" /> : null),
   copy: (c) => (c.hasCopy && !c.standalone ? <EnvironmentChip sessionId={c.session.id} /> : null),
-  changes: (c) => (!c.standalone && workShown(c.session.work) ? <ChangesBadge session={c.session} where={c.where} /> : null),
+  // Pressed in the focus view too: what a terminal changed is a dialog of its own, which that view also holds.
+  changes: (c) => (workShown(c.session.work) ? <ChangesBadge session={c.session} where={c.where} /> : null),
   list: (c) => (c.hasList && !c.standalone ? <ListMark sessionId={c.session.id} variant={c.where === 'title' ? 'node' : 'row'} /> : null),
   standing: (c) => {
     const standing = c.row ? rowFacts(c.row, c.now).standing : null;

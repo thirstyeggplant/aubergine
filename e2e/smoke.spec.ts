@@ -2863,6 +2863,22 @@ test('what a terminal changed: a badge with the lines added and removed, a place
     await expect(badge).toHaveAttribute('data-pull-requests', '2');
     await expect(badge).toContainText('2 PRs');
     await expect(badge).toHaveAttribute('title', /on 2 branches · 2 pull requests/);
+    // In a browser tab of its own the terminal says the same in its head, and the same panel opens there.
+    const alone = await page.context().newPage();
+    try {
+      await alone.goto(`/t/${id}`);
+      const aloneBadge = alone.getByTestId('terminal-page-head').getByTestId('changes-badge');
+      await expect(aloneBadge).toContainText('2 PRs');
+      await aloneBadge.click();
+      const alonePanel = alone.getByTestId('changes-panel');
+      await expect(alonePanel.getByTestId('changes-place')).toHaveCount(2);
+      await alonePanel.getByTestId('changes-place').nth(1).getByTestId('changes-file').first().click();
+      await expect(alonePanel.getByTestId('difference-text')).toContainText('+docs');
+      await alone.keyboard.press('Escape');
+      await expect(alonePanel).toHaveCount(0);
+    } finally {
+      await alone.close();
+    }
     // Reading never moved the checkout: it is where the agent left it.
     expect(git('symbolic-ref', '--short', 'HEAD')).toBe('add-docs');
   } finally {
@@ -3458,6 +3474,40 @@ test('a project as a file: written out, read in under another name through the r
   expect(text).not.toContain(session.session.id);
   expect(text).not.toContain(made.id);
   await expect(projects.getByTestId('projects-said')).toContainText('was written to file-test-source.project.json');
+
+  // Compared with the project it was written from: the two agree, and the page says what a file does not hold.
+  const file = { name: 'file-test-source.project.json', mimeType: 'application/json', buffer: Buffer.from(text) };
+  const compareWith = async (): Promise<void> => {
+    // The menu's line opens the browser's own file chooser, which is answered with the file.
+    const chooser = page.waitForEvent('filechooser');
+    await source.getByTestId('project-more').click();
+    await source.getByTestId('project-compare').click();
+    await (await chooser).setFiles(file);
+  };
+  await compareWith();
+  const compare = projects.getByTestId('project-compare');
+  await expect(compare.getByTestId('compare-count')).toHaveText('“File test source” matches file-test-source.project.json.');
+  await expect(compare.getByTestId('compare-item')).toHaveCount(0);
+  await expect(compare).toContainText('Nothing was changed');
+  await projects.getByTestId('compare-back').click();
+  await expect(compare).toHaveCount(0);
+  // The project moves on: its terminal's summary is another, and a canvas is added. The file is compared again.
+  expect((await page.request.patch(`/v1/sessions/${session.session.id}`, { ...asOwner, data: { note: 'File test note: ship on Friday.' } })).status()).toBe(200);
+  const extra = (await (await page.request.post('/v1/canvases', { ...asOwner, data: { projectId: made.id, name: 'File test extra' } })).json()) as { id: string };
+  await compareWith();
+  await expect(compare.getByTestId('compare-count')).toHaveText('1 only here, 1 differs.');
+  await expect(compare.locator('[data-testid="compare-item"][data-kind="only-here"]')).toContainText('File test extra');
+  const differs = compare.locator('[data-testid="compare-item"][data-kind="differs"]');
+  await expect(differs).toContainText('file test terminal');
+  await differs.getByTestId('compare-text-toggle').click();
+  await expect(differs.getByTestId('compare-text')).toContainText('+File test note: keep the tests green.');
+  await expect(differs.getByTestId('compare-text')).toContainText('-File test note: ship on Friday.');
+  // The project is put back as the file has it, and the way back leads to the list.
+  expect((await page.request.patch(`/v1/sessions/${session.session.id}`, { ...asOwner, data: { note: 'File test note: keep the tests green.' } })).status()).toBe(200);
+  expect((await page.request.delete(`/v1/canvases/${extra.id}?sessions=park`, asOwner)).status()).toBeLessThan(300);
+  await projects.getByTestId('compare-back').click();
+  await expect(compare).toHaveCount(0);
+  await expect(projects.getByTestId('project-import')).toBeVisible();
 
   // Read in: the review screen shows what it holds, and nothing is made yet.
   await projects.getByTestId('project-import').setInputFiles({ name: 'file-test-source.project.json', mimeType: 'application/json', buffer: Buffer.from(text) });
@@ -9303,6 +9353,18 @@ test('the log of every terminal: entries from two terminals in one list, the dec
   // The name on an entry opens that terminal's details.
   await section.getByTestId('log-entry').filter({ hasText: 'Kept the old parser' }).getByTestId('log-terminal').click();
   await expect(page.getByTestId('note-drawer').or(page.getByTestId('details-summary')).first()).toBeVisible();
+  // The owner writes a decision there: ticked for that entry alone, the box keeps the keyboard, and it is listed with the others.
+  const inDetails = page.getByTestId('details');
+  await inDetails.getByTestId('details-tab-note').click();
+  await inDetails.getByTestId('note-add-open').click();
+  await inDetails.getByTestId('note-add-decision').check();
+  await expect(inDetails.getByTestId('note-add')).toBeFocused();
+  await page.keyboard.type('Ship the parser as it is.');
+  await page.keyboard.press('Enter');
+  await expect(inDetails.getByTestId('note-entry').last()).toContainText('Ship the parser as it is.');
+  await expect(inDetails.getByTestId('note-entry').last().locator('header')).toContainText('you decided');
+  await expect(inDetails.getByTestId('note-add-decision')).not.toBeChecked();
+  await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   for (const id of made) await page.request.delete(`/v1/sessions/${id}`, { headers: { origin } });
 });
