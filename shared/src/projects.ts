@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CanvasName, NodeColor, PROJECT_FOLDERS_MAX, Project, type AppState, type Canvas, type Session } from './entities';
+import { CanvasName, NodeColor, PROJECT_FOLDERS_MAX, Project, type AppState, type Canvas, type Session, byTabOrder } from './entities';
 import { Id } from './ids';
 import { ThemeId } from './themes';
 
@@ -45,7 +45,7 @@ export const isOpenProject = (state: Pick<AppState, 'projects'>, projectId: stri
 
 /** The canvases of a project, in tab order. */
 export function canvasesOf(state: Pick<AppState, 'canvases'>, projectId: ProjectScope): Canvas[] {
-  return state.canvases.filter((canvas) => ofProject(canvas, projectId)).sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  return state.canvases.filter((canvas) => ofProject(canvas, projectId)).sort(byTabOrder);
 }
 /** The project of a session, or undefined when the session is not there. */
 export const projectOfSession = (state: Pick<AppState, 'sessions'>, sessionId: string | null | undefined): string | undefined => (sessionId ? state.sessions.find((session) => session.id === sessionId)?.projectId : undefined);

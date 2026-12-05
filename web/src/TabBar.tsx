@@ -18,11 +18,23 @@ export function orderBefore(canvases: readonly Canvas[], targetId: string): numb
   const index = canvases.findIndex((c) => c.id === targetId);
   const target = canvases[index];
   if (!target) return (canvases.at(-1)?.order ?? 0) + 1;
+  // Pinned tabs stand first whatever their order, so the tab in front counts only where it is of the same kind.
   const previous = canvases[index - 1];
-  return previous ? (previous.order + target.order) / 2 : target.order - 1;
+  return previous && previous.pinned === target.pinned ? (previous.order + target.order) / 2 : target.order - 1;
 }
 
-/** One tab per canvas: switch, add, rename (double-click), reorder (drag), color, close. */
+/** The mark of a pinned canvas, after its name: a small pin, said in a word to whoever cannot see it. */
+function PinMark() {
+  return (
+    <span className="tab-pinned" role="img" aria-label="Pinned" title="Pinned: it stands before the canvases that are not" data-testid="tab-pinned">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M10 1.5 14.5 6l-1.2 1.2-1-.3-2.6 2.6.3 2.7-1.2 1.2L6 10.6 2.3 14.3l-.6-.6L5.4 10 2.6 7.2l1.2-1.2 2.7.3 2.6-2.6-.3-1z" fill="currentColor" />
+      </svg>
+    </span>
+  );
+}
+
+/** One tab per canvas: switch, add, rename (double-click), reorder (drag), color, close, pin. */
 export function TabBar() {
   const app = useApp((s) => s.app);
   const whole = useApp((s) => s.whole);
@@ -117,7 +129,7 @@ export function TabBar() {
               aria-haspopup="menu"
               aria-expanded={menu?.id === canvas.id}
               aria-label={`Options for the canvas ${canvas.name}`}
-              title="Options for this canvas: rename, color, messages between its terminals, move to another project"
+              title="Options for this canvas: rename, pin, color, messages between its terminals, move to another project"
               onClick={(e) => {
                 // The bar of tabs scrolls sideways and cuts off what hangs below it: the menu is placed against the window.
                 const box = e.currentTarget.getBoundingClientRect();
@@ -152,6 +164,20 @@ export function TabBar() {
                 >
                   Open in new browser tab
                   <small>This canvas in a browser tab of its own, beside this one.</small>
+                </button>
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={canvas.pinned}
+                  aria-pressed={canvas.pinned}
+                  onClick={() => {
+                    setMenu(null);
+                    run(api.updateCanvas(canvas.id, { pinned: !canvas.pinned }));
+                  }}
+                  data-testid="tab-pin"
+                >
+                  Pinned: {canvas.pinned ? 'yes' : 'no'}
+                  <small>{canvas.pinned ? 'This canvas stands before the ones that are not pinned. Click to let it go back among them.' : 'Pin this canvas, and it stands before the ones that are not pinned.'}</small>
                 </button>
                 <button
                   type="button"
@@ -313,6 +339,7 @@ export function TabBar() {
             onDoubleClick={() => setRenaming({ id: canvas.id, text: canvas.name })}
           >
             {column && <span className={`tabbar-list-color ${colorClass(canvas.color, 'swatch')}`} style={colorStyle(canvas.color)} aria-hidden="true" />}
+            {canvas.pinned && <PinMark />}
             {renaming?.id === canvas.id ? (
               <input
                 className="tab-input"

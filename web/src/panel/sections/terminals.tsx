@@ -497,6 +497,8 @@ export function terminalActions(session: Row['session'], where: { here: boolean;
     { key: 'details', label: 'Details' },
     { key: 'rename', label: 'Rename', command: 'terminal.rename' },
     { key: 'tags', label: 'Tags…', command: 'terminal.tags' },
+    { key: 'pin', label: session.pinned ? 'Unpin' : 'Pin', testid: 'row-pin', command: 'terminal.pin' },
+    { key: 'priority', label: session.rank !== null ? 'Take off the priority list' : 'Add to the priority list', testid: 'row-prioritize', command: 'terminal.prioritize' },
     { key: 'group', label: 'Group…', testid: 'row-group', command: 'terminal.group' },
     { key: 'theme', label: 'Theme…', testid: 'row-theme', command: 'terminal.theme' },
     ...(exited || !where.desktop ? [] : [{ key: 'desktop', label: 'Open on desktop', testid: 'row-open-desktop', command: 'terminal.openOnDesktop' as const }]),

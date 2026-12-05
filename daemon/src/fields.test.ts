@@ -3,7 +3,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { GRANTABLE_SCOPES, MAX_FIELDS, SESSION_ENV, paths, publicPaths, type ChangeEvent, type Scope, type Session } from '@aubergine/shared';
+import { GRANTABLE_SCOPES, MAX_FIELDS, SESSION_ENV, paths, publicPaths, rankedOf, type ChangeEvent, type Scope, type Session } from '@aubergine/shared';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
@@ -386,6 +386,85 @@ describe('the group of a terminal', () => {
     const writer = await makeToken('painter', ['read', 'sessions:write']);
     expect((await call(sessionToken(ownerToken, session.id), 'PATCH', publicPaths.session(session.id), { groupColor: 'blue' })).status).toBe(403);
     expect((await call(writer, 'PATCH', publicPaths.session(session.id), { groupColor: 'blue' })).body.groupColor).toBe('blue');
+  });
+});
+
+describe('pinning a terminal and a canvas', () => {
+  it('pins and unpins a terminal on both routes, tells it as a change, and leaves it when not sent', async () => {
+    const session = await make();
+    expect(session.pinned).toBe(false);
+    const before = events.length;
+    const set = await asOwner('PATCH', publicPaths.session(session.id), { pinned: true });
+    expect(set.status, JSON.stringify(set.body)).toBe(200);
+    expect(set.body.pinned).toBe(true);
+    expect(events.slice(before)).toEqual([{ type: 'session.pinned', sessionId: session.id, pinned: true }]);
+    await asOwner('PATCH', publicPaths.session(session.id), { tags: ['api'] });
+    expect(now(session.id).pinned).toBe(true);
+    expect((await asOwner('PATCH', paths.session(session.id), { pinned: false })).body.pinned).toBe(false);
+    for (const pinned of ['yes', 1, null]) expect((await asOwner('PATCH', publicPaths.session(session.id), { pinned })).status, JSON.stringify(pinned)).toBe(400);
+  });
+
+  it('is like tags: open to a token that may change sessions, closed to a reader and to the session itself', async () => {
+    const session = await make();
+    const reader = await makeToken('pin reader', ['read']);
+    const writer = await makeToken('pin writer', ['read', 'sessions:write']);
+    for (const body of [{ pinned: true }, { rank: 1 }]) {
+      expect((await call(reader, 'PATCH', publicPaths.session(session.id), body)).status).toBe(403);
+      expect((await call(sessionToken(ownerToken, session.id), 'PATCH', publicPaths.session(session.id), body)).status).toBe(403);
+    }
+    expect(now(session.id)).toMatchObject({ pinned: false, rank: null });
+    expect((await call(writer, 'PATCH', publicPaths.session(session.id), { pinned: true })).body.pinned).toBe(true);
+    expect((await call(reader, 'GET', publicPaths.session(session.id))).body.pinned).toBe(true);
+  });
+
+  it('pins a canvas: it is listed before the ones that are not, and a new canvas still goes last', async () => {
+    const made = await asOwner('POST', publicPaths.canvases, { name: 'Pinned one' });
+    expect(made.status, JSON.stringify(made.body)).toBe(201);
+    expect(made.body.pinned).toBe(false);
+    const pinned = await asOwner('PATCH', publicPaths.canvas(made.body.id), { pinned: true });
+    expect(pinned.status, JSON.stringify(pinned.body)).toBe(200);
+    expect(pinned.body.pinned).toBe(true);
+    const listed = (await asOwner('GET', publicPaths.canvases)).body.items as { id: string; name: string; order: number }[];
+    expect(listed[0]?.id).toBe(made.body.id);
+    const next = await asOwner('POST', publicPaths.canvases, { name: 'After every one' });
+    expect(next.body.order).toBeGreaterThan(Math.max(...listed.map((canvas) => canvas.order)));
+    await asOwner('PATCH', publicPaths.canvas(made.body.id), { pinned: false });
+    expect(((await asOwner('GET', publicPaths.canvases)).body.items as { id: string }[]).at(-2)?.id).toBe(made.body.id);
+  });
+});
+
+describe('the priority list', () => {
+  const ranked = (): ChangeEvent[] => events.filter((e) => e.type === 'session.ranked');
+  const order = (): string[] => rankedOf(hub.state.sessions).map((s) => s.id);
+
+  it('gives a terminal a place, moves the others in the same step, and closes the gap when one leaves', async () => {
+    const [a, b, c] = [await make(), await make(), await make()];
+    expect(a.rank).toBeNull();
+    expect((await asOwner('PATCH', publicPaths.session(a.id), { rank: 1 })).body.rank).toBe(1);
+    // A place beyond the end is the end.
+    expect((await asOwner('PATCH', publicPaths.session(b.id), { rank: 40 })).body.rank).toBe(2);
+    const before = ranked().length;
+    // The page's route does the same: put first, the two that were there move down, told as one step.
+    expect((await asOwner('PATCH', paths.session(c.id), { rank: 1 })).body.rank).toBe(1);
+    expect(ranked().slice(before)).toEqual([
+      { type: 'session.ranked', sessionId: c.id, rank: 1 },
+      { type: 'session.ranked', sessionId: a.id, rank: 2 },
+      { type: 'session.ranked', sessionId: b.id, rank: 3 },
+    ]);
+    expect(order()).toEqual([c.id, a.id, b.id]);
+    // Moved down one place; a change of something else leaves the list as it was.
+    await asOwner('PATCH', publicPaths.session(c.id), { rank: 2, name: 'Second now' });
+    await asOwner('PATCH', publicPaths.session(a.id), { tags: ['api'] });
+    expect(order()).toEqual([a.id, c.id, b.id]);
+    expect([a, c, b].map((s) => now(s.id).rank)).toEqual([1, 2, 3]);
+    // Null: off the list, and the one after it moves up.
+    expect((await asOwner('PATCH', publicPaths.session(a.id), { rank: null })).body.rank).toBeNull();
+    expect([c, b].map((s) => now(s.id).rank)).toEqual([1, 2]);
+    for (const rank of [0, 1.5, 'first', 101]) expect((await asOwner('PATCH', publicPaths.session(b.id), { rank })).status, JSON.stringify(rank)).toBe(400);
+    expect(order()).toEqual([c.id, b.id]);
+    await asOwner('PATCH', publicPaths.session(c.id), { rank: null });
+    await asOwner('PATCH', publicPaths.session(b.id), { rank: null });
+    expect(order()).toEqual([]);
   });
 });
 

@@ -76,6 +76,7 @@ export type ListCanvasesResult = {
     labels: {
       [key: string]: string;
     };
+    pinned: boolean;
     createdAt: string;
     messagesFrom: string[];
     counts: {
@@ -109,6 +110,7 @@ export type CreateCanvasResult = {
   labels: {
     [key: string]: string;
   };
+  pinned: boolean;
   createdAt: string;
   messagesFrom: string[];
   counts: {
@@ -145,6 +147,7 @@ export type GetCanvasResult = {
   labels: {
     [key: string]: string;
   };
+  pinned: boolean;
   createdAt: string;
   messagesFrom: string[];
   counts: {
@@ -179,6 +182,8 @@ export type UpdateCanvasBody = {
   labels?: {
     [key: string]: string;
   };
+  /** Whether the canvas is pinned: the tabs of pinned canvases stand before the others, each in its own order. */
+  pinned?: boolean;
 };
 
 export type UpdateCanvasResult = {
@@ -190,6 +195,7 @@ export type UpdateCanvasResult = {
   labels: {
     [key: string]: string;
   };
+  pinned: boolean;
   createdAt: string;
   messagesFrom: string[];
   counts: {
@@ -312,6 +318,8 @@ export type ListCanvasSessionsResult = {
     theme: string | null;
     group: string | null;
     groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+    pinned: boolean;
+    rank: number | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -488,6 +496,8 @@ export type StartSessionResult = {
     theme: string | null;
     group: string | null;
     groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+    pinned: boolean;
+    rank: number | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -672,6 +682,8 @@ export type ListSessionsResult = {
     theme: string | null;
     group: string | null;
     groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+    pinned: boolean;
+    rank: number | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -827,6 +839,8 @@ export type GetSessionResult = {
   theme: string | null;
   group: string | null;
   groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+  pinned: boolean;
+  rank: number | null;
   parkedFrom: {
     canvasId: string;
     rect: {
@@ -933,6 +947,10 @@ export type UpdateSessionBody = {
   group?: string | null;
   /** The color of the group the terminal is in: one of the named colors (red, orange, yellow, lime, green, teal, cyan, blue, indigo, purple, pink, brown, gray), or # and six hexadecimal digits in lower case. It is the color of the whole group: every terminal of that group (within the project) is given it in the same step. `null` goes back to the color worked out from the group's name. Left out, a terminal that joins a group takes the color that group has. Refused with 400 for a terminal in no group. */
   groupColor?: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+  /** Whether the terminal is pinned: a pinned terminal stands first in the list of terminals, under a heading of its own. */
+  pinned?: boolean;
+  /** The place of the terminal on the priority list of its project: 1 is first. The terminals from that place on move down by one in the same step, and a place beyond the end is the end. `null` takes the terminal off the list, and the ones after it move up. */
+  rank?: number | null;
 };
 
 export type UpdateSessionResult = {
@@ -999,6 +1017,8 @@ export type UpdateSessionResult = {
   theme: string | null;
   group: string | null;
   groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+  pinned: boolean;
+  rank: number | null;
   parkedFrom: {
     canvasId: string;
     rect: {
@@ -1163,6 +1183,8 @@ export type MoveSessionResult = {
     theme: string | null;
     group: string | null;
     groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+    pinned: boolean;
+    rank: number | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -1327,6 +1349,8 @@ export type ParkSessionResult = {
   theme: string | null;
   group: string | null;
   groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+  pinned: boolean;
+  rank: number | null;
   parkedFrom: {
     canvasId: string;
     rect: {
@@ -1486,6 +1510,8 @@ export type RestoreSessionResult = {
     theme: string | null;
     group: string | null;
     groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+    pinned: boolean;
+    rank: number | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -9648,6 +9674,8 @@ export type ProtectSessionResult = {
   theme: string | null;
   group: string | null;
   groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+  pinned: boolean;
+  rank: number | null;
   parkedFrom: {
     canvasId: string;
     rect: {
@@ -9806,6 +9834,8 @@ export type SetTakesMessagesResult = {
   theme: string | null;
   group: string | null;
   groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+  pinned: boolean;
+  rank: number | null;
   parkedFrom: {
     canvasId: string;
     rect: {
@@ -11677,7 +11707,7 @@ export interface Client {
    */
   getCanvas(args: { canvasId: string } & CallOptions): Promise<GetCanvasResult>;
   /**
-   * Rename, recolor, reorder or relabel a canvas.
+   * Rename, recolor, reorder, relabel, pin or unpin a canvas.
    *
    * `PATCH /v1/canvases/{canvasId}`. Scope: `canvases:write`.
    */
@@ -11719,7 +11749,7 @@ export interface Client {
    */
   getSession(args: { sessionId: string } & CallOptions): Promise<GetSessionResult>;
   /**
-   * Rename or tag a session, change its fields, its color theme, its group or the group's color, or change its pinned note.
+   * Rename or tag a session, change its fields, its color theme, its group or the group's color, pin it, place it on the priority list, or change its pinned note.
    *
    * `PATCH /v1/sessions/{sessionId}`. Scope: `sessions:write`.
    */

@@ -21,14 +21,14 @@ How to create a token, what the scopes mean, the limits and the activity log are
 | [`GET /v1/canvases`](#listcanvases) | List canvases | `read` |
 | [`POST /v1/canvases`](#createcanvas) | Create a canvas | `canvases:write` |
 | [`GET /v1/canvases/{canvasId}`](#getcanvas) | One canvas, with its nodes and frames | `read` |
-| [`PATCH /v1/canvases/{canvasId}`](#updatecanvas) | Rename, recolor, reorder or relabel a canvas | `canvases:write` |
+| [`PATCH /v1/canvases/{canvasId}`](#updatecanvas) | Rename, recolor, reorder, relabel, pin or unpin a canvas | `canvases:write` |
 | [`DELETE /v1/canvases/{canvasId}`](#closecanvas) | Close a canvas | `canvases:write` |
 | [`POST /v1/canvases/{canvasId}/show`](#showcanvas) | Switch an open browser to a canvas | `canvases:write` |
 | [`GET /v1/canvases/{canvasId}/sessions`](#listcanvassessions) | The sessions on a canvas | `read` |
 | [`POST /v1/canvases/{canvasId}/sessions`](#startsession) | Start a session on a canvas | `sessions:write` |
 | [`GET /v1/sessions`](#listsessions) | List every session | `read` |
 | [`GET /v1/sessions/{sessionId}`](#getsession) | One session | `read` |
-| [`PATCH /v1/sessions/{sessionId}`](#updatesession) | Rename or tag a session, change its fields, its color theme, its group or the group's color, or change its pinned note | `sessions:write` |
+| [`PATCH /v1/sessions/{sessionId}`](#updatesession) | Rename or tag a session, change its fields, its color theme, its group or the group's color, pin it, place it on the priority list, or change its pinned note | `sessions:write` |
 | [`DELETE /v1/sessions/{sessionId}`](#endsession) | End a session | `sessions:write` |
 | [`POST /v1/sessions/{sessionId}/move`](#movesession) | Move a session to another canvas | `sessions:write` |
 | [`POST /v1/sessions/{sessionId}/park`](#parksession) | Park a session | `sessions:write` |
@@ -335,6 +335,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
     labels: {
       [key: string]: string;
     };
+    pinned: boolean;
     createdAt: string;
     messagesFrom: string[];
     counts: {
@@ -385,6 +386,7 @@ An API token needs the scope `canvases:write`.
   labels: {
     [key: string]: string;
   };
+  pinned: boolean;
   createdAt: string;
   messagesFrom: string[];
   counts: {
@@ -443,6 +445,7 @@ An API token needs the scope `read`.
   labels: {
     [key: string]: string;
   };
+  pinned: boolean;
   createdAt: string;
   messagesFrom: string[];
   counts: {
@@ -480,9 +483,9 @@ curl -H "Authorization: Bearer $TOKEN" \
 
 ### updateCanvas
 
-`PATCH /v1/canvases/{canvasId}`: Rename, recolor, reorder or relabel a canvas.
+`PATCH /v1/canvases/{canvasId}`: Rename, recolor, reorder, relabel, pin or unpin a canvas.
 
-Send any of `name`, `color`, `order`, `labels`. `labels` replaces the whole set.
+Send any of `name`, `color`, `order`, `labels`, `pinned`. `labels` replaces the whole set. The tabs of pinned canvases stand before the others.
 
 An API token needs the scope `canvases:write`.
 
@@ -498,6 +501,7 @@ An API token needs the scope `canvases:write`.
 | `color` | `("none" \| "red" \| "orange" \| "yellow" \| "lime" \| "green" \| "teal" \|…` | no |  |
 | `order` | `number` | no |  |
 | `labels` | `{ [key: string]: string; }` | no |  |
+| `pinned` | `boolean` | no | Whether the canvas is pinned: the tabs of pinned canvases stand before the others, each in its own order. |
 
 **Answer** `200`:
 
@@ -511,6 +515,7 @@ An API token needs the scope `canvases:write`.
   labels: {
     [key: string]: string;
   };
+  pinned: boolean;
   createdAt: string;
   messagesFrom: string[];
   counts: {
@@ -682,6 +687,8 @@ A list: it answers a page at a time, see `limit` and `cursor`.
     theme: string | null;
     group: string | null;
     groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+    pinned: boolean;
+    rank: number | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -873,6 +880,8 @@ An API token needs the scope `sessions:write`. Sending `command` needs `terminal
     theme: string | null;
     group: string | null;
     groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+    pinned: boolean;
+    rank: number | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -1067,6 +1076,8 @@ A list: it answers a page at a time, see `limit` and `cursor`.
     theme: string | null;
     group: string | null;
     groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+    pinned: boolean;
+    rank: number | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -1243,6 +1254,8 @@ An API token needs the scope `read`.
   theme: string | null;
   group: string | null;
   groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+  pinned: boolean;
+  rank: number | null;
   parkedFrom: {
     canvasId: string;
     rect: {
@@ -1342,9 +1355,9 @@ curl -H "Authorization: Bearer $TOKEN" \
 
 ### updateSession
 
-`PATCH /v1/sessions/{sessionId}`: Rename or tag a session, change its fields, its color theme, its group or the group's color, or change its pinned note.
+`PATCH /v1/sessions/{sessionId}`: Rename or tag a session, change its fields, its color theme, its group or the group's color, pin it, place it on the priority list, or change its pinned note.
 
-Send any of `name`, `tags`, `fields`, `theme`, `group`, `groupColor`, `note`. `tags` and `fields` each replace the whole list; `theme` null clears the terminal's own color theme; `group` null takes the terminal out of its group; `groupColor` is the color of the whole group the terminal is in, given to every terminal of it at once (null: the color worked out from the group's name); what is not sent stays as it was. The pinned note is a note, not a property of the session, so it needs the scope for notes.
+Send any of `name`, `tags`, `fields`, `theme`, `group`, `groupColor`, `pinned`, `rank`, `note`. `pinned` keeps the terminal first in the list of terminals; `rank` is its place on the priority list of its project (1 is first; the terminals from there on move down by one; null takes it off). `tags` and `fields` each replace the whole list; `theme` null clears the terminal's own color theme; `group` null takes the terminal out of its group; `groupColor` is the color of the whole group the terminal is in, given to every terminal of it at once (null: the color worked out from the group's name); what is not sent stays as it was. The pinned note is a note, not a property of the session, so it needs the scope for notes.
 
 An API token needs the scope `sessions:write`. Sending `note` needs `notes:write` instead, or as well when other fields are sent.
 
@@ -1363,6 +1376,8 @@ An API token needs the scope `sessions:write`. Sending `note` needs `notes:write
 | `theme` | `string \| null` | no | The color theme the terminal's body is drawn in, whatever the page is drawn in: one of the IDs of the color themes, built-in or a theme file the server has read (another is refused with 400). `null` clears it: the terminal is then drawn in the default for terminals, or as the page is. |
 | `group` | `string \| null` | no | The name of the group the terminal is in: terminals with the same group name (within a project) are one group, on whatever canvas they are. `null` takes the terminal out of its group. |
 | `groupColor` | `("red" \| "orange" \| "yellow" \| "lime" \| "green" \| "teal" \| "cyan" \|…` | no | The color of the group the terminal is in: one of the named colors (red, orange, yellow, lime, green, teal, cyan, blue, indigo, purple, pink, brown, gray), or # and six hexadecimal digits in lower case. It is the color of the whole group: every terminal of that group (within the project) is given it in the same step. `null` goes back to the color worked out from the group's name. Left out, a terminal that joins a group takes the color that group has. Refused with 400 for a terminal in no group. |
+| `pinned` | `boolean` | no | Whether the terminal is pinned: a pinned terminal stands first in the list of terminals, under a heading of its own. |
+| `rank` | `number \| null` | no | The place of the terminal on the priority list of its project: 1 is first. The terminals from that place on move down by one in the same step, and a place beyond the end is the end. `null` takes the terminal off the list, and the ones after it move up. |
 
 **Answer** `200`:
 
@@ -1431,6 +1446,8 @@ An API token needs the scope `sessions:write`. Sending `note` needs `notes:write
   theme: string | null;
   group: string | null;
   groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+  pinned: boolean;
+  rank: number | null;
   parkedFrom: {
     canvasId: string;
     rect: {
@@ -1637,6 +1654,8 @@ An API token needs the scope `sessions:write`.
     theme: string | null;
     group: string | null;
     groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+    pinned: boolean;
+    rank: number | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -1825,6 +1844,8 @@ An API token needs the scope `sessions:write`.
   theme: string | null;
   group: string | null;
   groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+  pinned: boolean;
+  rank: number | null;
   parkedFrom: {
     canvasId: string;
     rect: {
@@ -2008,6 +2029,8 @@ An API token needs the scope `sessions:write`.
     theme: string | null;
     group: string | null;
     groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+    pinned: boolean;
+    rank: number | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -12143,6 +12166,8 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
   theme: string | null;
   group: string | null;
   groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+  pinned: boolean;
+  rank: number | null;
   parkedFrom: {
     canvasId: string;
     rect: {
@@ -12322,6 +12347,8 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
   theme: string | null;
   group: string | null;
   groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+  pinned: boolean;
+  rank: number | null;
   parkedFrom: {
     canvasId: string;
     rect: {

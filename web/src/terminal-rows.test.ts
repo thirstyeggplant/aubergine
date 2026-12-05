@@ -49,7 +49,7 @@ function session(name: string, extra: Partial<Session> = {}): Session {
     noteLog: [],
     agent: null,
     parkedFrom: null, peopleOnly: false, typedBy: null,
-    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null,
+    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, pinned: false, rank: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null,
     lastInputAt: null,
     lastOutputAt: null,
     tags: [], fields: [],
@@ -256,6 +256,26 @@ describe('grouping and sorting', () => {
     expect(shape(buildItems(across, view({ grouping: 'group', collapsedGroups: ['set:release', 'no-group'] })))).toEqual(['{archive 1}', 'old', '{release 2 folded}', '[In no group 2 !1 folded]']);
     // With no group at all, the list by group is the rows alone.
     expect(shape(buildItems(rows, view({ grouping: 'group' })))).toEqual(['api', 'db', 'web', 'builder', 'old']);
+  });
+
+  it('puts the pinned terminals first under their own heading, in every layout, and lays the rest out as before', () => {
+    let next = app;
+    for (const s of app.sessions) if (s.name === 'db' || s.name === 'builder') next = applyEvent(next, { type: 'session.pinned', sessionId: s.id, pinned: true });
+    const pinned = createRowSelector()(next);
+    expect(shape(buildItems(pinned, view()))).toEqual(['[Pinned 2 !1]', 'db', 'builder', '[Main 2]', '(Backend)', 'api', 'web', '[Parked 1]', 'old']);
+    expect(shape(buildItems(pinned, view({ grouping: 'flat', sort: 'name' })))).toEqual(['[Pinned 2 !1]', 'builder', 'db', 'api', 'old', 'web']);
+    expect(shape(buildItems(pinned, view({ grouping: 'group' })))).toEqual(['[Pinned 2 !1]', 'db', 'builder', 'api', 'web', 'old']);
+    // Folded, the heading stays and its terminals are not listed or walked.
+    const folded = buildItems(pinned, view({ collapsedGroups: ['pinned'] }));
+    expect(shape(folded)).toEqual(['[Pinned 2 !1 folded]', '[Main 2]', '(Backend)', 'api', 'web', '[Parked 1]', 'old']);
+    expect(navigationOrder(folded).map((o) => app.sessions.find((s) => s.id === o.sessionId)?.name)).toEqual(['api', 'web']);
+    // Tab walks the pinned ones first.
+    expect(navigationOrder(buildItems(pinned, view())).map((o) => app.sessions.find((s) => s.id === o.sessionId)?.name)).toEqual(['db', 'builder', 'api', 'web']);
+    // A pinned terminal whose group is folded away stays with its group.
+    for (const s of app.sessions) if (s.name === 'db') next = applyEvent(next, { type: 'session.grouped', sessionId: s.id, group: 'release', color: null });
+    expect(shape(buildItems(createRowSelector()(next), view({ collapsedGroups: ['set:release'] })))).toEqual(['[Pinned 1]', 'builder', '[Main 3 !1]', '(Backend)', 'api', '{release 1 !1 folded}', 'web', '[Parked 1]', 'old']);
+    // With none pinned there is no heading.
+    expect(shape(buildItems(rows, view())).some((line) => line.startsWith('[Pinned'))).toBe(false);
   });
 
   it('groups by canvas in tab order, frames as sub-headings, parked last', () => {

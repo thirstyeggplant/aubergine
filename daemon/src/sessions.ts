@@ -47,6 +47,8 @@ import {
   isLocalHost,
   projectById,
   groupChange,
+  rankChange,
+  type RankChange,
   type GroupChange,
   type GroupColor,
 } from '@aubergine/shared';
@@ -261,14 +263,32 @@ export class Sessions {
     this.grouping(sessionId, changes);
   }
 
+  /** What a change of a terminal's place on the priority list comes to for the terminals of its project. Throws where the list is full. */
+  private ranking(sessionId: string, changes: Pick<UpdateSessionRequest, 'rank'>): RankChange[] {
+    const session = this.find(sessionId);
+    if (changes.rank === undefined) return [];
+    const result = rankChange(this.hub.state.sessions.filter((s) => s.projectId === session.projectId), sessionId, changes.rank);
+    if ('problem' in result) throw new BadInputError(result.problem);
+    return result.changes;
+  }
+
+  /** Refuses, before anything is changed, a place on a priority list that is full. */
+  checkRank(sessionId: string, changes: Pick<UpdateSessionRequest, 'rank'>): void {
+    this.ranking(sessionId, changes);
+  }
+
   update(sessionId: string, changes: UpdateSessionRequest): Session {
     const grouping = this.grouping(sessionId, changes);
+    const ranking = this.ranking(sessionId, changes);
     if (changes.name !== undefined) this.hub.emit({ type: 'session.renamed', sessionId, name: changes.name });
     if (changes.note !== undefined) this.hub.emit({ type: 'session.noted', sessionId, note: changes.note });
     if (changes.tags !== undefined) this.hub.emit({ type: 'session.tagged', sessionId, tags: changes.tags });
     if (changes.theme !== undefined) this.hub.emit({ type: 'session.themed', sessionId, theme: changes.theme });
     // A group's color is every member's: the terminals of the group that carried another are changed in the same step.
     if (grouping.length > 0) this.hub.atomically(() => grouping.forEach((change) => this.hub.emit({ type: 'session.grouped', ...change })));
+    if (changes.pinned !== undefined && changes.pinned !== this.find(sessionId).pinned) this.hub.emit({ type: 'session.pinned', sessionId, pinned: changes.pinned });
+    // The places of a priority list have no gaps: the terminals that move for this one are changed in the same step.
+    if (ranking.length > 0) this.hub.atomically(() => ranking.forEach((change) => this.hub.emit({ type: 'session.ranked', ...change })));
     // What is sent is the owner's, except a field sent as it stood, which keeps who set it.
     if (changes.fields !== undefined) this.hub.emit({ type: 'session.fields', sessionId, fields: ownerSetFields(this.find(sessionId).fields, changes.fields) });
     return this.find(sessionId);
@@ -377,9 +397,10 @@ export class Sessions {
     const project = projectById(this.hub.state, projectId);
     if (!project) throw new NotFoundError(`No project ${projectId}`);
     if (project.state !== 'open') throw new ConflictError('This project is archived: nothing is made in it. Reopen it first.');
-    const last = this.listCanvases().at(-1);
+    // After every tab there is: the pinned ones stand first whatever their order, so the last in tab order is not always the highest.
+    const highest = Math.max(0, ...this.listCanvases().map((c) => c.order));
     const canvas: Canvas = {
-      ...newCanvas(projectId, input.name, (last?.order ?? 0) + 1),
+      ...newCanvas(projectId, input.name, highest + 1),
       ...(input.color ? { color: input.color } : {}),
       ...(input.labels ? { labels: input.labels } : {}),
     };
@@ -863,7 +884,7 @@ export class Sessions {
       noteLog: [],
       agent: null,
       parkedFrom: null, peopleOnly: false, typedBy: null,
-    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null,
+    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, pinned: false, rank: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null,
       lastInputAt: null,
       lastOutputAt: null,
       tags, fields: [],

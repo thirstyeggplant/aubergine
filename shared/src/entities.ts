@@ -16,6 +16,7 @@ import { TerminalFields } from './fields';
 import { ProjectThemes, ThemeId } from './themes';
 import { Tags } from './tags';
 import { GroupName } from './groups';
+import { Rank } from './priority';
 
 import { Found, LINKS_MAX, SessionLink, Suggested, Written } from './links';
 
@@ -284,6 +285,10 @@ export const Session = z.object({
   group: GroupName.nullable().default(null),
   /** The color chosen for its group, or null: the group's color is then worked out from its name. Every terminal of a group carries the same one (`groupChange`); null while it is in no group. */
   groupColor: GroupColor.nullable().default(null),
+  /** Pinned: it stands first in the list of terminals, under a heading of its own. Not terminal content, and not written into a project file. */
+  pinned: z.boolean().default(false),
+  /** Its place on the priority list of its project (1 is first), or null where it is not on it. Kept without gaps by `rankChange`. Not terminal content, and not written into a project file. */
+  rank: Rank.nullable().default(null),
   /** For a parked session: the canvas it came from and where it sat there. */
   parkedFrom: ParkedPlace.nullable().default(null),
   /** "People only": no token may read this terminal or type into it, whatever its scopes. Only the owner changes this. */
@@ -383,6 +388,8 @@ export const Canvas = z.object({
   /** Position among the tabs; lower comes first. Any number: reordering picks one between its neighbours. */
   order: z.number().finite(),
   labels: Labels.default({}),
+  /** Pinned: its tab stands before the tabs that are not, whatever their order. */
+  pinned: z.boolean().default(false),
   createdAt: Timestamp,
   layout: Layout,
   /**
@@ -443,6 +450,7 @@ export function newCanvas(projectId: string, name: string, order: number, now: D
     createdAt: now.toISOString(),
     layout: { nodes: [], frames: [] },
     messagesFrom: [],
+    pinned: false,
   };
 }
 
@@ -460,9 +468,12 @@ export function createInitialState(now: Date = new Date()): AppState {
   return { organization, workspace, projects: [project], sharing: {}, sessions: [], canvases: [newCanvas(project.id, FIRST_CANVAS_NAME, 0, now)], tokens: [], devices: [], workflows: [], runs: [], drafts: [], shelf: [], repositoryAccepted: [], library: { sources: [], installed: [], requests: [] }, environments: [], queue: QueueState.parse({}), schedules: SchedulesState.parse({}), themeProposals: { waiting: [], decided: [] } };
 }
 
+/** Tab order: the pinned canvases first, then each by its `order`. The one rule of which tab comes before which. */
+export const byTabOrder = (a: Canvas, b: Canvas): number => Number(b.pinned) - Number(a.pinned) || a.order - b.order || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
+
 /** Canvases in tab order. */
 export function sortedCanvases(state: AppState): Canvas[] {
-  return [...state.canvases].sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  return [...state.canvases].sort(byTabOrder);
 }
 
 /** The canvas a session is on, with its node there. Null for a parked session. */

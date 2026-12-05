@@ -66,6 +66,7 @@ const EVERYTHING = [
   'session_start',
   'session_move',
   'session_park',
+  'session_group',
   'note_write',
   'workflow_run',
   'element_run',
@@ -422,6 +423,7 @@ describe.runIf(ZSH)('aubergine mcp, through the protocol', () => {
       await until('the new shell', async () => (await runtime.snapshot(startedSession.data.sessionId)).includes('ready>'));
       await ok('session_move', { session: 'made by a tool', canvas: 'Second' });
       expect(hub.state.canvases.find((c) => c.id === second.id)?.layout.nodes.map((n) => n.sessionId)).toContain(startedSession.data.sessionId);
+      expect((await ok('session_group', { session: 'made by a tool', group: 'tools', color: 'teal' })).data).toMatchObject({ group: 'tools', groupColor: 'teal' });
       await ok('session_park', { session: 'made by a tool' });
       expect(hub.state.sessions.find((s) => s.id === startedSession.data.sessionId)?.state).toBe('parked');
 
