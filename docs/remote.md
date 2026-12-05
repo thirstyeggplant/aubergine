@@ -415,7 +415,7 @@ A server can let a person in on the word of a directory its owner named, so that
 }
 ```
 
-- `address` is the directory's file, by the same rule as a directory added in the page. `keys` are one to three Ed25519 public keys the directory publishes (43 characters each); more than one is for the days a directory changes its key. `name` is your own word for it, shown in `aubergine doctor` and written on the devices it let in.
+- `address` is the address the directory signs its statements with: the directory says which (its file's address, or its origin), and a directory that offers this gives you the whole entry to copy. `keys` are one to three Ed25519 public keys the directory publishes (43 characters each); more than one is for the days a directory changes its key. `name` is your own word for it, shown in `aubergine doctor` and written on the devices it let in.
 - `role` is the most a person it vouches for may be here: `watcher` (the usual one: looks and changes nothing) or `owner`. The server gives the lesser of this and what the directory said of the person.
 - **`owner` means a shell on this computer for everyone that directory vouches for.** `aubergine doctor` says so on a line for each directory, every time.
 - **Whoever holds a directory's key can let anyone in, with that entry's role.** The server checks a signature; it does not know who the person is. Name a directory as you would hand out codes, and remove the entry and start the server again to stop believing it. Devices it already let in stay until revoked (Settings → Devices, or `aubergine device revoke`).
@@ -436,7 +436,7 @@ For whoever writes such a directory:
 3. A statement is `v1.<P>.<S>`, at most 4096 characters. `P` is the base64url (no padding) of this JSON; `S` is the base64url of the Ed25519 signature over the ASCII text `aubergine-statement.v1.` followed by `P`:
 
    ```json
-   { "aubergineStatement": 1, "directory": "<the file's address>", "server": "<origin>", "page": "<origin>", "person": "Ada", "role": "watcher", "id": "<16 to 64 of a-z and 0-9, new each time>", "from": 1796342400, "until": 1796342520 }
+   { "aubergineStatement": 1, "directory": "<the address servers are told to write>", "server": "<origin>", "page": "<origin>", "person": "Ada", "role": "watcher", "id": "<16 to 64 of a-z and 0-9, new each time>", "from": 1796342400, "until": 1796342520 }
    ```
 
    `from` and `until` are seconds, at most 120 apart. Base64url is taken in its one canonical spelling only: the spare bits of a last character are zero. `person` is one line of at most 80 characters.
@@ -444,7 +444,7 @@ For whoever writes such a directory:
 
 What the server holds a statement to: signed by a key of the entry with that `directory` address; for exactly the origin the request came in under, and the origin of the page that sent it; within its two minutes (half a minute of slack for clocks); made after this server started; never seen before. A statement is taken once. Every refusal is the same `401`, and more than 20 tries a minute are answered `429`. The device it makes is a linked page's, for the `person` the statement names: a word carried from the directory, not something this server checked. Each is a line in the activity log, the refusals too.
 
-Tried with a stand-in directory served by the browser test, whose key the test makes, in Chromium. Not tried: a real directory, a real company sign-in behind it, Safari and Firefox.
+Tried with a stand-in directory served by the browser test, whose key the test makes, in Chromium; and once, on 2026-12-04, with a directory service written by someone else to this contract, run on the same computer with a sign-in that asks nothing: listed, a statement asked for, the server linked as a watcher. Not tried: a directory on another computer or over HTTPS, a real company sign-in behind it, Safari and Firefox.
 
 ### Afterwards
 
