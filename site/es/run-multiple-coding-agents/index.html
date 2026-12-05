@@ -148,6 +148,7 @@
     <p>Escribe una tarea una vez y ponla en la <a href="../queue-and-schedules/">cola</a>. Un agente libre la toma cuando tú lo digas, con un límite de cuántas se ejecutan a la vez. Para el trabajo que se repite, define una programación. Los agentes pueden proponer tareas y hacerte preguntas, pero nada empieza hasta que lo aceptas.</p>
     <h2>4. Mantén separados los cambios de cada agente</h2>
     <p>Dos agentes en una misma carpeta editan los mismos archivos. Inicia cada uno en su propia <a href="../working-copies/">copia de trabajo</a>: un checkout aparte en su propia rama, para que puedas leer el trabajo de cada agente por separado. Aubergine nunca hace merge, push ni rebase por ti.</p>
+    <p>Cada terminal lleva una insignia con las líneas añadidas y eliminadas en su carpeta y sus pull requests. Púlsala para leer cada rama en la que trabajó ese terminal, archivo por archivo. Se deduce de los archivos, no de quién los escribió: dos terminales en una misma carpeta muestran lo mismo.</p>
     <h2>5. Dales pasos a los agentes y decide en los puntos de control</h2>
     <p>Un flujo de trabajo es una lista ordenada de pasos que sigue un agente, con una franja que muestra dónde está. Un paso puede esperar a que lo apruebes o lo devuelvas. Todas las ejecuciones en curso aparecen en un solo tablero.</p>
     <h2>Lo que no hace</h2>
