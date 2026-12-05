@@ -1997,7 +1997,7 @@ test('the side panel shows one section at a time with all of its height, says ho
   await expect(page.getByTestId('panel-switcher-count')).not.toHaveText('0');
   await head.click();
   const menu = page.getByTestId('panel-menu');
-  expect(await menu.getByTestId('panel-tab').evaluateAll((all) => all.map((t) => (t as HTMLElement).dataset.section))).toEqual(['terminals', 'for-you', 'workflows', 'copies', 'messages']);
+  expect(await menu.getByTestId('panel-tab').evaluateAll((all) => all.map((t) => (t as HTMLElement).dataset.section))).toEqual(['terminals', 'for-you', 'workflows', 'copies', 'messages', 'log']);
   // The terminals come first and are what shows: their line is the one marked.
   await expect(menu.locator('[data-section="terminals"]')).toHaveAttribute('aria-checked', 'true');
   await page.keyboard.press('Escape');
@@ -2009,10 +2009,10 @@ test('the side panel shows one section at a time with all of its height, says ho
   ] as const) {
     await page.setViewportSize({ width, height });
     if (process.env.PANEL_SHOT) await page.screenshot({ path: process.env.PANEL_SHOT + '-' + String(width) + '.png' });
-    for (const id of ['terminals', 'for-you', 'workflows', 'copies', 'messages']) {
+    for (const id of ['terminals', 'for-you', 'workflows', 'copies', 'messages', 'log']) {
       await showSection(page, id);
       // The head says which one shows.
-      await expect(page.getByTestId('panel-switcher-name')).toHaveText({ terminals: 'Terminals', 'for-you': 'For you', workflows: 'Runs', copies: 'Working copies', messages: 'Messages' }[id] ?? '');
+      await expect(page.getByTestId('panel-switcher-name')).toHaveText({ terminals: 'Terminals', 'for-you': 'For you', workflows: 'Runs', copies: 'Working copies', messages: 'Messages', log: 'Log' }[id] ?? '');
       // One section, and it reaches the bottom of the panel: nothing is squeezed and nothing is cut off.
       const measured = await page.evaluate(() => {
         const panel = document.querySelector('[data-testid="side-panel"]') as HTMLElement;
@@ -3788,7 +3788,7 @@ test('one look: the canvas page and every screen use the two control heights (an
   await page.keyboard.press('Escape');
 
   // The side panel's other parts.
-  for (const id of ['terminals', 'for-you', 'workflows', 'copies', 'messages']) {
+  for (const id of ['terminals', 'for-you', 'workflows', 'copies', 'messages', 'log']) {
     await showSection(page, id);
     expect(await measureLook(page), `panel part ${id}`).toEqual([]);
   }
@@ -3835,7 +3835,7 @@ test('simpler surfaces: the list starts near the top, a name is not cut, one pri
   await expect(node.getByRole('menuitem', { name: /^Park / })).toHaveCount(0);
   await reached(page.getByTestId('tabbar-new-more'), ['tabbar-new-here', 'tabbar-new-tab'], page.getByTestId('tabbar-new-menu'));
   await reached(page.getByTestId('list-more'), ['scope-this', 'scope-all', 'waiting', 'busy', 'unread', 'layout-canvas', 'layout-flat-canvas', 'layout-flat-updated', 'layout-flat-typed', 'layout-flat-name', 'list-density'], page.getByTestId('list-more-filters'));
-  await reached(page.getByTestId('panel-switcher'), ['terminals', 'for-you', 'workflows', 'copies', 'messages'], page.getByTestId('panel-menu'));
+  await reached(page.getByTestId('panel-switcher'), ['terminals', 'for-you', 'workflows', 'copies', 'messages', 'log'], page.getByTestId('panel-menu'));
   await reached(page.getByTestId('tab-more'), ['tab-rename', 'tab-messaging'], page.getByTestId('tab-menu'));
   await reached(page.getByTestId('row-more'), ['row-open-desktop'], page.getByTestId('list-row'));
 
@@ -6353,7 +6353,7 @@ test('tabs and panel: a new browser has the panel folded to a rail, the bar of t
   await head.click();
   const menu = fresh.getByTestId('panel-menu');
   const lines = await menu.locator('[role="menuitemradio"]').evaluateAll((all) => all.map((line) => ({ id: line.getAttribute('data-section'), says: (line.querySelector('small')?.textContent ?? '').length > 10, checked: line.getAttribute('aria-checked') })));
-  expect(lines.map((line) => line.id)).toEqual(['terminals', 'for-you', 'workflows', 'copies', 'messages']);
+  expect(lines.map((line) => line.id)).toEqual(['terminals', 'for-you', 'workflows', 'copies', 'messages', 'log']);
   expect(lines.every((line) => line.says)).toBe(true);
   expect(lines.filter((line) => line.checked === 'true').map((line) => line.id)).toEqual(['terminals']);
   await expect(menu.locator('[data-section="terminals"]').getByTestId('section-count')).toHaveText('2');
@@ -9088,4 +9088,46 @@ test('dragging arranges: a terminal dropped on another in the list stands before
   await expect(tabOf(neighbour)).toHaveClass(/drop-after/);
   await page.mouse.up();
   await expect.poll(tabOrder).toEqual(start);
+});
+
+test('the log of every terminal: entries from two terminals in one list, the decisions alone, and an entry leads to its terminal', async ({ page }) => {
+  const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+  await page.goto(`/auth?token=${token}`);
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+  const origin = new URL(page.url()).origin;
+  const canvasId = /\/c\/([0-9a-f-]+)$/.exec(page.url())?.[1] ?? '';
+  const made: string[] = [];
+  for (const name of ['log one', 'log two']) {
+    const answer = await page.request.post('/api/v1/sessions', { headers: { origin, 'sec-fetch-site': 'same-origin' }, data: { name, canvasId, cwd: mkdtempSync(path.join(tmpdir(), 'aubergine-e2e-log-')) } });
+    expect(answer.ok()).toBe(true);
+    made.push(((await answer.json()) as { session: { id: string } }).session.id);
+  }
+  const [one, two] = made as [string, string];
+  const add = async (sessionId: string, data: object): Promise<void> => {
+    expect((await page.request.post(`/v1/sessions/${sessionId}/notes`, { headers: { origin }, data })).status()).toBe(201);
+  };
+  await add(one, { text: 'Read the failing test.' });
+  await add(two, { text: 'Kept the old parser: the new one fails on nested lists.', kind: 'decision' });
+  await add(one, { text: 'The fix is in.' });
+
+  await showSection(page, 'log');
+  const section = page.getByTestId('log-section');
+  const mine = section.getByTestId('log-entry').filter({ hasText: /Read the failing test|Kept the old parser|The fix is in/ });
+  // The newest first, each with its terminal's name.
+  await expect(mine).toHaveCount(3);
+  expect(await mine.evaluateAll((all) => all.map((entry) => entry.querySelector('[data-testid="log-terminal"]')?.textContent))).toEqual(['log one', 'log two', 'log one']);
+  await expect(mine.nth(1)).toHaveAttribute('data-kind', 'decision');
+  await expect(mine.nth(1)).toContainText('decided');
+  if (process.env.LOG_SHOT) await page.screenshot({ path: process.env.LOG_SHOT });
+
+  // The decisions alone.
+  await section.getByTestId('log-decisions').click();
+  await expect(section.getByTestId('log-entry').filter({ hasText: 'Kept the old parser' })).toHaveCount(1);
+  await expect(section.getByTestId('log-entry').filter({ hasText: 'The fix is in' })).toHaveCount(0);
+
+  // The name on an entry opens that terminal's details.
+  await section.getByTestId('log-entry').filter({ hasText: 'Kept the old parser' }).getByTestId('log-terminal').click();
+  await expect(page.getByTestId('note-drawer').or(page.getByTestId('details-summary')).first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  for (const id of made) await page.request.delete(`/v1/sessions/${id}`, { headers: { origin } });
 });

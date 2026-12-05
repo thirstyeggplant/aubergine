@@ -187,7 +187,7 @@ Every command is listed under [Command line](#command-line). These are the every
 | `aubergine here` | Put the terminal you are in on the canvas (`--claude` starts Claude Code in it) |
 | `aubergine scan` | List open terminals that are not on the canvas yet |
 | `aubergine attach <name>` | Show one of the canvas's terminals in this window of your terminal application |
-| `aubergine note "…"` | Inside a terminal: add a line to its notes |
+| `aubergine note "…"` | Inside a terminal: add a line to its notes (`--decision` first marks it as a decision) |
 
 **Workflows**
 
@@ -961,6 +961,14 @@ A terminal's notes sit beside its terminal, to the right, and are open unless yo
 aubergine note "migrations done, starting the backfill"
 ```
 
+An entry can be marked as a decision: what was chosen, and why. An agent does it from inside its terminal (the guide for agents tells it to), and the log says "agent decided":
+
+```sh
+aubergine note --decision "Kept the old parser: the new one fails on nested lists."
+```
+
+**Log**, in the side panel's menu, is the log of every terminal of the project in one list, the newest first: who wrote each entry, in which terminal, and when. **Decisions** there lists the decisions alone. The name of a terminal on an entry opens that terminal's details. It lists the newest 200 entries; each terminal's own log has all of its own. A log belongs to its terminal: ending a terminal for good removes its log with it, and parking a terminal keeps it. What an agent writes into files stays where the agent wrote it; Aubergine has no folder of its own for documents.
+
 The palette searches both the summary and the log.
 
 ### What a terminal says about itself: links
@@ -1681,6 +1689,7 @@ aubergine tell <session> <text>   send a message to a terminal, for its agent to
 aubergine inbox                inside a session: its unread messages, which are then read
 aubergine reply <id> <text>    inside a session: answer a message it received
 aubergine note <text>          inside a session: add an entry to its note log
+aubergine note --decision <text>   the same, marked as a decision: what was chosen, and why
 aubergine describe [--name "…"] [--summary "…"]
                                inside a session: name its terminal after the work and keep its summary true
 aubergine link add <address> [--label "…"] [--kind <kind>] | remove <address or label> | list

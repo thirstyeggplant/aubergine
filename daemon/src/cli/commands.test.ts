@@ -61,7 +61,10 @@ describe('parseCommand', () => {
     expect(parseCommand(['copies', 'discard', 'fix it', '--yes'])).toEqual({ name: 'copies', words: ['discard', 'fix it', '--yes'] });
     expect(parseCommand(['where'])).toEqual({ name: 'where' });
     expect(parseCommand(['attach', 'api'])).toEqual({ name: 'attach', query: 'api' });
-    expect(parseCommand(['note', 'tests', 'pass'])).toEqual({ name: 'note', text: 'tests pass' });
+    expect(parseCommand(['note', 'tests', 'pass'])).toEqual({ name: 'note', text: 'tests pass', decision: false });
+    expect(parseCommand(['note', '--decision', 'Kept the old parser:', 'the new one is slower.'])).toEqual({ name: 'note', text: 'Kept the old parser: the new one is slower.', decision: true });
+    // Only the first word is an option: the rest is the entry as typed.
+    expect(parseCommand(['note', 'ran', 'with', '--decision'])).toEqual({ name: 'note', text: 'ran with --decision', decision: false });
     expect(parseCommand(['scan'])).toEqual({ name: 'scan' });
     expect(parseCommand(['import'])).toEqual({ name: 'import', terminals: [], all: false, dryRun: false, canvas: null });
     expect(parseCommand(['import', '--dry-run', '--all'])).toEqual({ name: 'import', terminals: [], all: true, dryRun: true, canvas: null });
@@ -76,6 +79,7 @@ describe('parseCommand', () => {
   it('rejects what it does not understand', () => {
     expect(() => parseCommand(['attach'])).toThrow(UsageError);
     expect(() => parseCommand(['note'])).toThrow(UsageError);
+    expect(() => parseCommand(['note', '--decision'])).toThrow(UsageError);
     expect(() => parseCommand(['hook', 'explode'])).toThrow(UsageError);
     expect(() => parseCommand(['hooks'])).toThrow(UsageError);
     expect(() => parseCommand(['import', '--force'])).toThrow(/does not know --force/);
