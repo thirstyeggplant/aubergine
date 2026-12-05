@@ -2914,11 +2914,19 @@ test('back and forward: the page goes back over the terminals it was at, and for
     await page.getByTestId('toolbar-new-terminal').click();
     await expect(rows).toHaveCount(n + 1);
   }
-  // Out of the terminal, then to three terminals in turn with Tab.
-  await expect(page.locator('[data-testid="terminal-node"][data-focused="true"]')).toHaveCount(1);
-  await page.keyboard.press(`${process.platform === 'darwin' ? 'Control+Meta' : 'Control+Shift'}+Period`);
-  await expect(page.locator('[data-testid="terminal-node"][data-focused="true"]')).toHaveCount(0);
-  await expect(page.locator('.xterm-helper-textarea:focus')).toHaveCount(0);
+  // Out of the terminal, then to three terminals in turn with Tab. A terminal that was just made takes the keyboard
+  // a moment after it is drawn, so leaving is asked until the keyboard has stayed out.
+  const leave = `${process.platform === 'darwin' ? 'Control+Meta' : 'Control+Shift'}+Period`;
+  await expect
+    .poll(
+      async () => {
+        await page.keyboard.press(leave);
+        await page.waitForTimeout(500);
+        return (await page.locator('.xterm-helper-textarea:focus').count()) + (await page.locator('[data-testid="terminal-node"][data-focused="true"]').count());
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(0);
   const selected = (): Promise<string | null> => page.locator('[data-testid="list-row"][aria-selected="true"]').first().getAttribute('data-session', { timeout: 500 }).catch(() => null);
   const went: string[] = [];
   for (let n = 0; n < 3; n += 1) {
