@@ -103,7 +103,7 @@
       "url": "https://thirstyeggplant.com/ar/claude-code-notifications/",
       "mainEntityOfPage": "https://thirstyeggplant.com/ar/claude-code-notifications/",
       "datePublished": "2026-11-25",
-      "dateModified": "2026-11-25",
+      "dateModified": "2026-12-05",
       "inLanguage": "ar",
       "author": { "@id": "https://github.com/thirstyeggplant#organization" },
       "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
@@ -123,7 +123,7 @@
       "@id": "https://thirstyeggplant.com/ar/claude-code-notifications/#faq",
       "mainEntity": [
         { "@type": "Question", "name": "كيف أتلقى إشعارًا حين ينتهي Claude Code؟", "acceptedAnswer": { "@type": "Answer", "text": "شغّل Claude Code من Aubergine، ثم فعّل Notify me on the desktop when a terminal starts waiting تحت Settings → Notifications. عندها تُظهر الصفحة المفتوحة إشعارًا من المتصفح حين تبدأ طرفية انتظارك أو ينتهي وكيلها. ودون إشعار، تقول الطرفية finished." } },
-        { "@type": "Question", "name": "هل يمكن أن يُصدر Claude Code صوتًا حين يحتاج إلى مدخلات؟", "acceptedAnswer": { "@type": "Answer", "text": "لا يُصدر Aubergine أي صوت. ويُصدر الإشعار صوتًا إن جعله متصفحك أو نظامك يفعل ذلك. ويستطيع خطاف من عندك في إعدادات Claude Code الخاصة بك أن يُصدر صوتًا؛ ولا يكتب Aubergine في تلك الإعدادات أبدًا." } },
+        { "@type": "Question", "name": "هل يمكن أن يُصدر Claude Code صوتًا حين يحتاج إلى مدخلات؟", "acceptedAnswer": { "@type": "Answer", "text": "Yes, once you switch it on: tick Play a short sound in Settings, and the open page plays two notes when a terminal starts waiting for you and one when its agent has finished. It is off at first and plays nothing while no Aubergine page is open. A hook of your own in your Claude Code settings can play one too; Aubergine never writes to those settings." } },
         { "@type": "Question", "name": "كيف أعرف أيّ جلسة Claude Code تنتظر حين أشغّل عدة جلسات؟", "acceptedAnswer": { "@type": "Answer", "text": "في Aubergine يكون حدّ الطرفية المنتظرة وحالتها بلون الانتظار، ويقول صفّها في القائمة waiting for you، ويقول العدد بجانب For you كم شيئًا ينتظر. وينتقل W إلى التالية." } },
         { "@type": "Question", "name": "هل أتلقى إشعارًا والمتصفح مغلق؟", "acceptedAnswer": { "@type": "Answer", "text": "لا. تأتي الإشعارات من صفحة Aubergine مفتوحة. والحالة محفوظة، فتكون الطرفيات المنتظرة معلَّمة حين تفتح الصفحة من جديد." } },
         { "@type": "Question", "name": "هل يعمل مع وكلاء غير Claude Code؟", "acceptedAnswer": { "@type": "Answer", "text": "ليس من تلقاء نفسه: الخطافات مبنية لـ Claude Code. ويستطيع أي وكيل آخر أن يبلّغ بالشيء نفسه بالأوامر aubergine attention waiting وworking وdone حين تطلب منه تعليماته ذلك؛ ويطبع aubergine guide --snippet الأسطر اللازمة لتلك التعليمات." } }
@@ -164,7 +164,7 @@
 
     <h2>ما لا يفعله</h2>
     <ul>
-      <li><strong>لا صوت خاصًا به.</strong> لا يُصدر Aubergine أي صوت. ولا يُصدر الإشعار صوتًا إلا إن كان متصفحك أو نظامك يفعل ذلك للإشعارات.</li>
+      <li><span lang="en" dir="ltr"><strong>A sound only if you switch it on.</strong> Settings has a tick for a short sound: two notes when a terminal starts waiting for you, one when its agent has finished. It is off at first, is remembered by that browser, and plays only while an Aubergine page is open there.</span></li>
       <li><strong>لا شيء ما دامت لا توجد صفحة مفتوحة.</strong> تأتي الإشعارات من صفحة Aubergine مفتوحة في متصفحك؛ ولا يرسل الخادم أيًّا منها بنفسه. وإذا أُغلقت كل الصفحات، تظل الطرفية تقول <strong>waiting for you</strong>، ويكون العدد موجودًا حين تفتح الصفحة.</li>
       <li><strong>لا إشعارات فورية إلى الهاتف.</strong> لا يوجد تطبيق ولا خدمة إشعارات فورية. يمكن إقران متصفح الهاتف ليفتح الصفحة نفسها؛ راجع <a href="../check-agents-from-your-phone/">اطّلع على وكلائك من هاتفك</a>، ولم يُجرَّب ذلك على هاتف حقيقي.</li>
       <li><strong>ما الذي تُحقّق منه.</strong> تتحقق اختبارات المتصفح من الإشعارات مقابل بديل عن إشعارات المتصفح نفسه. أما شكل الإشعار الحقيقي، وهل يظهر أصلًا، فأمرهما لمتصفحك ولإعدادات نظامك الخاصة به.</li>
@@ -173,7 +173,7 @@
     <h2>أسئلة</h2>
     <div class="questions">
       <details><summary>كيف أتلقى إشعارًا حين ينتهي Claude Code؟</summary><p>شغّل Claude Code من Aubergine، ثم فعّل <strong>Notify me on the desktop when a terminal starts waiting</strong> تحت <strong>Settings → Notifications</strong>. عندها تُظهر الصفحة المفتوحة إشعارًا من المتصفح حين تبدأ طرفية انتظارك أو ينتهي وكيلها. ودون إشعار، تقول الطرفية <strong>finished</strong>.</p></details>
-      <details><summary>هل يمكن أن يُصدر Claude Code صوتًا حين يحتاج إلى مدخلات؟</summary><p>لا يُصدر Aubergine أي صوت. ويُصدر الإشعار صوتًا إن جعله متصفحك أو نظامك يفعل ذلك. ويستطيع خطاف من عندك في إعدادات Claude Code الخاصة بك أن يُصدر صوتًا؛ ولا يكتب Aubergine في تلك الإعدادات أبدًا.</p></details>
+      <details><summary>هل يمكن أن يُصدر Claude Code صوتًا حين يحتاج إلى مدخلات؟</summary><p><span lang="en" dir="ltr">Yes, once you switch it on: tick <em>Play a short sound</em> in Settings, and the open page plays two notes when a terminal starts waiting for you and one when its agent has finished. It is off at first and plays nothing while no Aubergine page is open. A hook of your own in your Claude Code settings can play one too; Aubergine never writes to those settings.</span></p></details>
       <details><summary>كيف أعرف أيّ جلسة Claude Code تنتظر حين أشغّل عدة جلسات؟</summary><p>في Aubergine يكون حدّ الطرفية المنتظرة وحالتها بلون الانتظار، ويقول صفّها في القائمة <strong>waiting for you</strong>، ويقول العدد بجانب <strong>For you</strong> كم شيئًا ينتظر. وينتقل <code>W</code> إلى التالية.</p></details>
       <details><summary>هل أتلقى إشعارًا والمتصفح مغلق؟</summary><p>لا. تأتي الإشعارات من صفحة Aubergine مفتوحة. والحالة محفوظة، فتكون الطرفيات المنتظرة معلَّمة حين تفتح الصفحة من جديد.</p></details>
       <details><summary>هل يعمل مع وكلاء غير Claude Code؟</summary><p>ليس من تلقاء نفسه: الخطافات مبنية لـ Claude Code. ويستطيع أي وكيل آخر أن يبلّغ بالشيء نفسه بالأوامر <code>aubergine attention waiting</code> و<code>working</code> و<code>done</code> حين تطلب منه تعليماته ذلك؛ ويطبع <code>aubergine guide --snippet</code> الأسطر اللازمة لتلك التعليمات.</p></details>
@@ -205,11 +205,13 @@
         <li><a href="../chatgpt/">Codex و ChatGPT</a></li>
         <li><a href="../install/">التثبيت</a></li>
         <li><a href="../guides/">الأدلة</a></li>
+        <li><a href="../docs/"><span lang="en" dir="ltr">Docs</span></a></li>
         <li><a href="../run-multiple-coding-agents/">تشغيل عدة وكلاء</a></li>
         <li><a href="../working-copies/">نسخ العمل</a></li>
         <li><a href="../queue-and-schedules/">الطابور والجداول الزمنية</a></li>
         <li><a href="../customize-terminal-themes/">التخصيص</a></li>
         <li><a href="../compare/">مقارنة</a></li>
+        <li><a href="../compare/rex/"><span lang="en" dir="ltr">Aubergine vs Rex</span></a></li>
         <li><a href="../security/">الأمان</a></li>
         <li><a href="../roadmap/">خارطة الطريق</a></li>
         <li><a href="../faq/">الأسئلة الشائعة</a></li>

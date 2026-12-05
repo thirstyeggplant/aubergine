@@ -63,6 +63,7 @@ const session = (over: Partial<Session> = {}): Session => ({
   written: {},
   suggested: {},
   found: { branch: null, repository: null, repositoryUrl: null, pullRequest: null, at: '2026-01-01T00:00:00.000Z' },
+  work: [],
   lastInputAt: null,
   lastOutputAt: null,
   tags: ['Prod', 'api'],

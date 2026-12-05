@@ -103,7 +103,7 @@
       "url": "https://thirstyeggplant.com/hi/claude-code-notifications/",
       "mainEntityOfPage": "https://thirstyeggplant.com/hi/claude-code-notifications/",
       "datePublished": "2026-11-25",
-      "dateModified": "2026-11-25",
+      "dateModified": "2026-12-05",
       "inLanguage": "hi",
       "author": { "@id": "https://github.com/thirstyeggplant#organization" },
       "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
@@ -123,7 +123,7 @@
       "@id": "https://thirstyeggplant.com/hi/claude-code-notifications/#faq",
       "mainEntity": [
         { "@type": "Question", "name": "Claude Code पूरा होने पर नोटिफ़िकेशन कैसे पाऊँ?", "acceptedAnswer": { "@type": "Answer", "text": "Claude Code को Aubergine से शुरू करें, फिर Settings → Notifications में Notify me on the desktop when a terminal starts waiting चालू करें। तब खुला पेज ब्राउज़र नोटिफ़िकेशन दिखाता है जब कोई टर्मिनल आपका इंतज़ार करने लगे या उसका एजेंट पूरा कर ले। नोटिफ़िकेशन के बिना, टर्मिनल finished कहता है।" } },
-        { "@type": "Question", "name": "क्या Claude Code इनपुट चाहिए होने पर आवाज़ बजा सकता है?", "acceptedAnswer": { "@type": "Answer", "text": "Aubergine कोई आवाज़ नहीं बजाता। नोटिफ़िकेशन तब आवाज़ करता है जब आपका ब्राउज़र या सिस्टम ऐसा करे। आपकी Claude Code सेटिंग्स में आपका अपना हुक आवाज़ बजा सकता है; Aubergine उन सेटिंग्स में कभी नहीं लिखता।" } },
+        { "@type": "Question", "name": "क्या Claude Code इनपुट चाहिए होने पर आवाज़ बजा सकता है?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, once you switch it on: tick Play a short sound in Settings, and the open page plays two notes when a terminal starts waiting for you and one when its agent has finished. It is off at first and plays nothing while no Aubergine page is open. A hook of your own in your Claude Code settings can play one too; Aubergine never writes to those settings." } },
         { "@type": "Question", "name": "कई Claude Code सेशन चलाते हुए कैसे देखूँ कि कौन-सा इंतज़ार कर रहा है?", "acceptedAnswer": { "@type": "Answer", "text": "Aubergine में इंतज़ार कर रहे टर्मिनल की लाइन और उसकी स्थिति इंतज़ार के रंग में होती है, सूची में उसकी पंक्ति waiting for you कहती है, और For you के बगल वाली गिनती बताती है कि कितनी चीज़ें इंतज़ार कर रही हैं। W अगले पर ले जाता है।" } },
         { "@type": "Question", "name": "क्या ब्राउज़र बंद होने पर मुझे सूचना मिलती है?", "acceptedAnswer": { "@type": "Answer", "text": "नहीं। नोटिफ़िकेशन खुले Aubergine पेज से आते हैं। स्थिति बनी रहती है, इसलिए पेज फिर खोलने पर इंतज़ार कर रहे टर्मिनल चिह्नित होते हैं।" } },
         { "@type": "Question", "name": "क्या यह Claude Code के अलावा दूसरे एजेंटों के साथ काम करता है?", "acceptedAnswer": { "@type": "Answer", "text": "अपने आप नहीं: हुक Claude Code के लिए बने हैं। कोई भी दूसरा एजेंट, जब उसके अपने निर्देश कहें, aubergine attention waiting, working और done से यही बता सकता है; aubergine guide --snippet उन निर्देशों के लिए लाइनें प्रिंट करता है।" } }
@@ -164,7 +164,7 @@
 
     <h2>यह क्या नहीं करता</h2>
     <ul>
-      <li><strong>अपनी कोई आवाज़ नहीं।</strong> Aubergine कोई आवाज़ नहीं बजाता। नोटिफ़िकेशन तभी आवाज़ करता है जब आपका ब्राउज़र या सिस्टम नोटिफ़िकेशन के लिए ऐसा करता हो।</li>
+      <li><span lang="en" dir="ltr"><strong>A sound only if you switch it on.</strong> Settings has a tick for a short sound: two notes when a terminal starts waiting for you, one when its agent has finished. It is off at first, is remembered by that browser, and plays only while an Aubergine page is open there.</span></li>
       <li><strong>कोई पेज खुला न हो तो कुछ नहीं।</strong> नोटिफ़िकेशन आपके ब्राउज़र में खुले Aubergine पेज से आते हैं; सर्वर खुद कोई नहीं भेजता। सारे पेज बंद होने पर भी टर्मिनल <strong>waiting for you</strong> कहता है, और पेज खोलने पर गिनती वहाँ होती है।</li>
       <li><strong>फ़ोन पर कोई पुश नहीं।</strong> न कोई ऐप है, न कोई पुश सर्विस। फ़ोन के ब्राउज़र को वही पेज खोलने के लिए जोड़ा जा सकता है; देखें <a href="../check-agents-from-your-phone/">अपने फ़ोन से एजेंटों पर नज़र रखें</a>, जिसे असली फ़ोन पर आज़माया नहीं गया है।</li>
       <li><strong>क्या जाँचा गया।</strong> ब्राउज़र टेस्ट नोटिफ़िकेशन को ब्राउज़र के अपने नोटिफ़िकेशन की एक नकल के सामने जाँचते हैं। असली नोटिफ़िकेशन कैसा दिखता है, और दिखता भी है या नहीं, यह आपके ब्राउज़र और उसके लिए आपके सिस्टम की सेटिंग्स पर निर्भर है।</li>
@@ -173,7 +173,7 @@
     <h2>सवाल</h2>
     <div class="questions">
       <details><summary>Claude Code पूरा होने पर नोटिफ़िकेशन कैसे पाऊँ?</summary><p>Claude Code को Aubergine से शुरू करें, फिर <strong>Settings → Notifications</strong> में <strong>Notify me on the desktop when a terminal starts waiting</strong> चालू करें। तब खुला पेज ब्राउज़र नोटिफ़िकेशन दिखाता है जब कोई टर्मिनल आपका इंतज़ार करने लगे या उसका एजेंट पूरा कर ले। नोटिफ़िकेशन के बिना, टर्मिनल <strong>finished</strong> कहता है।</p></details>
-      <details><summary>क्या Claude Code इनपुट चाहिए होने पर आवाज़ बजा सकता है?</summary><p>Aubergine कोई आवाज़ नहीं बजाता। नोटिफ़िकेशन तब आवाज़ करता है जब आपका ब्राउज़र या सिस्टम ऐसा करे। आपकी Claude Code सेटिंग्स में आपका अपना हुक आवाज़ बजा सकता है; Aubergine उन सेटिंग्स में कभी नहीं लिखता।</p></details>
+      <details><summary>क्या Claude Code इनपुट चाहिए होने पर आवाज़ बजा सकता है?</summary><p><span lang="en" dir="ltr">Yes, once you switch it on: tick <em>Play a short sound</em> in Settings, and the open page plays two notes when a terminal starts waiting for you and one when its agent has finished. It is off at first and plays nothing while no Aubergine page is open. A hook of your own in your Claude Code settings can play one too; Aubergine never writes to those settings.</span></p></details>
       <details><summary>कई Claude Code सेशन चलाते हुए कैसे देखूँ कि कौन-सा इंतज़ार कर रहा है?</summary><p>Aubergine में इंतज़ार कर रहे टर्मिनल की लाइन और उसकी स्थिति इंतज़ार के रंग में होती है, सूची में उसकी पंक्ति <strong>waiting for you</strong> कहती है, और <strong>For you</strong> के बगल वाली गिनती बताती है कि कितनी चीज़ें इंतज़ार कर रही हैं। <code>W</code> अगले पर ले जाता है।</p></details>
       <details><summary>क्या ब्राउज़र बंद होने पर मुझे सूचना मिलती है?</summary><p>नहीं। नोटिफ़िकेशन खुले Aubergine पेज से आते हैं। स्थिति बनी रहती है, इसलिए पेज फिर खोलने पर इंतज़ार कर रहे टर्मिनल चिह्नित होते हैं।</p></details>
       <details><summary>क्या यह Claude Code के अलावा दूसरे एजेंटों के साथ काम करता है?</summary><p>अपने आप नहीं: हुक Claude Code के लिए बने हैं। कोई भी दूसरा एजेंट, जब उसके अपने निर्देश कहें, <code>aubergine attention waiting</code>, <code>working</code> और <code>done</code> से यही बता सकता है; <code>aubergine guide --snippet</code> उन निर्देशों के लिए लाइनें प्रिंट करता है।</p></details>
@@ -205,11 +205,13 @@
         <li><a href="../chatgpt/">Codex और ChatGPT</a></li>
         <li><a href="../install/">इंस्टॉल</a></li>
         <li><a href="../guides/">गाइड</a></li>
+        <li><a href="../docs/"><span lang="en" dir="ltr">Docs</span></a></li>
         <li><a href="../run-multiple-coding-agents/">कई एजेंट चलाएँ</a></li>
         <li><a href="../working-copies/">वर्किंग कॉपी</a></li>
         <li><a href="../queue-and-schedules/">क्यू और शेड्यूल</a></li>
         <li><a href="../customize-terminal-themes/">अनुकूलित करें</a></li>
         <li><a href="../compare/">तुलना</a></li>
+        <li><a href="../compare/rex/"><span lang="en" dir="ltr">Aubergine vs Rex</span></a></li>
         <li><a href="../security/">सुरक्षा</a></li>
         <li><a href="../roadmap/">रोडमैप</a></li>
         <li><a href="../faq/">सवाल-जवाब</a></li>

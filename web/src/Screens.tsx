@@ -2,6 +2,7 @@ import { ActivityScreen, TokenScreen } from './TokenScreen';
 import { AgentToolsDialog } from './AgentToolsDialog';
 import { DescribeDialog } from './workflows/DescribeDialog';
 import { EnvironmentPanel } from './environment/EnvironmentPanel';
+import { ChangesPanel } from './changes/ChangesPanel';
 import { HelpPanel } from './HelpPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { InventoryPanel } from './InventoryPanel';
@@ -62,6 +63,7 @@ export function Screens() {
       <SharingScreen />
       <StartDialog />
       <EnvironmentPanel />
+      <ChangesPanel />
       <RunDialog />
       <AgentToolsDialog />
       <RunViewDialog />

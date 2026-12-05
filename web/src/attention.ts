@@ -49,12 +49,13 @@ export async function setNotificationsWanted(on: boolean): Promise<boolean> {
 export function announcement(
   event: ChangeEvent,
   before: readonly Session[],
-): { title: string; body: string; sessionId: string } | null {
+): { title: string; body: string; sessionId: string; kind: 'waiting' | 'finished' } | null {
   if (event.type !== 'session.attention' || !needsUser(event.attention)) return null;
   const session = before.find((s) => s.id === event.sessionId);
   if (!session || session.attention.state === event.attention.state) return null;
   return {
     sessionId: session.id,
+    kind: event.attention.state === 'waiting' ? 'waiting' : 'finished',
     title: event.attention.state === 'waiting' ? `${session.name} is waiting for you` : `${session.name} has finished`,
     body: event.attention.message ?? '',
   };

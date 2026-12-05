@@ -34,7 +34,7 @@ function withSession(state: AppState, name: string): AppState {
       noteLog: [],
       agent: null,
       parkedFrom: null, peopleOnly: false, typedBy: null,
-    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, pinned: false, rank: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null,
+    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, pinned: false, rank: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null, work: [],
     lastInputAt: null,
     lastOutputAt: null,
     tags: [], fields: [],
@@ -532,15 +532,19 @@ describe('JsonStore', () => {
     expect(state.sessions.map((session) => session.theme)).toEqual(before.sessions.map(() => null));
     // And a terminal's group: each terminal of the file is in none.
     expect(state.sessions.map((session) => session.group)).toEqual(before.sessions.map(() => null));
-    const sessionsBefore = (before.sessions as object[]).map((session) => ({ ...session, fields: [], theme: null, group: null, groupColor: null, pinned: false, rank: null }));
+    // And what a terminal changed: nothing was read for the terminals of the file yet.
+    expect(state.sessions.map((session) => session.work)).toEqual(before.sessions.map(() => []));
+    const sessionsBefore = (before.sessions as object[]).map((session) => ({ ...session, fields: [], theme: null, group: null, groupColor: null, pinned: false, rank: null, work: [] }));
     // And pinning and the priority list: no terminal of the file is pinned or on the list, and no canvas is pinned.
     expect(state.sessions.map((session) => [session.pinned, session.rank])).toEqual(before.sessions.map(() => [false, null]));
     expect(state.canvases.map((canvas) => canvas.pinned)).toEqual(before.canvases.map(() => false));
-    const canvasesBefore = (before.canvases as object[]).map((canvas) => ({ ...canvas, pinned: false }));
     // And what a rule says it cannot do (a webhook that is not there, or was not sent): each rule of the file says nothing.
     expect(state.queue.rules.length).toBeGreaterThan(0);
     expect(state.queue.rules.map((rule) => rule.problem)).toEqual(state.queue.rules.map(() => null));
     const queueBefore = { ...before.queue, rules: (before.queue.rules as object[]).map((rule) => ({ ...rule, problem: null })) };
+    // And a canvas's terminals arranged by hand: each canvas of the file has them in reading order.
+    expect(state.canvases.map((canvas) => canvas.terminalOrder)).toEqual(before.canvases.map(() => []));
+    const canvasesBefore = (before.canvases as object[]).map((canvas) => ({ ...canvas, terminalOrder: [], pinned: false }));
     // And themes proposed by agents: none wait.
     expect(state.themeProposals).toEqual({ waiting: [], decided: [] });
     expect({ ...state, devices: undefined, themeProposals: undefined }).toEqual({ ...before, sessions: sessionsBefore, canvases: canvasesBefore, queue: queueBefore, devices: undefined, themeProposals: undefined });

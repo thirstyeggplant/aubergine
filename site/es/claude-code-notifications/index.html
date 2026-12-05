@@ -103,7 +103,7 @@
       "url": "https://thirstyeggplant.com/es/claude-code-notifications/",
       "mainEntityOfPage": "https://thirstyeggplant.com/es/claude-code-notifications/",
       "datePublished": "2026-11-25",
-      "dateModified": "2026-11-25",
+      "dateModified": "2026-12-05",
       "inLanguage": "es",
       "author": { "@id": "https://github.com/thirstyeggplant#organization" },
       "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
@@ -123,7 +123,7 @@
       "@id": "https://thirstyeggplant.com/es/claude-code-notifications/#faq",
       "mainEntity": [
         { "@type": "Question", "name": "¿Cómo recibo una notificación cuando Claude Code termina?", "acceptedAnswer": { "@type": "Answer", "text": "Inicia Claude Code desde Aubergine y activa Notify me on the desktop when a terminal starts waiting en Settings → Notifications. La página abierta mostrará entonces una notificación del navegador cuando una terminal empiece a esperarte o su agente haya terminado. Sin notificación, la terminal dice finished." } },
-        { "@type": "Question", "name": "¿Puede Claude Code reproducir un sonido cuando necesita una entrada?", "acceptedAnswer": { "@type": "Answer", "text": "Aubergine no reproduce ningún sonido. Una notificación suena si tu navegador o tu sistema la hacen sonar. Un hook tuyo en tus ajustes de Claude Code puede reproducir uno; Aubergine nunca escribe en esos ajustes." } },
+        { "@type": "Question", "name": "¿Puede Claude Code reproducir un sonido cuando necesita una entrada?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, once you switch it on: tick Play a short sound in Settings, and the open page plays two notes when a terminal starts waiting for you and one when its agent has finished. It is off at first and plays nothing while no Aubergine page is open. A hook of your own in your Claude Code settings can play one too; Aubergine never writes to those settings." } },
         { "@type": "Question", "name": "¿Cómo veo qué sesión de Claude Code está esperando cuando ejecuto varias?", "acceptedAnswer": { "@type": "Answer", "text": "En Aubergine el borde de la terminal que espera y su estado están en el color de la espera, su fila en la lista dice waiting for you, y el contador junto a For you dice cuántas cosas esperan. W va a la siguiente." } },
         { "@type": "Question", "name": "¿Recibo avisos cuando el navegador está cerrado?", "acceptedAnswer": { "@type": "Answer", "text": "No. Las notificaciones vienen de una página de Aubergine abierta. El estado se conserva, así que las terminales que esperan aparecen marcadas cuando vuelves a abrir la página." } },
         { "@type": "Question", "name": "¿Funciona con agentes que no sean Claude Code?", "acceptedAnswer": { "@type": "Answer", "text": "No por sí solo: los hooks están hechos para Claude Code. Cualquier otro agente puede informar de lo mismo con aubergine attention waiting, working y done cuando sus propias instrucciones se lo digan; aubergine guide --snippet imprime las líneas para esas instrucciones." } }
@@ -164,7 +164,7 @@
 
     <h2>Lo que no hace</h2>
     <ul>
-      <li><strong>Ningún sonido propio.</strong> Aubergine no reproduce ninguno. Una notificación suena solo si tu navegador o tu sistema lo hacen con las notificaciones.</li>
+      <li><span lang="en" dir="ltr"><strong>A sound only if you switch it on.</strong> Settings has a tick for a short sound: two notes when a terminal starts waiting for you, one when its agent has finished. It is off at first, is remembered by that browser, and plays only while an Aubergine page is open there.</span></li>
       <li><strong>Nada mientras no haya una página abierta.</strong> Las notificaciones vienen de una página de Aubergine abierta en tu navegador; el servidor no envía ninguna por sí solo. Con todas las páginas cerradas, la terminal sigue diciendo <strong>waiting for you</strong>, y el contador está ahí cuando abres la página.</li>
       <li><strong>Nada de notificaciones push a un teléfono.</strong> No hay aplicación ni servicio push. El navegador de un teléfono se puede emparejar para abrir la misma página; consulta <a href="../check-agents-from-your-phone/">Revisa tus agentes desde el teléfono</a>, que no se ha probado en un teléfono real.</li>
       <li><strong>Lo que se comprobó.</strong> Las pruebas del navegador comprueban las notificaciones contra un sustituto de las del propio navegador. Cómo se ve una real, y si se muestra siquiera, depende de tu navegador y de los ajustes de tu sistema para él.</li>
@@ -173,7 +173,7 @@
     <h2>Preguntas</h2>
     <div class="questions">
       <details><summary>¿Cómo recibo una notificación cuando Claude Code termina?</summary><p>Inicia Claude Code desde Aubergine y activa <strong>Notify me on the desktop when a terminal starts waiting</strong> en <strong>Settings → Notifications</strong>. La página abierta mostrará entonces una notificación del navegador cuando una terminal empiece a esperarte o su agente haya terminado. Sin notificación, la terminal dice <strong>finished</strong>.</p></details>
-      <details><summary>¿Puede Claude Code reproducir un sonido cuando necesita una entrada?</summary><p>Aubergine no reproduce ningún sonido. Una notificación suena si tu navegador o tu sistema la hacen sonar. Un hook tuyo en tus ajustes de Claude Code puede reproducir uno; Aubergine nunca escribe en esos ajustes.</p></details>
+      <details><summary>¿Puede Claude Code reproducir un sonido cuando necesita una entrada?</summary><p><span lang="en" dir="ltr">Yes, once you switch it on: tick <em>Play a short sound</em> in Settings, and the open page plays two notes when a terminal starts waiting for you and one when its agent has finished. It is off at first and plays nothing while no Aubergine page is open. A hook of your own in your Claude Code settings can play one too; Aubergine never writes to those settings.</span></p></details>
       <details><summary>¿Cómo veo qué sesión de Claude Code está esperando cuando ejecuto varias?</summary><p>En Aubergine el borde de la terminal que espera y su estado están en el color de la espera, su fila en la lista dice <strong>waiting for you</strong>, y el contador junto a <strong>For you</strong> dice cuántas cosas esperan. <code>W</code> va a la siguiente.</p></details>
       <details><summary>¿Recibo avisos cuando el navegador está cerrado?</summary><p>No. Las notificaciones vienen de una página de Aubergine abierta. El estado se conserva, así que las terminales que esperan aparecen marcadas cuando vuelves a abrir la página.</p></details>
       <details><summary>¿Funciona con agentes que no sean Claude Code?</summary><p>No por sí solo: los hooks están hechos para Claude Code. Cualquier otro agente puede informar de lo mismo con <code>aubergine attention waiting</code>, <code>working</code> y <code>done</code> cuando sus propias instrucciones se lo digan; <code>aubergine guide --snippet</code> imprime las líneas para esas instrucciones.</p></details>
@@ -205,11 +205,13 @@
         <li><a href="../chatgpt/">Codex y ChatGPT</a></li>
         <li><a href="../install/">Instalar</a></li>
         <li><a href="../guides/">Guías</a></li>
+        <li><a href="../docs/"><span lang="en" dir="ltr">Docs</span></a></li>
         <li><a href="../run-multiple-coding-agents/">Varios agentes a la vez</a></li>
         <li><a href="../working-copies/">Copias de trabajo</a></li>
         <li><a href="../queue-and-schedules/">Cola y programaciones</a></li>
         <li><a href="../customize-terminal-themes/">Personalizar</a></li>
         <li><a href="../compare/">Comparar</a></li>
+        <li><a href="../compare/rex/"><span lang="en" dir="ltr">Aubergine vs Rex</span></a></li>
         <li><a href="../security/">Seguridad</a></li>
         <li><a href="../roadmap/">Hoja de ruta</a></li>
         <li><a href="../faq/">Preguntas frecuentes</a></li>

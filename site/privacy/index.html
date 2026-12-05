@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy and telemetry: every connection Aubergine makes</title>
+<meta name="description" content="Aubergine collects no telemetry and has no account. This page lists every network connection it makes, when, and to where; each one starts with something you did.">
+<link rel="canonical" href="https://thirstyeggplant.com/privacy/">
+<link rel="alternate" hreflang="en" href="https://thirstyeggplant.com/privacy/">
+<link rel="alternate" hreflang="es" href="https://thirstyeggplant.com/es/privacy/">
+<link rel="alternate" hreflang="pt-BR" href="https://thirstyeggplant.com/pt/privacy/">
+<link rel="alternate" hreflang="fr" href="https://thirstyeggplant.com/fr/privacy/">
+<link rel="alternate" hreflang="de" href="https://thirstyeggplant.com/de/privacy/">
+<link rel="alternate" hreflang="ja" href="https://thirstyeggplant.com/ja/privacy/">
+<link rel="alternate" hreflang="zh-Hans" href="https://thirstyeggplant.com/zh/privacy/">
+<link rel="alternate" hreflang="ko" href="https://thirstyeggplant.com/ko/privacy/">
+<link rel="alternate" hreflang="id" href="https://thirstyeggplant.com/id/privacy/">
+<link rel="alternate" hreflang="hi" href="https://thirstyeggplant.com/hi/privacy/">
+<link rel="alternate" hreflang="bn" href="https://thirstyeggplant.com/bn/privacy/">
+<link rel="alternate" hreflang="ar" href="https://thirstyeggplant.com/ar/privacy/">
+<link rel="alternate" hreflang="x-default" href="https://thirstyeggplant.com/privacy/">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#F7F0E4">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Aubergine">
+<meta property="og:title" content="Privacy and telemetry: every connection Aubergine makes">
+<meta property="og:description" content="Aubergine collects no telemetry and has no account. This page lists every network connection it makes, when, and to where; each one starts with something you did.">
+<meta property="og:url" content="https://thirstyeggplant.com/privacy/">
+<meta property="og:image" content="https://thirstyeggplant.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Aubergine: a canvas of terminals, one busy and one waiting for you">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://thirstyeggplant.com/og.png">
+<meta name="twitter:image:alt" content="Aubergine: a canvas of terminals, one busy and one waiting for you">
+<meta name="twitter:title" content="Privacy and telemetry: every connection Aubergine makes">
+<meta name="twitter:description" content="Aubergine collects no telemetry and has no account. This page lists every network connection it makes, when, and to where; each one starts with something you did.">
+<link rel="alternate" type="text/plain" href="../llms.txt" title="llms.txt">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="mark" href="../"><img src="../icon.svg" alt="" width="32" height="32"><span>Aubergine</span></a>
+    <nav class="nav" aria-label="Pages">
+      <ul>
+        <li><a href="../claude/">Claude Code</a></li>
+        <li><a href="../chatgpt/">Codex</a></li>
+        <li><a href="../install/">Install</a></li>
+        <li><a href="../guides/">Guides</a></li>
+        <li><a href="../security/">Security</a></li>
+        <li><a href="../faq/">FAQ</a></li>
+        <li><a href="https://github.com/thirstyeggplant/aubergine">GitHub</a></li>
+      </ul>
+    </nav>
+    
+    <details class="menu languages">
+      <summary aria-label="Language: English"><span class="lang-long" aria-hidden="true">English</span><span class="lang-short" aria-hidden="true">EN</span></summary>
+      <ul class="menu-list"><li><a href="./" hreflang="en" lang="en" dir="ltr" aria-current="true">English</a></li><li><a href="../es/privacy/" hreflang="es" lang="es" dir="ltr">Español</a></li><li><a href="../pt/privacy/" hreflang="pt-BR" lang="pt-BR" dir="ltr">Português</a></li><li><a href="../fr/privacy/" hreflang="fr" lang="fr" dir="ltr">Français</a></li><li><a href="../de/privacy/" hreflang="de" lang="de" dir="ltr">Deutsch</a></li><li><a href="../ja/privacy/" hreflang="ja" lang="ja" dir="ltr">日本語</a></li><li><a href="../zh/privacy/" hreflang="zh-Hans" lang="zh-Hans" dir="ltr">简体中文</a></li><li><a href="../ko/privacy/" hreflang="ko" lang="ko" dir="ltr">한국어</a></li><li><a href="../id/privacy/" hreflang="id" lang="id" dir="ltr">Bahasa Indonesia</a></li><li><a href="../hi/privacy/" hreflang="hi" lang="hi" dir="ltr">हिन्दी</a></li><li><a href="../bn/privacy/" hreflang="bn" lang="bn" dir="ltr">বাংলা</a></li><li><a href="../ar/privacy/" hreflang="ar" lang="ar" dir="rtl">العربية</a></li></ul>
+    </details>
+        <details class="menu pages">
+      <summary>Menu</summary>
+      <ul class="menu-list">
+        <li><a href="../claude/">Claude Code</a></li>
+        <li><a href="../chatgpt/">Codex</a></li>
+        <li><a href="../install/">Install</a></li>
+        <li><a href="../guides/">Guides</a></li>
+        <li><a href="../security/">Security</a></li>
+        <li><a href="../faq/">FAQ</a></li>
+        <li><a href="https://github.com/thirstyeggplant/aubergine">GitHub</a></li>
+      </ul>
+    </details>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://github.com/thirstyeggplant#organization",
+      "name": "thirstyeggplant",
+      "url": "https://github.com/thirstyeggplant",
+      "logo": "https://thirstyeggplant.com/icon.svg"
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "https://thirstyeggplant.com/privacy/#article",
+      "headline": "Privacy and telemetry",
+      "description": "Aubergine collects no telemetry and has no account. This page lists every network connection it makes, when, and to where; each one starts with something you did.",
+      "url": "https://thirstyeggplant.com/privacy/",
+      "mainEntityOfPage": "https://thirstyeggplant.com/privacy/",
+      "datePublished": "2026-12-05",
+      "dateModified": "2026-12-05",
+      "inLanguage": "en",
+      "author": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "isPartOf": { "@id": "https://thirstyeggplant.com/#website" },
+      "about": { "@id": "https://thirstyeggplant.com/#software" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Aubergine", "item": "https://thirstyeggplant.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://thirstyeggplant.com/docs/" },
+        { "@type": "ListItem", "position": 3, "name": "Privacy and telemetry", "item": "https://thirstyeggplant.com/privacy/" }
+      ]
+    }
+  ]
+}
+</script>
+<header class="page-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Where you are"><ol><li><a href="../">Aubergine</a></li><li><a href="../docs/">Docs</a></li><li>Privacy and telemetry</li></ol></nav>
+    <h1>Privacy and telemetry</h1>
+    <p class="lead"><strong>Aubergine collects no telemetry.</strong> No usage analytics, no crash reports, no account, no license check and no check for updates. It calls no model. This page lists every connection it makes; each starts with something you did.</p>
+  </div>
+</header>
+<div class="wrap page-body">
+  <div class="prose">
+    <h2>Connections going out</h2>
+    <div class="table">
+      <table class="table-stack">
+        <thead><tr><th>Connection</th><th>When</th><th>Where to</th></tr></thead>
+        <tbody>
+          <tr><td>A library source</td><td data-label="When">Only when you add a source that is a Git address, or refresh it</td><td data-label="Where to">The address you gave, through your own Git</td></tr>
+          <tr><td>A terminal's pull request</td><td data-label="When">Only where your own <code>gh</code> tool is installed and signed in; at most once a minute for a terminal</td><td data-label="Where to">Wherever <code>gh</code> asks, which is GitHub</td></tr>
+          <tr><td>A webhook</td><td data-label="When">When a rule you made fires, and only to an entry you wrote in the settings file</td><td data-label="Where to">The address you wrote</td></tr>
+          <tr><td>An update</td><td data-label="When">Only when you run <code>aubergine update</code> or npm yourself</td><td data-label="Where to">The repository the copy was cloned from, or the npm registry</td></tr>
+          <tr><td>A linked server or a directory of servers</td><td data-label="When">Only after you link one in your browser; made by the page, not by the server</td><td data-label="Where to">The server or the directory you added</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Connections coming in</h2>
+    <p>The server listens on <code>127.0.0.1</code> only. Nothing on the network reaches it until you set up use from another device, and then only browsers you paired, each of which you can revoke.</p>
+
+    <h2>What is kept, and where</h2>
+    <ul>
+      <li>Everything Aubergine knows is in its data folder on your computer: the state, your settings, notes, and an activity log of calls made with API tokens (who, what and how it ended; never what was sent or typed).</li>
+      <li>What your terminals print is not recorded or indexed. A search reads tmux's own history at the moment you ask.</li>
+      <li>An agent's past conversations and configuration are read where the agent keeps them when you open those panels, and nothing read from them is stored.</li>
+      <li>Desktop notifications come from the page open in your browser. There is no push service.</li>
+    </ul>
+
+    <h2>What this page does not cover</h2>
+    <ul>
+      <li><strong>The programs you run.</strong> An agent in a terminal sends what it sends to its own provider; Aubergine neither adds to that nor limits it.</li>
+      <li><strong>Installing.</strong> npm, or the installer with Git and pnpm, download the code and its dependencies when you install.</li>
+      <li><strong>This website.</strong> It is static pages; it loads nothing from another server, and a share link contacts that site only when you press it.</li>
+    </ul>
+
+    <p>If you find a connection that is not on this list, it is a mistake: <a href="https://github.com/thirstyeggplant/aubergine/issues">report it</a>.</p>
+    <p>Related: <a href="../security/">security</a> · <a href="../run-the-server/">run the server</a> · <a href="../docs/">all documentation</a></p>
+  </div>
+</div>
+
+<section class="close" aria-labelledby="close-h">
+  <div class="wrap close-in">
+    <h2 id="close-h">Up and running in five minutes</h2>
+    <div class="close-do">
+      <p>You need macOS with tmux 3.2 or newer and Node.js 22 or newer. <code>brew install tmux node</code> gets both.</p>
+      <p class="cmd cmd-big"><code>npm install -g @meatgarden/aubergine</code><button type="button" class="copy" data-copy data-copied="Copied" aria-live="polite" hidden>Copy</button></p>
+      <p class="actions"><a class="button" href="../install/">Install</a><a class="button button-quiet" href="../security/">Security</a></p>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <a class="mark" href="../"><img src="../icon.svg" alt="" width="28" height="28"><span>Aubergine</span></a>
+    <nav aria-label="Every page">
+      <ul class="foot-links">
+        <li><a href="../">Home</a></li>
+        <li><a href="../claude/">Claude Code</a></li>
+        <li><a href="../chatgpt/">Codex and ChatGPT</a></li>
+        <li><a href="../install/">Install</a></li>
+        <li><a href="../guides/">Guides</a></li>
+        <li><a href="../docs/">Docs</a></li>
+        <li><a href="../run-multiple-coding-agents/">Run several agents</a></li>
+        <li><a href="../working-copies/">Working copies</a></li>
+        <li><a href="../queue-and-schedules/">Queue and schedules</a></li>
+        <li><a href="../customize-terminal-themes/">Customize</a></li>
+        <li><a href="../compare/">Compare</a></li>
+        <li><a href="../compare/rex/">Aubergine vs Rex</a></li>
+        <li><a href="../security/">Security</a></li>
+        <li><a href="../roadmap/">Roadmap</a></li>
+        <li><a href="../faq/">FAQ</a></li>
+        <li><a href="https://github.com/thirstyeggplant/aubergine">GitHub</a></li>
+        <li><a href="../llms.txt">llms.txt</a></li>
+      </ul>
+    </nav>
+
+    <div class="share">
+      <p class="share-label">Share this page</p>
+      <ul class="foot-links">
+        <li><a href="https://x.com/intent/post?text=Privacy%20and%20telemetry%3A%20every%20connection%20Aubergine%20makes&amp;url=https%3A%2F%2Fthirstyeggplant.com%2Fprivacy%2F" rel="noopener nofollow">X</a></li>
+        <li><a href="https://bsky.app/intent/compose?text=Privacy%20and%20telemetry%3A%20every%20connection%20Aubergine%20makes%20https%3A%2F%2Fthirstyeggplant.com%2Fprivacy%2F" rel="noopener nofollow">Bluesky</a></li>
+        <li><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fthirstyeggplant.com%2Fprivacy%2F" rel="noopener nofollow">LinkedIn</a></li>
+        <li><a href="https://www.reddit.com/submit?url=https%3A%2F%2Fthirstyeggplant.com%2Fprivacy%2F&amp;title=Privacy%20and%20telemetry%3A%20every%20connection%20Aubergine%20makes" rel="noopener nofollow">Reddit</a></li>
+        <li><a href="https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fthirstyeggplant.com%2Fprivacy%2F&amp;t=Privacy%20and%20telemetry%3A%20every%20connection%20Aubergine%20makes" rel="noopener nofollow">Hacker News</a></li>
+        <li><a href="mailto:?subject=Privacy%20and%20telemetry%3A%20every%20connection%20Aubergine%20makes&amp;body=https%3A%2F%2Fthirstyeggplant.com%2Fprivacy%2F">Email</a></li>
+        <li><button type="button" class="share-copy" data-copy-text="https://thirstyeggplant.com/privacy/" data-copied="Copied" aria-live="polite" hidden>Copy link</button></li>
+      </ul>
+    </div>
+    <p class="foot-line">Aubergine is free and open source under the <a href="https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE">MIT license</a>, and runs on your own computer. It is an open-source alternative to Rex. Aubergine is not affiliated with Rex or its makers; Rex is the name of their product.</p>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('[data-copy]').forEach(function (button) {
+  button.hidden = false;
+  button.addEventListener('click', function () {
+    var words = button.textContent;
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(button.parentNode.querySelector('code').textContent).then(function () {
+      button.textContent = button.getAttribute('data-copied');
+      setTimeout(function () { button.textContent = words; }, 1600);
+    });
+  });
+});
+document.querySelectorAll('[data-copy-text]').forEach(function (button) {
+  if (!navigator.clipboard) return;
+  button.hidden = false;
+  button.addEventListener('click', function () {
+    var words = button.textContent;
+    navigator.clipboard.writeText(button.getAttribute('data-copy-text')).then(function () {
+      button.textContent = button.getAttribute('data-copied');
+      setTimeout(function () { button.textContent = words; }, 1600);
+    });
+  });
+});
+document.addEventListener('keydown', function (event) {
+  if (event.key !== 'Escape') return;
+  document.querySelectorAll('details.menu[open]').forEach(function (menu) { menu.open = false; menu.querySelector('summary').focus(); });
+});
+document.addEventListener('click', function (event) {
+  document.querySelectorAll('details.menu[open]').forEach(function (menu) { if (!menu.contains(event.target)) menu.open = false; });
+});
+document.querySelectorAll('details.menu').forEach(function (menu) {
+  menu.addEventListener('toggle', function () {
+    if (!menu.open) return;
+    document.querySelectorAll('details.menu[open]').forEach(function (other) { if (other !== menu) other.open = false; });
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!--page {"updated":"2026-12-05","order":0.5,"key":"what","path":"what-is-aubergine/","llms":{"name":"What is Aubergine?","about":"what it does, the server and the page, and what projects, canvases and terminals are"}}-->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://github.com/thirstyeggplant#organization",
+      "name": "thirstyeggplant",
+      "url": "https://github.com/thirstyeggplant",
+      "logo": "https://thirstyeggplant.com/icon.svg"
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "{{=url}}#article",
+      "headline": {{json:what.title}},
+      "description": {{json:what.meta.description}},
+      "url": "{{=url}}",
+      "mainEntityOfPage": "{{=url}}",
+      "datePublished": "2026-12-05",
+      "dateModified": "{{=updated}}",
+      "inLanguage": "{{=lang}}",
+      "author": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "isPartOf": { "@id": "https://thirstyeggplant.com/#website" },
+      "about": { "@id": "https://thirstyeggplant.com/#software" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Aubergine", "item": "https://thirstyeggplant.com/" },
+        { "@type": "ListItem", "position": 2, "name": {{json:docs.crumb}}, "item": "https://thirstyeggplant.com/docs/" },
+        { "@type": "ListItem", "position": 3, "name": {{json:what.crumb}}, "item": "{{=url}}" }
+      ]
+    }
+  ]
+}
+</script>
+<header class="page-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="{{attr:site.crumbs}}"><ol><li><a href="/">Aubergine</a></li><li><a href="/docs/">{{docs.crumb}}</a></li><li>{{what.crumb}}</li></ol></nav>
+    <h1>{{what.title}}</h1>
+    <p class="lead">{{what.lead}}</p>
+  </div>
+</header>
+<div class="wrap page-body">
+  <div class="prose">
+    <h2>{{what.does.title}}</h2>
+    <p>{{what.does.outlive}}</p>
+    <p>{{what.does.waits}}</p>
+    <p>{{what.does.work}}</p>
+    <p>{{what.does.apart}}</p>
+    <p>{{what.does.script}}</p>
+    <p>{{what.does.yours}}</p>
+    <p>{{what.does.model}}</p>
+
+    <h2>{{what.parts.title}}</h2>
+    <p>{{what.parts.server}}</p>
+    <p>{{what.parts.page}}</p>
+    <p>{{what.parts.command}}</p>
+
+    <h2>{{what.words.title}}</h2>
+    <ul>
+      <li>{{what.words.project}}</li>
+      <li>{{what.words.canvas}}</li>
+      <li>{{what.words.terminal}}</li>
+      <li>{{what.words.ids}}</li>
+    </ul>
+
+    <h2>{{what.not.title}}</h2>
+    <ul>
+      <li>{{what.not.app}}</li>
+      <li>{{what.not.cloud}}</li>
+      <li>{{what.not.sandbox}}</li>
+      <li>{{what.not.platforms}}</li>
+    </ul>
+
+    <p>{{what.related}}</p>
+  </div>
+</div>
+
+<section class="close" aria-labelledby="close-h">
+  <div class="wrap close-in">
+    <h2 id="close-h">{{home.install.title}}</h2>
+    <div class="close-do">
+      <p>{{home.install.intro}}</p>
+      <p class="cmd cmd-big"><code>npm install -g @meatgarden/aubergine</code><button type="button" class="copy" data-copy data-copied="{{attr:site.copied}}" aria-live="polite" hidden>{{site.copy}}</button></p>
+      <p class="actions"><a class="button" href="/install/">{{home.hero.install}}</a><a class="button button-quiet" href="/docs/">{{docs.crumb}}</a></p>
+    </div>
+  </div>
+</section>

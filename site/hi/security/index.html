@@ -142,7 +142,7 @@
     <ul>
       <li>सर्वर सिर्फ़ <code>127.0.0.1</code> से बँधता है। हर अनुरोध, और हर WebSocket अपग्रेड, का <code>Host</code> और <code>Origin</code> जाँचा जाता है, और ब्राउज़र के पास एक्सेस कुकी होनी चाहिए।</li>
       <li>किसी दूसरे डिवाइस से Aubergine का इस्तेमाल तब तक बंद है जब तक आप उसे सेट अप न करें: उसी कंप्यूटर पर कोई चीज़ HTTPS को उस तक पहुँचाती है, उस नाम के तहत जो आप सेटिंग्स में लिखते हैं, और हर ब्राउज़र एक बार के कोड से जोड़ा जाता है और उसे रद्द किया जा सकता है। जोड़ा गया डिवाइस वह सब कर सकता है जो मालिक कर सकता है। <a href="https://github.com/thirstyeggplant/aubergine/blob/main/docs/remote.md">Using Aubergine from elsewhere</a> बताता है कैसे।</li>
-      <li>Aubergine किसी मॉडल को कॉल नहीं करता और अपनी ओर से कोई नेटवर्क अनुरोध शुरू नहीं करता, दो अपवादों के साथ: लाइब्रेरी सोर्स (एक Git पता) फ़ेच करना जब <em>आप</em> कहें, और आपके अपने <code>gh</code> टूल से, जहाँ वह इंस्टॉल और साइन इन हो, किसी टर्मिनल की ब्रांच का pull request पूछना।</li>
+      <li><span lang="en" dir="ltr">Aubergine calls no model and starts no network request of its own, with three exceptions: fetching a library source (a Git address) when <em>you</em> ask for it, asking your own <code>gh</code> tool, where it is installed and signed in, for the pull request of a terminal's branch, and sending a webhook for a rule you made, to an address you wrote in the settings file. <a href="../privacy/">Every connection Aubergine makes</a> lists them all.</span></li>
       <li>डेस्कटॉप नोटिफ़िकेशन खुले पेज से आते हैं। कुछ भी आपके कंप्यूटर से बाहर नहीं जाता।</li>
     </ul>
     <h2>तीन तरह के कॉलर, हर एक को अलग से परखा जाता है</h2>
@@ -199,11 +199,13 @@
         <li><a href="../chatgpt/">Codex और ChatGPT</a></li>
         <li><a href="../install/">इंस्टॉल</a></li>
         <li><a href="../guides/">गाइड</a></li>
+        <li><a href="../docs/"><span lang="en" dir="ltr">Docs</span></a></li>
         <li><a href="../run-multiple-coding-agents/">कई एजेंट चलाएँ</a></li>
         <li><a href="../working-copies/">वर्किंग कॉपी</a></li>
         <li><a href="../queue-and-schedules/">क्यू और शेड्यूल</a></li>
         <li><a href="../customize-terminal-themes/">अनुकूलित करें</a></li>
         <li><a href="../compare/">तुलना</a></li>
+        <li><a href="../compare/rex/"><span lang="en" dir="ltr">Aubergine vs Rex</span></a></li>
         <li><a href="./" aria-current="page">सुरक्षा</a></li>
         <li><a href="../roadmap/">रोडमैप</a></li>
         <li><a href="../faq/">सवाल-जवाब</a></li>

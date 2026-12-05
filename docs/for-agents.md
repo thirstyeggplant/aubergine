@@ -42,7 +42,7 @@ As a tool: attention_set.
 
 (Needs the terminal's own credential, or an API token with the scope notes:write.)
 
-Each terminal has a note log with times, which your owner reads. Add an entry when something is worth knowing later: a decision, a result, where you stopped. Plain text. Never put a secret in a note.
+Each terminal has a note log with times, which your owner reads. Add an entry when something is worth knowing later: a decision, a result, where you stopped. Plain text. Never put a secret in a note. Where you chose between ways of doing something, put --decision first and say what you chose and why: your owner reads the decisions of every terminal in one list.
 
 (Needs the terminal's own credential.)
 
@@ -50,7 +50,7 @@ Each terminal has a note log with times, which your owner reads. Add an entry wh
 
 (Needs the terminal's own credential, or an API token with the scope notes:write.)
 
-As a tool: note_add.
+As a tool: note_add, with decision for a decision.
 
 ## Describing your terminal
 

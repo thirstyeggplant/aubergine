@@ -10,7 +10,7 @@ import {
   type Settings,
   type WindowMode,
 } from '@aubergine/shared';
-import { NOT_AT_THIS_COMPUTER, commandById, offeredHere } from './commands';
+import { commandById, notOffered } from './commands';
 import { isMac, isTypingTarget } from './keys';
 import { useApp } from './store';
 
@@ -136,10 +136,11 @@ export function handleKey(event: KeyboardEvent): boolean {
     return true;
   }
   const command = commandById(binding.command);
-  if (!offeredHere(command, state)) {
-    // Asked for on another device: what acts on the desktop of the computer Aubergine runs on is not there.
+  const why = notOffered(command, state);
+  if (why !== null) {
+    // Asked for on another device, where what acts on the desktop is not there, or by a watcher, who changes nothing.
     event.preventDefault();
-    state.setNotice(NOT_AT_THIS_COMPUTER);
+    state.setNotice(why);
     return true;
   }
   const available = command.available(state);

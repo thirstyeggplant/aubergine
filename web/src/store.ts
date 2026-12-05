@@ -1,4 +1,5 @@
 import { showNotification } from './attention';
+import { chime } from './sound';
 import { create } from 'zustand';
 import {
   type ThemeSetting,
@@ -20,8 +21,7 @@ import {
   type PluginsAnswer,
   NO_PLUGINS_ANSWER,
   firstProject,
-  stateOf,
-} from '@aubergine/shared';
+  stateOf, type Looker } from '@aubergine/shared';
 import { ApiError, NotUnderstood, api, askAbout, isRefusal, isSuperseded, lookAt, ownApi, showTarget, subscribeToEvents, whenRefused } from './api';
 import { findServer, loadServers, withPageSettings, type LinkedServer } from './servers';
 import { NOT_FOLLOWING, behind, takeChange, takeWhole, type Following } from './following';
@@ -133,6 +133,8 @@ export interface AppStore {
    * nothing there. The page says so; the server is what refuses.
    */
   watching: boolean;
+  /** The signed-in tabs that show a canvas of the server shown, as it last said: memory there and here. */
+  lookers: Looker[];
   /** The webhooks a rule of the server shown may name: each by its name and its address's host. Where one goes, and its secret, never reach the page. */
   webhooks: WebhookShown[];
   /** Whether the dialog that adds a device is open. What it shows (the code) is the dialog's own, and nobody else's. */
@@ -200,6 +202,9 @@ export interface AppStore {
   /** The environment whose changes are being read: a working copy's panel. */
   viewingEnvironment: string | null;
   viewEnvironment: (environmentId: string | null) => void;
+  /** The terminal whose changes are being read: every branch it worked in, the files and their differences. */
+  viewingChanges: string | null;
+  viewChanges: (sessionId: string | null) => void;
   load: () => Promise<void>;
   /** A change. With its number when it came from the server's stream; without, when the page applies the answer to its own request. */
   apply: (event: ChangeEvent, revision?: number) => void;
@@ -299,6 +304,7 @@ export const useApp = create<AppStore>((set, get) => ({
   panel: null,
   here: true,
   watching: false,
+  lookers: [],
   webhooks: [],
   addingDevice: false,
   settingsAt: null,
@@ -332,6 +338,8 @@ export const useApp = create<AppStore>((set, get) => ({
   chooseStart: (startingTerminal) => set({ startingTerminal }),
   viewingEnvironment: null,
   viewEnvironment: (viewingEnvironment) => set({ viewingEnvironment }),
+  viewingChanges: null,
+  viewChanges: (viewingChanges) => set({ viewingChanges }),
 
   editWorkflow: (editingWorkflow) => set({ editingWorkflow }),
   startRun: (startingRun) => set({ startingRun }),
@@ -436,13 +444,16 @@ export const useApp = create<AppStore>((set, get) => ({
     // A session has just started waiting: say so on the desktop, if the user asked for that
     // and is not already looking at it.
     const news = announcement(event, app.sessions);
-    if (news && notificationsWanted() && (document.hidden || get().focus?.sessionId !== news.sessionId)) {
+    const elsewhere = news !== null && (document.hidden || get().focus?.sessionId !== news.sessionId);
+    if (news && elsewhere && notificationsWanted()) {
       try {
         new Notification(news.title, { body: news.body, tag: news.sessionId });
       } catch {
         // Notifications are a nicety; never let one break an update.
       }
     }
+    // And with a sound, where this browser was asked for one: the same moment, by the same test.
+    if (news && elsewhere) chime(news.kind);
     const whole = after.whole;
     const next: Partial<AppStore> = { following: after, whole, app: viewOf(whole, get().canvasId, get().app) };
     if (event.type === 'session.closed') {
@@ -725,6 +736,7 @@ whenRefused(() => {
 /** What names something of the server shown, set back as it is before anything is read: nothing of one server is left for the next. */
 const NOTHING_OF_A_SERVER = {
   watching: false,
+  lookers: [] as Looker[],
   webhooks: [] as WebhookShown[],
   runtime: null,
   settingsFile: null,
@@ -756,6 +768,7 @@ const NOTHING_OF_A_SERVER = {
   choosingAgentTools: false,
   startingTerminal: false,
   viewingEnvironment: null,
+  viewingChanges: null,
   reviewWanted: null,
   addingDevice: false,
   settingsAt: null,
@@ -849,7 +862,9 @@ export function startSync(): () => void {
         const store = useApp.getState();
         if (store.whole?.canvases.some((c) => c.id === canvasId)) store.setCanvas(canvasId);
       },
-      onDown: () => useApp.setState({ live: false }),
+      onLooking: (lookers) => useApp.setState({ lookers }),
+      // While the stream is down nothing is known of who else is here.
+      onDown: () => useApp.setState({ live: false, lookers: [] }),
       // The device was revoked: the state is asked for once more, so that the own server's refusal shows the sign-in,
       // and a linked server's is said where every such refusal is said.
       onRevoked: () => {

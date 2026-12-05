@@ -149,7 +149,7 @@ function fakeSession(name: string, more: Partial<Session> = {}, canvasId = hub.s
     parkedFrom: null,
     peopleOnly: false,
     typedBy: null,
-    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, pinned: false, rank: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null,
+    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, pinned: false, rank: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null, work: [],
     ...more,
   };
   hub.emit({ type: 'session.created', session, canvasId, node: { id: newId(), sessionId: session.id, x: 0, y: 0, width: 640, height: 400, color: 'none' } });
@@ -268,7 +268,7 @@ describe('the switch of a canvas', () => {
     // No public route changes it either: what a token may change about a canvas does not include it.
     const other = (await asOwner('POST', '/v1/canvases', { name: 'Other' })).body.id as string;
     await call(everything, 'PATCH', `/v1/canvases/${canvasId()}`, { name: 'Renamed', messagesFrom: [canvasId(), other] });
-    expect(hub.state.canvases[0]).toMatchObject({ name: 'Renamed', messagesFrom: [] });
+    expect(hub.state.canvases[0]).toMatchObject({ name: 'Renamed', terminalOrder: [], messagesFrom: [] });
     // The owner: on, and nothing but the canvas's own ID however the body is filled.
     expect((await asOwner('PUT', url, { sessions: true, messagesFrom: [other], canvases: [other] })).status).toBe(200);
     expect(hub.state.canvases[0]!.messagesFrom).toEqual([canvasId()]);

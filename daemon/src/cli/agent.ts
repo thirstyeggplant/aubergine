@@ -11,7 +11,7 @@ export interface AgentClient {
   setAttention(state: AttentionState, message?: string): Promise<void>;
   reportAgent(kind: AgentKind, conversationId: string): Promise<void>;
   /** Reports a moment of the agent's work; the answer is what it is to be told. */
-  check(event: 'start' | 'stop' | 'tool', again?: boolean): Promise<DescribeCheckAnswer>;
+  check(event: 'start' | 'stop' | 'tool', again?: boolean, folder?: string): Promise<DescribeCheckAnswer>;
   describe(input: { name?: string; summary?: string }): Promise<DescribedAnswer>;
   links(): Promise<SessionLink[]>;
   addLink(input: { url: string; label?: string; kind?: LinkKind }): Promise<LinkAnswer>;
@@ -62,7 +62,7 @@ export function agentClient(env: NodeJS.ProcessEnv = process.env, timeoutMs = 50
     reportAgent: async (kind, conversationId) => {
       await send('PUT', paths.agent.report(sessionId), { kind, conversationId });
     },
-    check: async (event, again) => DescribeCheckAnswer.parse(await send('POST', `/v1/sessions/${sessionId}/described/check`, { event, ...(again ? { again } : {}) })),
+    check: async (event, again, folder) => DescribeCheckAnswer.parse(await send('POST', `/v1/sessions/${sessionId}/described/check`, { event, ...(again ? { again } : {}), ...(folder ? { folder } : {}) })),
     describe: async (input) => DescribedAnswer.parse(await send('PUT', `/v1/sessions/${sessionId}/described`, input)),
     links: async () => LinksAnswer.parse(await send('GET', `/v1/sessions/${sessionId}/links`, undefined)).links,
     addLink: async (input) => LinkAnswer.parse(await send('POST', `/v1/sessions/${sessionId}/links`, input)),

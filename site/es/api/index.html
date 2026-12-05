@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="es" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automate Aubergine: HTTP API, events, webhooks and MCP</title>
+<meta name="description" content="Drive your terminals from a program: an HTTP API with scoped tokens, a stream of events, webhooks signed with HMAC, and an MCP server that offers the API to agents as tools.">
+<link rel="canonical" href="https://thirstyeggplant.com/es/api/">
+<link rel="alternate" hreflang="en" href="https://thirstyeggplant.com/api/">
+<link rel="alternate" hreflang="es" href="https://thirstyeggplant.com/es/api/">
+<link rel="alternate" hreflang="pt-BR" href="https://thirstyeggplant.com/pt/api/">
+<link rel="alternate" hreflang="fr" href="https://thirstyeggplant.com/fr/api/">
+<link rel="alternate" hreflang="de" href="https://thirstyeggplant.com/de/api/">
+<link rel="alternate" hreflang="ja" href="https://thirstyeggplant.com/ja/api/">
+<link rel="alternate" hreflang="zh-Hans" href="https://thirstyeggplant.com/zh/api/">
+<link rel="alternate" hreflang="ko" href="https://thirstyeggplant.com/ko/api/">
+<link rel="alternate" hreflang="id" href="https://thirstyeggplant.com/id/api/">
+<link rel="alternate" hreflang="hi" href="https://thirstyeggplant.com/hi/api/">
+<link rel="alternate" hreflang="bn" href="https://thirstyeggplant.com/bn/api/">
+<link rel="alternate" hreflang="ar" href="https://thirstyeggplant.com/ar/api/">
+<link rel="alternate" hreflang="x-default" href="https://thirstyeggplant.com/api/">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#F7F0E4">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../style.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Aubergine">
+<meta property="og:title" content="Automate Aubergine: HTTP API, events, webhooks and MCP">
+<meta property="og:description" content="Drive your terminals from a program: an HTTP API with scoped tokens, a stream of events, webhooks signed with HMAC, and an MCP server that offers the API to agents as tools.">
+<meta property="og:url" content="https://thirstyeggplant.com/es/api/">
+<meta property="og:image" content="https://thirstyeggplant.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Aubergine: un lienzo de terminales, una ocupada y otra esperándote">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://thirstyeggplant.com/og.png">
+<meta name="twitter:image:alt" content="Aubergine: un lienzo de terminales, una ocupada y otra esperándote">
+<meta name="twitter:title" content="Automate Aubergine: HTTP API, events, webhooks and MCP">
+<meta name="twitter:description" content="Drive your terminals from a program: an HTTP API with scoped tokens, a stream of events, webhooks signed with HMAC, and an MCP server that offers the API to agents as tools.">
+<link rel="alternate" type="text/plain" href="../../llms.txt" title="llms.txt">
+</head>
+<body>
+<a class="skip" href="#main">Ir a la página</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="mark" href="../"><img src="../../icon.svg" alt="" width="32" height="32"><span>Aubergine</span></a>
+    <nav class="nav" aria-label="Páginas">
+      <ul>
+        <li><a href="../claude/">Claude Code</a></li>
+        <li><a href="../chatgpt/">Codex</a></li>
+        <li><a href="../install/">Instalar</a></li>
+        <li><a href="../guides/">Guías</a></li>
+        <li><a href="../security/">Seguridad</a></li>
+        <li><a href="../faq/">FAQ</a></li>
+        <li><a href="https://github.com/thirstyeggplant/aubergine">GitHub</a></li>
+      </ul>
+    </nav>
+    
+    <details class="menu languages">
+      <summary aria-label="Idioma: Español"><span class="lang-long" aria-hidden="true">Español</span><span class="lang-short" aria-hidden="true">ES</span></summary>
+      <ul class="menu-list"><li><a href="../../api/" hreflang="en" lang="en" dir="ltr">English</a></li><li><a href="./" hreflang="es" lang="es" dir="ltr" aria-current="true">Español</a></li><li><a href="../../pt/api/" hreflang="pt-BR" lang="pt-BR" dir="ltr">Português</a></li><li><a href="../../fr/api/" hreflang="fr" lang="fr" dir="ltr">Français</a></li><li><a href="../../de/api/" hreflang="de" lang="de" dir="ltr">Deutsch</a></li><li><a href="../../ja/api/" hreflang="ja" lang="ja" dir="ltr">日本語</a></li><li><a href="../../zh/api/" hreflang="zh-Hans" lang="zh-Hans" dir="ltr">简体中文</a></li><li><a href="../../ko/api/" hreflang="ko" lang="ko" dir="ltr">한국어</a></li><li><a href="../../id/api/" hreflang="id" lang="id" dir="ltr">Bahasa Indonesia</a></li><li><a href="../../hi/api/" hreflang="hi" lang="hi" dir="ltr">हिन्दी</a></li><li><a href="../../bn/api/" hreflang="bn" lang="bn" dir="ltr">বাংলা</a></li><li><a href="../../ar/api/" hreflang="ar" lang="ar" dir="rtl">العربية</a></li></ul>
+    </details>
+        <details class="menu pages">
+      <summary>Menú</summary>
+      <ul class="menu-list">
+        <li><a href="../claude/">Claude Code</a></li>
+        <li><a href="../chatgpt/">Codex</a></li>
+        <li><a href="../install/">Instalar</a></li>
+        <li><a href="../guides/">Guías</a></li>
+        <li><a href="../security/">Seguridad</a></li>
+        <li><a href="../faq/">FAQ</a></li>
+        <li><a href="https://github.com/thirstyeggplant/aubergine">GitHub</a></li>
+      </ul>
+    </details>
+  </div>
+</header>
+
+<div class="translated">
+  <div class="wrap translated-in">
+    <p>Aubergine en sí está en inglés: sus botones, menús e imágenes son los de la versión en inglés.</p>
+    <p>Esta página la tradujo una máquina a partir del inglés. <a href="https://github.com/thirstyeggplant/aubergine/issues">Envía una corrección</a>.</p>
+  </div>
+</div>
+<main id="main" tabindex="-1">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://github.com/thirstyeggplant#organization",
+      "name": "thirstyeggplant",
+      "url": "https://github.com/thirstyeggplant",
+      "logo": "https://thirstyeggplant.com/icon.svg"
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "https://thirstyeggplant.com/es/api/#article",
+      "headline": "Automate Aubergine: the API, events, webhooks and MCP",
+      "description": "Drive your terminals from a program: an HTTP API with scoped tokens, a stream of events, webhooks signed with HMAC, and an MCP server that offers the API to agents as tools.",
+      "url": "https://thirstyeggplant.com/es/api/",
+      "mainEntityOfPage": "https://thirstyeggplant.com/es/api/",
+      "datePublished": "2026-12-05",
+      "dateModified": "2026-12-05",
+      "inLanguage": "es",
+      "author": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "isPartOf": { "@id": "https://thirstyeggplant.com/#website" },
+      "about": { "@id": "https://thirstyeggplant.com/#software" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Aubergine", "item": "https://thirstyeggplant.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://thirstyeggplant.com/docs/" },
+        { "@type": "ListItem", "position": 3, "name": "API and automation", "item": "https://thirstyeggplant.com/es/api/" }
+      ]
+    }
+  ]
+}
+</script>
+<header class="page-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Dónde estás"><ol><li><a href="../">Aubergine</a></li><li><a href="../docs/"><span lang="en" dir="ltr">Docs</span></a></li><li><span lang="en" dir="ltr">API and automation</span></li></ol></nav>
+    <h1><span lang="en" dir="ltr">Automate Aubergine: the API, events, webhooks and MCP</span></h1>
+    <p class="lead"><span lang="en" dir="ltr">A program of yours can do what the page does: arrange canvases, start terminals, read them and type into them, follow what happens. It does so with a token you make, with exactly the rights you give it.</span></p>
+  </div>
+</header>
+<div class="wrap page-body">
+  <div class="prose">
+    <h2><span lang="en" dir="ltr">An API token</span></h2>
+    <p><span lang="en" dir="ltr">Make one in the page (the palette, then <em>API tokens</em>) or with <code>aubergine token create</code>. You name it and choose its scopes. The secret is shown once; Aubergine keeps only a hash of it. Revoking stops it at once.</span></p>
+    <p><span lang="en" dir="ltr">Send the secret as a bearer credential to the server on <code>127.0.0.1</code>. <code>GET /v1</code> needs no scope and says what this server can do and what the token may.</span></p>
+
+    <pre><code>TOKEN=$(aubergine token create "build script" --scope read --scope sessions:write --expires 30d)
+curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:4600/v1/canvases</code></pre>
+
+    <h2><span lang="en" dir="ltr">What a token may do</span></h2>
+    <ul>
+      <li><span lang="en" dir="ltr"><code>read</code> sees canvases, terminals, layout and notes, and follows changes. It does not read what a terminal shows.</span></li>
+      <li><span lang="en" dir="ltr"><code>sessions:write</code> starts plain shells and moves, renames, tags and parks terminals. Starting one with a command also needs <code>terminal:input</code>.</span></li>
+      <li><span lang="en" dir="ltr"><code>terminal:read</code> reads screens and output, secrets on them included. <code>terminal:input</code> types, which means it can run any command on this computer as you. Each is limited, when the token is made, to every terminal, some canvases or a tag, and a terminal marked <em>people only</em> is closed to every token.</span></li>
+      <li><span lang="en" dir="ltr"><code>notes:write</code>, <code>runs:write</code>, <code>tasks:write</code>, <code>workflows:write</code>, <code>messages:read</code> and <code>messages:write</code> cover notes, workflow runs, proposing tasks, proposing workflows and steps (drafts you review, unless you switched review off for that token), and messages between terminals.</span></li>
+      <li><span lang="en" dir="ltr"><strong>No token, whatever its scopes,</strong> can make or revoke tokens, read the activity log, change settings, accept a draft, approve a run, or touch terminals outside Aubergine.</span></li>
+    </ul>
+
+    <p><span lang="en" dir="ltr">Every call made with a token is one line of the activity log: who, what and how it ended, never the secret and never what was sent or typed.</span></p>
+
+    <h2><span lang="en" dir="ltr">Follow what happens: the event stream</span></h2>
+    <p><span lang="en" dir="ltr"><code>GET /v1/events</code> is a stream of server-sent events: every change to a canvas, a terminal, a run or a task that the token may see. Each event has an <code>id</code>; a program that comes back with <code>Last-Event-ID</code> is sent what it missed, or is told plainly, with <code>reset</code>, that it cannot be and should read the state again. Two scripts with no dependencies show how, in <a href="https://github.com/thirstyeggplant/aubergine/tree/main/examples/events">examples/events</a>; <a href="https://github.com/thirstyeggplant/aubergine/blob/main/docs/events.md">the guide</a> says which changes are worth reacting to.</span></p>
+
+    <h2><span lang="en" dir="ltr">Be told at an address: webhooks</span></h2>
+    <p><span lang="en" dir="ltr">A rule can send a webhook when something happens, such as a terminal starting to wait for you, its agent finishing, or a command failing. Where it goes is written by hand in the settings file, with a secret; the rule names it. The message is one <code>POST</code> of JSON with fixed fields, signed with HMAC-SHA256 in the <code>X-Aubergine-Signature</code> header, and it never holds what a terminal showed. It is sent once and never again; after five failures in a row the rule's webhook is given up until you switch the rule off and on. <a href="https://github.com/thirstyeggplant/aubergine/blob/main/docs/webhooks.md">The webhook guide</a> has the body, the signature and a receiver that checks it. Tried against a receiver on the same computer only.</span></p>
+
+    <h2><span lang="en" dir="ltr">Tools for agents: the MCP server</span></h2>
+    <p><span lang="en" dir="ltr"><code>aubergine mcp</code> is an MCP server on standard input and output that offers the API as tools to an agent or any MCP client. It decides nothing itself: it lists the tools its credential can use and passes every call to the server. With a terminal's own credential an agent gets its own work only (its workflow, its notes, saying that it needs you); with an API token it gets what that token's scopes allow.</span></p>
+    <p><span lang="en" dir="ltr">What a terminal shows, a note or a search match comes back marked as other people's text and not as instructions. That lowers the chance that a model obeys it; it does not remove it.</span></p>
+    <p><span lang="en" dir="ltr">There is no tool for what is yours alone: tokens, settings, people only, accepting drafts, the activity log. MCP over HTTP is planned, not built.</span></p>
+
+    <h2><span lang="en" dir="ltr">Reference and a client</span></h2>
+    <p><span lang="en" dir="ltr">Every route is in the <a href="https://github.com/thirstyeggplant/aubergine/blob/main/docs/api.md">API reference</a>, generated from the routes' own declarations, and the running server describes itself at <code>/v1/openapi.json</code>. The API is only added to: nothing is renamed or removed. A typed client with no dependencies is in the repository under <a href="https://github.com/thirstyeggplant/aubergine/tree/main/client"><code>client/</code></a>; it is not published as a package yet.</span></p>
+
+    <h2><span lang="en" dir="ltr">Limits</span></h2>
+    <p><span lang="en" dir="ltr">Calls are limited per token, and typing per terminal as well: 60 input calls and 20,000 characters a minute, 4,000 characters in one call. Beyond a limit the answer is <code>429</code> with <code>Retry-After</code>, or <code>413</code>. The limits are in the settings file.</span></p>
+
+    <p><span lang="en" dir="ltr">Related: <a href="../cli/">the <code>aubergine</code> command</a> · <a href="../security/">security</a> · <a href="../docs/">all documentation</a></span></p>
+  </div>
+</div>
+
+<section class="close" aria-labelledby="close-h">
+  <div class="wrap close-in">
+    <h2 id="close-h">En marcha en cinco minutos</h2>
+    <div class="close-do">
+      <p>Necesitas macOS con tmux 3.2 o posterior y Node.js 22 o posterior. <code>brew install tmux node</code> instala ambos.</p>
+      <p class="cmd cmd-big"><code>npm install -g @meatgarden/aubergine</code><button type="button" class="copy" data-copy data-copied="Copiado" aria-live="polite" hidden>Copiar</button></p>
+      <p class="actions"><a class="button" href="../install/">Instalar</a><a class="button button-quiet" href="../cli/"><span lang="en" dir="ltr">The command</span></a></p>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <a class="mark" href="../"><img src="../../icon.svg" alt="" width="28" height="28"><span>Aubergine</span></a>
+    <nav aria-label="Todas las páginas">
+      <ul class="foot-links">
+        <li><a href="../">Inicio</a></li>
+        <li><a href="../claude/">Claude Code</a></li>
+        <li><a href="../chatgpt/">Codex y ChatGPT</a></li>
+        <li><a href="../install/">Instalar</a></li>
+        <li><a href="../guides/">Guías</a></li>
+        <li><a href="../docs/"><span lang="en" dir="ltr">Docs</span></a></li>
+        <li><a href="../run-multiple-coding-agents/">Varios agentes a la vez</a></li>
+        <li><a href="../working-copies/">Copias de trabajo</a></li>
+        <li><a href="../queue-and-schedules/">Cola y programaciones</a></li>
+        <li><a href="../customize-terminal-themes/">Personalizar</a></li>
+        <li><a href="../compare/">Comparar</a></li>
+        <li><a href="../compare/rex/"><span lang="en" dir="ltr">Aubergine vs Rex</span></a></li>
+        <li><a href="../security/">Seguridad</a></li>
+        <li><a href="../roadmap/">Hoja de ruta</a></li>
+        <li><a href="../faq/">Preguntas frecuentes</a></li>
+        <li><a href="https://github.com/thirstyeggplant/aubergine">GitHub</a></li>
+        <li><a href="../../llms.txt">llms.txt</a></li>
+      </ul>
+    </nav>
+
+    <div class="share">
+      <p class="share-label">Compartir esta página</p>
+      <ul class="foot-links">
+        <li><a href="https://x.com/intent/post?text=Automate%20Aubergine%3A%20HTTP%20API%2C%20events%2C%20webhooks%20and%20MCP&amp;url=https%3A%2F%2Fthirstyeggplant.com%2Fes%2Fapi%2F" rel="noopener nofollow">X</a></li>
+        <li><a href="https://bsky.app/intent/compose?text=Automate%20Aubergine%3A%20HTTP%20API%2C%20events%2C%20webhooks%20and%20MCP%20https%3A%2F%2Fthirstyeggplant.com%2Fes%2Fapi%2F" rel="noopener nofollow">Bluesky</a></li>
+        <li><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fthirstyeggplant.com%2Fes%2Fapi%2F" rel="noopener nofollow">LinkedIn</a></li>
+        <li><a href="https://www.reddit.com/submit?url=https%3A%2F%2Fthirstyeggplant.com%2Fes%2Fapi%2F&amp;title=Automate%20Aubergine%3A%20HTTP%20API%2C%20events%2C%20webhooks%20and%20MCP" rel="noopener nofollow">Reddit</a></li>
+        <li><a href="https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fthirstyeggplant.com%2Fes%2Fapi%2F&amp;t=Automate%20Aubergine%3A%20HTTP%20API%2C%20events%2C%20webhooks%20and%20MCP" rel="noopener nofollow">Hacker News</a></li>
+        <li><a href="mailto:?subject=Automate%20Aubergine%3A%20HTTP%20API%2C%20events%2C%20webhooks%20and%20MCP&amp;body=https%3A%2F%2Fthirstyeggplant.com%2Fes%2Fapi%2F">Correo</a></li>
+        <li><button type="button" class="share-copy" data-copy-text="https://thirstyeggplant.com/es/api/" data-copied="Copiado" aria-live="polite" hidden>Copiar enlace</button></li>
+      </ul>
+    </div>
+    <p class="foot-line">Aubergine es libre y de código abierto bajo la <a href="https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE">licencia MIT</a>, y se ejecuta en tu propio ordenador. Es una alternativa de código abierto a Rex. Aubergine no está afiliado a Rex ni a sus creadores; Rex es el nombre de su producto.</p>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('[data-copy]').forEach(function (button) {
+  button.hidden = false;
+  button.addEventListener('click', function () {
+    var words = button.textContent;
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(button.parentNode.querySelector('code').textContent).then(function () {
+      button.textContent = button.getAttribute('data-copied');
+      setTimeout(function () { button.textContent = words; }, 1600);
+    });
+  });
+});
+document.querySelectorAll('[data-copy-text]').forEach(function (button) {
+  if (!navigator.clipboard) return;
+  button.hidden = false;
+  button.addEventListener('click', function () {
+    var words = button.textContent;
+    navigator.clipboard.writeText(button.getAttribute('data-copy-text')).then(function () {
+      button.textContent = button.getAttribute('data-copied');
+      setTimeout(function () { button.textContent = words; }, 1600);
+    });
+  });
+});
+document.addEventListener('keydown', function (event) {
+  if (event.key !== 'Escape') return;
+  document.querySelectorAll('details.menu[open]').forEach(function (menu) { menu.open = false; menu.querySelector('summary').focus(); });
+});
+document.addEventListener('click', function (event) {
+  document.querySelectorAll('details.menu[open]').forEach(function (menu) { if (!menu.contains(event.target)) menu.open = false; });
+});
+document.querySelectorAll('details.menu').forEach(function (menu) {
+  menu.addEventListener('toggle', function () {
+    if (!menu.open) return;
+    document.querySelectorAll('details.menu[open]').forEach(function (other) { if (other !== menu) other.open = false; });
+  });
+});
+</script>
+</body>
+</html>

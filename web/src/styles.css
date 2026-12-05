@@ -107,6 +107,19 @@ code {
 .tab.dragging {
   opacity: 0.5;
 }
+/* Where a dragged tab would land: a line of the accent on that side of the tab it is over. */
+.tab.drop-before {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.tab.drop-after {
+  box-shadow: inset -2px 0 0 var(--accent);
+}
+.tabbar.is-column .tab.drop-before {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+.tabbar.is-column .tab.drop-after {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
 .tab-name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -686,11 +699,37 @@ code {
   color: var(--danger) !important;
 }
 /* ---------- Link a server: the directories over the fields ---------- */
+.add-device-projects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.add-device-projects legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+}
 .link-directories {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   margin-bottom: var(--space-4);
+}
+.link-directory-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.link-directory-line > .link-directory-row {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.link-directory-word-said {
+  flex: 1 0 100%;
+  margin: 0;
 }
 .link-directory-head {
   display: flex;
@@ -1712,6 +1751,16 @@ kbd.kept {
 .list-row {
   cursor: pointer;
   overflow: visible;
+}
+/* A row dragged to another place among its canvas's terminals, and the line where it would land. */
+.list-row.drop-dragging {
+  opacity: 0.5;
+}
+.list-row.drop-before {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+.list-row.drop-after {
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 .list-main,
 .list-detail {
@@ -3097,6 +3146,27 @@ tr[data-status='expired'] strong {
   padding: var(--space-1) var(--space-2) var(--space-2);
 }
 
+/* The log of every terminal, in the side panel: the entries are the note's own; each begins with its terminal's name, which is pressed. */
+.log-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+.log-section .list-empty {
+  margin: 0;
+  padding: 0;
+  font-size: var(--font-meta);
+}
+.log-section .note-entry {
+  margin: 0 0 var(--space-3);
+}
+.log-terminal {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
 /* A fixed sentence that could not be typed for the agent */
 .badge-untold {
   border: 1px dashed var(--danger);
@@ -4118,5 +4188,31 @@ tr[data-status='expired'] strong {
 .plugin-problems {
   margin: var(--space-2) 0 0;
   padding-left: var(--space-4);
+}
+
+/* What a terminal changed: where its places and their files stand in the panel. The badge is a piece. */
+.changes-places {
+  max-height: 60vh;
+  overflow: auto;
+}
+.changes-places ul {
+  max-height: none;
+  overflow: visible;
+}
+.changes-place + .changes-place {
+  margin-top: var(--space-4);
+}
+.changes-branch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-body);
+  font-weight: var(--weight-strong);
+}
+.changes-branch-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 }

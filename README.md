@@ -119,7 +119,7 @@ Already have terminals open elsewhere? Click **Open elsewhere** in the toolbar (
 | I want to… | How | Read more |
 |---|---|---|
 | Keep pieces of work apart | Canvases as tabs, and projects | [Canvases](#canvases), [Projects](#projects) |
-| Know which agent needs me | The waiting count, `W`, desktop notifications | [Agents: who is waiting for you?](#agents-who-is-waiting-for-you) |
+| Know which agent needs me | The waiting count, `W`, desktop notifications, a short sound if you switch it on | [Agents: who is waiting for you?](#agents-who-is-waiting-for-you) |
 | See every terminal in one list | The side panel, with filters and tags (`B`) | [Side panel and terminal list](#side-panel-and-terminal-list) |
 | Keep notes on a terminal | The notes beside it, or `aubergine note "…"` | [Notes](#notes) |
 | Put a terminal away without stopping it | **×** on it parks it; **Parked** brings it back | [Parking](#parking-and-shells-that-end) |
@@ -128,6 +128,7 @@ Already have terminals open elsewhere? Click **Open elsewhere** in the toolbar (
 | Use workflows others made | Browse the library and install | [The library](#the-library) |
 | Line up work for agents | The queue (`Q`) | [The queue, and "For you"](#the-queue-and-for-you) |
 | Run something every morning | A schedule | [Schedules](#schedules-at-these-times-run-this-there) |
+| See what each agent changed | The badge on its terminal, and the panel behind it | [What each terminal changed](#what-each-terminal-changed) |
 | Run two agents on one repository | A working copy for each | [Working copies](#working-copies-two-agents-on-one-repository) |
 | Let agents talk to each other | Messages | [Messages between terminals](#messages-between-terminals) |
 | Run it on a server, in a container | An image and a web server for HTTPS in `docker/`, run once on a Mac with Colima | [In a container](docs/remote.md#in-a-container) |
@@ -186,7 +187,7 @@ Every command is listed under [Command line](#command-line). These are the every
 | `aubergine here` | Put the terminal you are in on the canvas (`--claude` starts Claude Code in it) |
 | `aubergine scan` | List open terminals that are not on the canvas yet |
 | `aubergine attach <name>` | Show one of the canvas's terminals in this window of your terminal application |
-| `aubergine note "…"` | Inside a terminal: add a line to its notes |
+| `aubergine note "…"` | Inside a terminal: add a line to its notes (`--decision` first marks it as a decision) |
 
 **Workflows**
 
@@ -731,9 +732,9 @@ You can have several canvases, shown as tabs along the top: one per project, say
 - Each canvas has its own address (`/c/<id>`), so you can bookmark one, or keep two browser windows on two canvases. Opening the plain address returns to the canvas you looked at last. Each canvas remembers its own pan and zoom in each browser.
 - A terminal is on one canvas at a time. **Move** in its title bar puts it on another canvas; the shell is not touched.
 - Only the canvas you are looking at keeps live terminals. Shells on the others keep running all the same.
-- A tab shows how many of its terminals are waiting for you, and a dot when one has output you have not seen. The waiting queue, the palette (⌘K) and the Parked list cover every canvas, say which canvas a terminal is on, and take you there.
+- A tab shows how many of its terminals are waiting for you, and a dot when one has output you have not seen. The waiting queue and the palette (⌘K) cover every canvas, say which canvas a terminal is on, and take you there.
 - **×** on a tab closes the canvas. That never ends a shell: if terminals are on it you choose between moving them to another canvas and parking them. The last canvas cannot be closed.
-- A parked terminal is on no canvas. Restoring it puts it on the canvas you are looking at, in its old spot if that was on this canvas and is still free.
+- A parked terminal is on no canvas, and is listed with the one it was parked from: in **Parked** over that canvas and in the list of terminals there, not on the others. Restoring it puts it on the canvas you are looking at, in its old spot if that was on this canvas and is still free.
 
 From a terminal, `aubergine canvas list` and `aubergine canvas new <name>` do the same, and `new`, `here` and `import` take `--canvas <name>`; see [Command line](#command-line).
 
@@ -753,6 +754,8 @@ Work everywhere, inside a terminal too:
 | Terminal to the left, right, above, below | ⌃⌘← ⌃⌘→ ⌃⌘↑ ⌃⌘↓ | Ctrl+Shift+arrows |
 | Previous, next canvas | ⌃⌘[ ⌃⌘] | Ctrl+Shift+[ Ctrl+Shift+] |
 | Previous, next canvas, in an app window (see below) | ⌃⇧Tab ⌃Tab, ⇧⌘[ ⇧⌘], ⌥⌘← ⌥⌘→ | Ctrl+Shift+Tab, Ctrl+Tab |
+| New canvas | ⌃⌘T | |
+| New canvas, in an app window | ⌘T | Ctrl+Shift+T |
 | Canvas by number, in an app window | ⌘1–⌘9 | |
 | Leave the terminal | ⌃⌘. | Ctrl+Shift+. |
 | Next terminal that is waiting for you | ⌃⌘J | (palette) |
@@ -777,7 +780,7 @@ Work while no terminal or text field has the keyboard:
 
 **Tab.** While the canvas has the keyboard, Tab does not walk through the buttons: it selects the next terminal in the list on the left, moving the view only if that terminal is off screen. Inside a terminal, Tab and Shift+Tab always go to the program, so completion works as usual. To reach the buttons from the keyboard press `F6`: it moves the keyboard to the terminal list, then the toolbar, then the canvas tabs, then back to the canvas, and inside each of those Tab moves from control to control as it does on any page. `Esc` returns to the canvas.
 
-**The keys browsers use for their own tabs** switch canvases too: Ctrl+Tab and Ctrl+Shift+Tab, Ctrl+PageDown and Ctrl+PageUp, on macOS also ⇧⌘] ⇧⌘[, ⌥⌘→ ⌥⌘← and ⌘1–⌘9, elsewhere Ctrl+1–Ctrl+9. They are meant for Aubergine installed as an app with a window of its own, where there are no browser tabs. In an ordinary browser tab the browser usually takes these keys for itself before the page sees them, so do not count on them there; the shortcut sheet shows them with a dashed outline when they are not expected to work in the window you are in. Which of them a given browser lets through has not been measured. The route that works everywhere is ⌘K followed by `]`, `[` or a digit.
+**The keys browsers use for their own tabs** switch canvases too: Ctrl+Tab and Ctrl+Shift+Tab, Ctrl+PageDown and Ctrl+PageUp, on macOS also ⇧⌘] ⇧⌘[, ⌥⌘→ ⌥⌘← and ⌘1–⌘9, elsewhere Ctrl+1–Ctrl+9. And the key that opens a tab makes a new canvas: ⌘T on macOS, Ctrl+Shift+T elsewhere (Ctrl+T by itself is left to the program in a terminal). They are meant for Aubergine installed as an app with a window of its own, where there are no browser tabs. In an ordinary browser tab the browser usually takes these keys for itself before the page sees them, so do not count on them there; the shortcut sheet shows them with a dashed outline when they are not expected to work in the window you are in. Which of them a given browser lets through has not been measured. The route that works everywhere is ⌘K followed by `]`, `[` or a digit.
 
 **The palette** (⌘K) lists terminals, canvases and every command with its key. Type part of a name, folder, command or note and press Enter. `>` in front shows commands only. With nothing typed, `1`–`9` goes to that canvas and `[` and `]` to the previous and next one: this needs no special chord, so it works in every browser. Anything that has no key of its own can always be run from here.
 
@@ -795,7 +798,7 @@ Work while no terminal or text field has the keyboard:
 
 Reload the page to apply. If a key is set twice or cannot be read, the shortcut sheet says so at the top and the server prints it; the rest of the file still applies. A key the browser usually keeps for itself (⌘T, ⌘W and so on) is bound all the same, with a warning that it may never arrive. A chord that a program in a terminal may need (a plain key, Ctrl with a key, Option with a key) is accepted but works only outside terminals.
 
-**In an installed app window** there are no browser tabs, so the tab keys above are expected to reach the canvas. `shortcutsInAppWindow` takes the same entries as `shortcuts` and applies only there, for keys of your own that should exist only in the app window, for example `{ "canvas.new": "Cmd+T" }`.
+**In an installed app window** there are no browser tabs, so the tab keys above are expected to reach the canvas. `shortcutsInAppWindow` takes the same entries as `shortcuts` and applies only there, for keys of your own that should exist only in the app window, for example `{ "canvas.rename": "Cmd+Shift+T" }`.
 
 **How sure are these keys?** The chords in the first table were chosen from what browsers document, not from measurement with a real keyboard, and Linux and Windows are untested. [docs/keys.md](docs/keys.md) has the details and a page to measure your own browser with. If a chord does nothing for you, rebind it; the palette always works.
 
@@ -819,7 +822,7 @@ In a browser that remembers nothing the panel starts folded, to a narrow rail: o
 
 **Terminals** lists every terminal: the terminals on every canvas, and the parked ones.
 
-- **This canvas / All canvases** at the top chooses the scope. It starts on *This canvas*. Parked terminals are on no canvas and are listed in both.
+- **This canvas / All canvases** at the top chooses the scope. It starts on *This canvas*. A parked terminal is listed with the canvas it was parked from, and under *All canvases*; one whose canvas has been closed since belongs to none and is listed with every canvas.
 - **Filters** narrow the list: waiting for me, busy, unread, has an agent, parked, the text box (name, folder, command, note, tags; every word must match), and tags. They combine: a row must pass all that are on. Each one in effect shows as a chip you can remove, **Clear** removes them all, and the count beside the section title is the number of rows shown. If nothing is left, the list says which filters are hiding everything.
 - **How the list is laid out** is one choice among lines in **Filter**: **By canvas**, in tab order, each canvas a heading that folds and shows its waiting count, with frames as sub-headings and the terminals in the order they read on the canvas (top to bottom, then left to right); or one flat list in one of its orders, **Flat, canvas order**, **Flat, last updated**, **Flat, last typed in** or **Flat, by name**.
 - **Compact** shows one line per terminal instead of two.
@@ -834,7 +837,7 @@ Filters, grouping, order, density and what is folded are remembered by the brows
 
 *Typed* is when input last reached the terminal, *updated* when it last printed. Both are recorded at most once every five seconds, so they can lag by that much. Input is seen when it passes through Aubergine: typing in the browser, or a line Aubergine types for you. What you type in a view opened elsewhere with `aubergine attach` does not pass through the server; for that the start of each command is used, which is the best signal available, so text typed there but not yet run does not count.
 
-Click a row to go to that terminal at 100% and give it the keyboard, switching canvas if needed; a parked row has **Restore**. **⋯** on a row of the canvas you are looking at has the node's actions: rename, notes, tags, move to another canvas, park.
+Click a row to go to that terminal at 100% and give it the keyboard, switching canvas if needed; a parked row has **Restore**. **⋯** on a row of the canvas you are looking at has the node's actions: rename, notes, tags, move to another canvas, park, and **End terminal…**; a parked row has **End terminal…** too.
 
 **Tags** are short words of your own on a terminal (up to 12, each up to 32 characters; `Api` and `api` are the same tag). Edit them from **⋯**, from the `#` button on the node, or with `#` on the selected terminal. Click a tag on a row to show only the terminals with that tag; several chosen tags show the terminals with any of them.
 
@@ -858,7 +861,8 @@ The list costs nothing to keep open, also with hundreds of terminals: it is draw
 
 ### Parking, and shells that end
 
-- × on a node **parks** the terminal: the node leaves the canvas but the shell keeps running. **Parked** in the toolbar, with their number, lists parked terminals; restore one, or end it for good (this asks first).
+- × on a node **parks** the terminal: the node leaves the canvas but the shell keeps running. **Parked** in the toolbar, with their number, lists the terminals parked from the canvas you are looking at (and any whose canvas has been closed since); restore one, or end it for good (this asks first).
+- **Parking frees no memory**: the shell and everything in it keep running. **End terminal…** does: in a terminal's **⋮** menu, its row's menu, its details' menu and the palette ("End the terminal…"), or `aubergine end <terminal>` from a command line. It ends the shell and anything still running in it, removes the terminal, cannot be undone, and always asks first.
 - When a shell exits by itself, its node stays and offers **Restart here** (a new shell in the same folder) and **Remove**.
 
 ### Groups of terminals
@@ -950,7 +954,7 @@ How it works: a terminal starts zsh with `ZDOTDIR` pointing at a small folder in
 - when the agent needs you (a permission question, or it is idle waiting for input), its line turns to the color of waiting and its title and its row say **waiting for you**; the count beside **For you** at the top is the one thing on the page filled with that color;
 - when the agent stops, the node shows **finished** and a line is added to the log.
 
-The toolbar shows **N waiting**; click it to go to the next waiting terminal. Looking at a node clears its state, and so does the agent starting to work again. **Notify** turns on desktop notifications for terminals that start waiting.
+The toolbar shows **N waiting**; click it to go to the next waiting terminal. Looking at a node clears its state, and so does the agent starting to work again. **Notify** turns on desktop notifications for terminals that start waiting. **Settings → When a terminal needs you → Play a short sound** adds two notes when a terminal starts waiting for you and one when its agent has finished, unless you are typing in that terminal; it is off at first, this browser remembers it, and like the notifications it plays only while an Aubergine page is open (a browser plays sound only for a page you have pressed something in).
 
 Aubergine remembers which conversation an agent terminal was in. When its shell is back at a prompt (you exited the agent, or the computer was restarted), the node's title bar offers **Resume agent**, which starts the agent again in that conversation.
 
@@ -971,6 +975,14 @@ A terminal's notes sit beside its terminal, to the right, and are open unless yo
 ```sh
 aubergine note "migrations done, starting the backfill"
 ```
+
+An entry can be marked as a decision: what was chosen, and why. An agent does it from inside its terminal (the guide for agents tells it to), and the log says "agent decided":
+
+```sh
+aubergine note --decision "Kept the old parser: the new one fails on nested lists."
+```
+
+**Log**, in the side panel's menu, is the log of every terminal of the project in one list, the newest first: who wrote each entry, in which terminal, and when. **Decisions** there lists the decisions alone. The name of a terminal on an entry opens that terminal's details. It lists the newest 200 entries; each terminal's own log has all of its own. A log belongs to its terminal: ending a terminal for good removes its log with it, and parking a terminal keeps it. What an agent writes into files stays where the agent wrote it; Aubergine has no folder of its own for documents.
 
 The palette searches both the summary and the log.
 
@@ -1124,6 +1136,18 @@ aubergine schedule off "My morning list"
 aubergine schedule run "My morning list"
 aubergine schedule remove "My morning list"
 ```
+
+## What each terminal changed
+
+A terminal whose folder is in a Git repository carries a small badge once anything differs there: the lines added and removed (`+120 −14`) and its pull requests (`PR 41`, or `2 PRs`). It is on the terminal's title and on its row in the list, and it comes by itself when a command ends or the agent goes idle. Press it (or run "What this terminal changed…" from the palette) for the panel: every branch the terminal worked in, each with its pull request, the files that differ and, for the file you choose, its difference as text.
+
+- **Several branches, several pull requests.** A place is a checkout and a branch. A terminal that moves to another branch has a place for each; a branch that is not checked out any more is read from the commits it holds. Another working tree of the same repository becomes a place when the agent's hook reports a command run there (Claude Code's hooks do, for commands that commit, push or change a branch).
+- **Against where it started.** The first place is told against the commit that was checked out when the terminal was made; a branch the terminal moved to later, against where that branch began. A terminal in a working copy of its own is told against the commit the copy started from.
+- **Pull requests** come from your own `gh` tool, where it is installed and signed in, asked when you open the panel and at most once a minute for a branch. Aubergine itself asks nothing of a network. Switch it off with `describe.pullRequests`.
+- **It is told from the files, not from who wrote them.** Two terminals in the same folder show the same, and what you pulled or changed there yourself after the start is counted too. For work that is kept apart, start the terminal in a working copy (below).
+- **It only reads.** No checkout is switched, nothing is stashed, committed or fetched.
+
+The badge is the placeholder `{changes}` in the templates of titles and rows (Settings → Appearance → Titles and rows), so it can be moved or left out. For programs: `GET /v1/sessions/<id>/changes` (names and counts) and `GET /v1/sessions/<id>/changes/difference` (content: it needs the scope for reading terminals).
 
 ## Working copies: two agents on one repository
 
@@ -1543,7 +1567,7 @@ aubergine device revoke "Phone"  # signed out at once; what it has open is close
 
 A device that is not used for 90 days stops working. More in [Pairing a browser](docs/remote.md#pairing-a-browser).
 
-Where several people use one server, `aubergine device add --name "Laptop" --person "Ada"` (or "Who it is for" in **Add a device**) says whose device it is: the list of devices and **Activity** then say so. **The name limits nothing: every device is the whole owner**, unless it was made with `--watch` (**Look only** in the dialog): a watcher sees every canvas and what every terminal shows, except a terminal that is people only, and can type nothing, start nothing and change nothing. See [Several people on one server](docs/remote.md#several-people-on-one-server).
+Where several people use one server, `aubergine device add --name "Laptop" --person "Ada"` (or "Who it is for" in **Add a device**) says whose device it is: the list of devices and **Activity** then say so. **The name limits nothing: every device is the whole owner**, unless it was made with `--watch` (**Look only** in the dialog): a watcher sees every canvas and what every terminal shows, except a terminal that is people only, and can type nothing, start nothing and change nothing. See [Several people on one server](docs/remote.md#several-people-on-one-server). While another signed-in tab shows the canvas you are looking at, the top bar says who ("Ada is here"): which tabs are open, by the names their devices were given, kept nowhere.
 
 ### Letting another Aubergine's page show this server
 
@@ -1576,7 +1600,7 @@ To link one, the other server must already be reachable over HTTPS, or be on the
 2. Run `aubergine device add --page <that origin>` there. It prints a code.
 3. In this page, choose **Link a server…** at the foot of the project menu, and give the other Aubergine's address, a name for it here, and the code.
 
-Where a company has several, someone can keep a **directory**: a JSON file that lists them by organization. **Add a directory…** in the same dialog takes the file's address and lists its servers over the fields; pressing one fills in its address and name. A directory gives no access: each server is still linked with a code made there. A directory may ask who you are first: **Sign in** then opens its own sign-in page in a window. The format is in [A directory of servers](docs/remote.md#a-directory-of-servers).
+Where a company has several, someone can keep a **directory**: a JSON file that lists them by organization. **Add a directory…** in the same dialog takes the file's address and lists its servers over the fields; pressing one fills in its address and name. A directory gives no access: each server is still linked with a code made there. A directory may ask who you are first: **Sign in** then opens its own sign-in page in a window. A server's owner can also name a directory in `access.directories`, with its public key: a person that directory vouches for then links with **Link without a code**, as a watcher unless the owner wrote `owner`. Whoever holds that directory's key can let anyone in with that role. The format is in [A directory of servers](docs/remote.md#a-directory-of-servers).
 
 **Unlink…**, in that server's part of the menu, forgets it in this browser and asks it to revoke this page's device. Everything else (what you see afterwards, what stays this page's own, what it does not do) is in [Two servers in one page](docs/remote.md#two-servers-in-one-page) in the guide.
 
@@ -1602,7 +1626,7 @@ aubergine plugin [list]        the plugins in plugins/ in the data folder, wheth
 aubergine plugin new <id>      write plugins/<id>/ to start a plugin from (--name <words>); it is off until you switch it
                                on in Settings → Plugins. plugin path: where the folder is. No command switches one on
 aubergine uninstall            remove the command and an installed copy; data and terminals are kept (--yes: do not ask)
-aubergine list                 sessions with their state, command and folder
+aubergine list                 sessions with their state, command and folder (--json: as JSON, for a script)
 aubergine new [name]           start a new terminal on a canvas
 aubergine new [name] --copy [--in <folder>]   start it in a working copy of its own, of the repository that folder (or this one) is in
 aubergine canvas list          the canvases, with how many terminals are on each and how many wait for you
@@ -1631,6 +1655,8 @@ aubergine token revoke <name>  revoke a token; it stops working at once
 aubergine device add [--name <name>]   pair another device: a code that works once, for three minutes, with a link and a QR
 aubergine device add --page <origin> [--name <name>]   let another Aubergine's page at that origin (in access.pages) show this server
 aubergine device list          the paired devices and linked pages: their kind, when each was added and last used, and its state
+aubergine device add --watch [--project <name|id>]…   a watcher: it looks and changes nothing; with --project, only at those projects
+aubergine device for <name|id> <who>|--nobody   write again who a device is for; what it may do stays
 aubergine device revoke <name|id>   sign a device out at once (--yes: do not ask)
 aubergine workflow list        the workflows, with their steps and how many runs are going
 aubergine workflow show <name> one workflow in full
@@ -1664,15 +1690,21 @@ aubergine library list         what the library offers; also show, install, sour
 aubergine element list         the saved steps, each with its version; also show <name> and remove <name> (which says where it is used first)
 aubergine element run <name> [--session <name|id>] [--input key=value]…   run one step by itself
 aubergine workflow blocked <reason>, goto <element>, pause, resume, stop
+aubergine wait <session> [--for needs-you | waiting | done | idle] [--timeout s]
+                               wait until that terminal needs you: its agent waits for you or has finished (the default), or only
+                               one of the two, or its shell is back at its prompt; exits 124 when the time is up
+aubergine events [<session>] [--json]   print what happens, one line a change, until stopped (--json: each change as the server sent it)
 aubergine screen <session>     what that terminal shows now, as text
 aubergine output <session> [--lines n]   what it printed recently
 aubergine send <session> <text> [--enter]   type text into it, exactly as given
 aubergine run <session> [--timeout s] -- <command>   run a command at its prompt, wait, print the output
 aubergine protect <session>    mark it people only: no API token may read it or type into it (unprotect undoes it)
+aubergine end <session>        end it for good: its shell and what runs in it stop, and it is removed; asks first (--yes: do not ask)
 aubergine tell <session> <text>   send a message to a terminal, for its agent to read; never typed (inside a session: from that session)
 aubergine inbox                inside a session: its unread messages, which are then read
 aubergine reply <id> <text>    inside a session: answer a message it received
 aubergine note <text>          inside a session: add an entry to its note log
+aubergine note --decision <text>   the same, marked as a decision: what was chosen, and why
 aubergine describe [--name "…"] [--summary "…"]
                                inside a session: name its terminal after the work and keep its summary true
 aubergine link add <address> [--label "…"] [--kind <kind>] | remove <address or label> | list
@@ -2014,9 +2046,15 @@ aubergine screen api                        # what the terminal "api" shows now
 aubergine output api --lines 500
 aubergine send api "git status" --enter     # typed exactly as given; without --enter nothing is pressed
 aubergine run api --timeout 120 -- pnpm test   # prints the output, exits with the command's exit code
+aubergine wait agent --timeout 900          # until the terminal "agent" waits for you or has finished; 124 when the time is up
+aubergine wait api --for idle               # until its shell is back at the prompt; exits with the last command's exit code
+aubergine events                            # what happens, one line a change, until Ctrl+C (--json for a script)
+aubergine list --json                       # every terminal with its ID, state and folder, for a script
 ```
 
 These are you, not a token, so scopes, reach and "people only" do not apply to them. They are recorded in the activity log as done from the command line.
+
+`wait` and `events` follow the same stream of changes a program follows (`GET /v1/events`), as you. `wait` types nothing and stops nothing; it reads the terminal's state again when a change is about it. `wait --for idle` needs a shell that reports when commands finish (today zsh), and it is for a command that is already running: to start one and wait for it, use `run`. A line of `events` says the kind of change and the terminal's name, never a command line or what a terminal showed; `--json` prints the change as the server sent it, which for you includes that.
 
 ## How an agent is set up
 

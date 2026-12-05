@@ -48,13 +48,20 @@ export function parseTaskCommand(args: readonly string[]): QueueCommand {
       const folder = takeOption(details.rest, '--folder');
       const workflow = takeOption(folder.rest, '--workflow');
       const to = takeOption(workflow.rest, '--to');
+      // Several labels are several `--label`: taken here, since an option taken once refuses a second.
       const labels: string[] = [];
-      let left = to.rest;
-      for (;;) {
-        const label = takeOption(left, '--label');
-        if (label.value === null) break;
-        labels.push(label.value);
-        left = label.rest;
+      const left: string[] = [];
+      for (let index = 0; index < to.rest.length; index += 1) {
+        const word = to.rest[index] as string;
+        let label: string | undefined;
+        if (word === '--label') label = to.rest[(index += 1)];
+        else if (word.startsWith('--label=')) label = word.slice('--label='.length);
+        else {
+          left.push(word);
+          continue;
+        }
+        if (label === undefined || label.trim() === '' || label.startsWith('--')) throw new UsageError('--label needs a name');
+        labels.push(label);
       }
       const title = words(left, 'task add');
       if (title === '') throw new UsageError('task add needs a title: aubergine task add "Fix the retry" --details "It gives up too early."');

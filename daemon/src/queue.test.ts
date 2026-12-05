@@ -123,7 +123,7 @@ async function makeToken(name: string, scopes: Scope[], more: object = {}): Prom
 
 function fakeSession(name: string, more: Partial<Session> = {}): Session {
   const session: Session = { id: newId(), projectId: hub.state.projects[0]!.id, name, createdAt: new Date().toISOString(), state: 'open', cwd: null, command: null, note: '', status: NO_STATUS, attention: NO_ATTENTION, noteLog: [], agent: null, lastInputAt: null, lastOutputAt: null, tags: [], fields: [], parkedFrom: null, peopleOnly: false, typedBy: null,
-    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, pinned: false, rank: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null, ...more };
+    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, pinned: false, rank: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null, work: [], ...more };
   hub.emit({ type: 'session.created', session, canvasId: hub.state.canvases[0]!.id, node: { id: newId(), sessionId: session.id, x: 0, y: 0, width: 640, height: 400, color: 'none' } });
   return session;
 }
@@ -885,6 +885,8 @@ describe('the commands', () => {
     expect(() => parseRuleCommand(['add', '--when', 'task.done', '--notfy'])).toThrow(/^rule add does not know --notfy\./);
     expect(USAGE).toContain('For example: aubergine rule add --when task.done --notify');
     expect(() => parseTaskCommand(['add'])).toThrow(/needs a title/);
+    expect(parseTaskCommand(['add', 'Fix', 'it', '--label', 'bug', '--label=urgent'])).toMatchObject({ title: 'Fix it', labels: ['bug', 'urgent'] });
+    expect(() => parseTaskCommand(['add', 'Fix', '--label'])).toThrow(/--label needs a name/);
     expect(() => parseTaskCommand(['move', 'x'])).toThrow(/where to/);
   });
 });

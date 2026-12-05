@@ -17,7 +17,7 @@ function session(name: string, state: AttentionState, at: string | null, extra: 
     noteLog: [],
     agent: null,
     parkedFrom: null, peopleOnly: false, typedBy: null,
-    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, pinned: false, rank: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null,
+    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, pinned: false, rank: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null, work: [],
     lastInputAt: null,
     lastOutputAt: null,
     tags: [], fields: [],
@@ -56,6 +56,7 @@ describe('announcement', () => {
     const waiting = { state: 'waiting' as const, message: 'Allow the edit?', at: '2026-01-01T11:00:00.000Z' };
     expect(announcement({ type: 'session.attention', sessionId: b.id, attention: waiting }, all)).toEqual({
       sessionId: b.id,
+      kind: 'waiting',
       title: 'b is waiting for you',
       body: 'Allow the edit?',
     });

@@ -140,9 +140,9 @@ export const GUIDE: readonly GuideSection[] = [
     id: 'notes',
     title: 'Notes',
     parts: [
-      { needs: ['note.append'], text: ['Each terminal has a note log with times, which your owner reads. Add an entry when something is worth knowing later: a decision, a result, where you stopped. Plain text. Never put a secret in a note.'] },
+      { needs: ['note.append'], text: ['Each terminal has a note log with times, which your owner reads. Add an entry when something is worth knowing later: a decision, a result, where you stopped. Plain text. Never put a secret in a note. Where you chose between ways of doing something, put --decision first and say what you chose and why: your owner reads the decisions of every terminal in one list.'] },
       { needs: ['note.append'], inTerminal: true, text: ['    aubergine note "Tests pass on the branch. The migration is not written yet."'] },
-      { needs: ['note.append'], text: ['As a tool: note_add.'], tools: ['note_add'] },
+      { needs: ['note.append'], text: ['As a tool: note_add, with decision for a decision.'], tools: ['note_add'] },
     ],
   },
   {

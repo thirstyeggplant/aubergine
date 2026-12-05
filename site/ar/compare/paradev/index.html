@@ -162,7 +162,7 @@
           <tr><td>عدة في آن واحد</td><td data-label="Paradev">شريط جانبي واحد لكل جلسة بحسب المشروع، مع علامات تبويب وأجزاء</td><td data-label="Aubergine">طرفيات جنبًا إلى جنب على لوحة، وقائمة واحدة بها كلها</td></tr>
           <tr><td>إبقاء الوكلاء منفصلين</td><td data-label="Paradev">شجرة عمل وفرع وطرفية لكل مهمة</td><td data-label="Aubergine">شجرة عمل Git على فرعها الخاص لطرفية، حين تطلبها</td></tr>
           <tr><td>إن أغلقته</td><td data-label="Paradev">تواصل الطرفيات العمل في خدمته الخلفية حتى تخرج منه كليًا؛ وإعادة التشغيل تُنهيها</td><td data-label="Aubergine">تواصل الطرفيات العمل في tmux؛ وإعادة تشغيل الحاسوب تُنهي ما كان يعمل</td></tr>
-          <tr><td>حين ينتظر وكيل أو ينتهي</td><td data-label="Paradev">علامات العمل، ورنين حين ينتهي أحدها، وشارة على شريط Dock</td><td data-label="Aubergine">لون الطرفية، وعدد في الأعلى، ومفتاح للتالية، وإشعارات من الصفحة المفتوحة؛ بلا صوت</td></tr>
+          <tr><td>حين ينتظر وكيل أو ينتهي</td><td data-label="Paradev">علامات العمل، ورنين حين ينتهي أحدها، وشارة على شريط Dock</td><td data-label="Aubergine"><span lang="en" dir="ltr">The terminal's color, a count at the top, a key to the next one, notifications and an optional sound from the open page</span></td></tr>
           <tr><td>مراجعة التغييرات</td><td data-label="Paradev">عارض فروق مع تعليقات وتعديلات، وفحوص طلبات السحب، ودمج</td><td data-label="Aubergine">ما تغيّر، ملفًا ملفًا؛ بلا إيداع ولا دفع ولا طلب سحب ولا دمج</td></tr>
           <tr><td>من جهاز آخر</td><td data-label="Paradev">تطبيقات iOS وAndroid ووصول عن بُعد، في خطة مدفوعة؛ ولا صفحة ويب</td><td data-label="Aubergine">متصفح تقرنه، عبر خادم وسيط تشغّله أنت؛ بلا تطبيق؛ لم يُجرَّب على هاتف حقيقي</td></tr>
           <tr><td>للبرامج</td><td data-label="Paradev">أمر، وSDK، وخادم MCP</td><td data-label="Aubergine">واجهة HTTP API برموز محدودة النطاق، والأمر <code>aubergine</code>، وخادم MCP</td></tr>
@@ -179,7 +179,7 @@
     <h2>ما لدى Paradev مما ليس لدى Aubergine</h2>
     <ul>
       <li>عارض فروق تعلّق فيه على تغييرات الوكيل وتعدّلها، وتتابع فحوص طلب السحب وتدمج. ويُظهر Aubergine ما تغيّر، ولا يودِع ولا يدفع ولا يدمج أبدًا.</li>
-      <li>تطبيق لسطح المكتب، وتطبيقات iOS وAndroid، ومساحات عمل سحابية، ورنين وشارة في شريط Dock حين يحتاج إليك وكيل. وAubergine صفحة متصفح ولا يُصدر أي صوت.</li>
+      <li><span lang="en" dir="ltr">A desktop app, iOS and Android apps, cloud workspaces, and a chime and a dock badge when an agent needs you. Aubergine is a browser page; it has no dock badge, and its sound is a short one from the open page, off until you switch it on.</span></li>
       <li>أتمتة يُطلقها طلب مراجعة، أو رسالة Slack، أو مسألة، أو webhook، وخطافات يثبّتها لكي يبلّغ وكلاء كثيرون عن حالتهم. ولا يبدأ Aubergine شيئًا من الخارج، ولا يرى من تلقاء نفسه أن وكيلًا ينتظر إلا لـ Claude Code.</li>
     </ul>
 
@@ -200,7 +200,7 @@
     <div class="close-do">
       <p>تحتاج إلى macOS مع tmux 3.2 أو أحدث، ومعه Node.js 22 أو أحدث. الأمر <code>brew install tmux node</code> يثبّت الاثنين.</p>
       <p class="cmd cmd-big"><code>npm install -g @meatgarden/aubergine</code><button type="button" class="copy" data-copy data-copied="تم النسخ" aria-live="polite" hidden>نسخ</button></p>
-      <p class="actions"><a class="button" href="../../install/">التثبيت</a><a class="button button-quiet" href="../">مقارنة الأدوات السبع كلها</a></p>
+      <p class="actions"><a class="button" href="../../install/">التثبيت</a><a class="button button-quiet" href="../"><span lang="en" dir="ltr">All eight tools compared</span></a></p>
     </div>
   </div>
 </section>
@@ -216,11 +216,13 @@
         <li><a href="../../chatgpt/">Codex و ChatGPT</a></li>
         <li><a href="../../install/">التثبيت</a></li>
         <li><a href="../../guides/">الأدلة</a></li>
+        <li><a href="../../docs/"><span lang="en" dir="ltr">Docs</span></a></li>
         <li><a href="../../run-multiple-coding-agents/">تشغيل عدة وكلاء</a></li>
         <li><a href="../../working-copies/">نسخ العمل</a></li>
         <li><a href="../../queue-and-schedules/">الطابور والجداول الزمنية</a></li>
         <li><a href="../../customize-terminal-themes/">التخصيص</a></li>
         <li><a href="../">مقارنة</a></li>
+        <li><a href="../rex/"><span lang="en" dir="ltr">Aubergine vs Rex</span></a></li>
         <li><a href="../../security/">الأمان</a></li>
         <li><a href="../../roadmap/">خارطة الطريق</a></li>
         <li><a href="../../faq/">الأسئلة الشائعة</a></li>

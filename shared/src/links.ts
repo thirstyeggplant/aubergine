@@ -231,9 +231,13 @@ function titledPage(parts: string[]): Told | null {
   return { kind: 'document', label: short(title) || 'Document' };
 }
 
+const OFFICE_SORTS: Readonly<Record<string, string>> = { document: 'Document', spreadsheets: 'Spreadsheet', presentation: 'Slides', forms: 'Form', file: 'File', drive: 'Folder' };
+
 /** A document of an office suite: the address says which sort and nothing of its title. */
 function officeDocument(parts: string[]): Told | null {
-  const sort = { document: 'Document', spreadsheets: 'Spreadsheet', presentation: 'Slides', forms: 'Form', file: 'File', drive: 'Folder' }[parts[0] ?? ''];
+  // Asked as its own names only: a path may begin with `constructor`, which every object has.
+  const first = parts[0] ?? '';
+  const sort = Object.hasOwn(OFFICE_SORTS, first) ? OFFICE_SORTS[first] : undefined;
   return sort ? { kind: 'document', label: sort } : null;
 }
 
@@ -293,7 +297,8 @@ const AWS_NO_REGION = new Set(['billing', 'cloudfront', 'cost-management', 'iam'
 /** The AWS console: the service from the first part of the path, the region from the host where the host names one. */
 function awsConsole(parts: string[], url: URL): Told | null {
   const first = (parts[0] ?? '').toLowerCase();
-  const service = first === 'codesuite' ? AWS_CODE_SERVICES[(parts[1] ?? '').toLowerCase()] : Object.hasOwn(AWS_SERVICES, first) ? AWS_SERVICES[first] : undefined;
+  const second = (parts[1] ?? '').toLowerCase();
+  const service = first === 'codesuite' ? (Object.hasOwn(AWS_CODE_SERVICES, second) ? AWS_CODE_SERVICES[second] : undefined) : Object.hasOwn(AWS_SERVICES, first) ? AWS_SERVICES[first] : undefined;
   // The part of the host directly before the console's own name, where it is a region.
   const before = url.hostname.toLowerCase().split('.').at(-5);
   const region = before !== undefined && REGION.test(before) && !AWS_NO_REGION.has(first) ? before : null;
@@ -452,10 +457,15 @@ export function keptBySeeing(address: string): boolean {
 const IN_TEXT = /https?:\/\/[^\s<>"'`\\^{}|]+/g;
 
 function trimmed(found: string): string {
-  let address = found.replace(/[.,;:!?'"]+$/, '');
-  // A closing bracket belongs to the sentence unless the address opened one.
-  while (/[)\]]$/.test(address) && (address.match(/[([]/g)?.length ?? 0) < (address.match(/[)\]]/g)?.length ?? 0)) address = address.slice(0, -1);
-  return address;
+  let address = found;
+  // Until nothing more comes off: a sentence may end "(see https://example.com/x.)".
+  for (;;) {
+    const before = address;
+    address = address.replace(/[.,;:!?'"]+$/, '');
+    // A closing bracket belongs to the sentence unless the address opened one.
+    if (/[)\]]$/.test(address) && (address.match(/[([]/g)?.length ?? 0) < (address.match(/[)\]]/g)?.length ?? 0)) address = address.slice(0, -1);
+    if (address === before) return address;
+  }
 }
 
 /** A text as the pieces it is made of: plain words, and the addresses in it that can be links. The pieces put together are the text. */

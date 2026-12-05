@@ -1,0 +1,129 @@
+<!--page {"updated":"2026-12-05","order":4.1,"key":"docs","path":"docs/","llms":{"name":"Documentation","about":"every page and document about Aubergine in one list: start, features, customizing, automation, the server, reference"}}-->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://github.com/thirstyeggplant#organization",
+      "name": "thirstyeggplant",
+      "url": "https://github.com/thirstyeggplant",
+      "logo": "https://thirstyeggplant.com/icon.svg"
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "{{=url}}#article",
+      "headline": {{json:docs.title}},
+      "description": {{json:docs.meta.description}},
+      "url": "{{=url}}",
+      "mainEntityOfPage": "{{=url}}",
+      "datePublished": "2026-12-05",
+      "dateModified": "{{=updated}}",
+      "inLanguage": "{{=lang}}",
+      "author": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "isPartOf": { "@id": "https://thirstyeggplant.com/#website" },
+      "about": { "@id": "https://thirstyeggplant.com/#software" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Aubergine", "item": "https://thirstyeggplant.com/" },
+        { "@type": "ListItem", "position": 2, "name": {{json:docs.crumb}}, "item": "{{=url}}" }
+      ]
+    }
+  ]
+}
+</script>
+<header class="page-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="{{attr:site.crumbs}}"><ol><li><a href="/">Aubergine</a></li><li>{{docs.crumb}}</li></ol></nav>
+    <h1>{{docs.title}}</h1>
+    <p class="lead">{{docs.lead}}</p>
+  </div>
+</header>
+<div class="wrap page-body">
+  <div class="prose">
+    <h2>{{docs.start.title}}</h2>
+    <ul>
+      <li>{{docs.start.what}}</li>
+      <li>{{docs.start.install}}</li>
+      <li>{{docs.start.windows}}</li>
+      <li>{{docs.start.first}}</li>
+    </ul>
+
+    <h2>{{docs.does.title}}</h2>
+    <ul>
+      <li>{{docs.does.several}}</li>
+      <li>{{docs.does.claude}}</li>
+      <li>{{docs.does.waiting}}</li>
+      <li>{{docs.does.keep}}</li>
+      <li>{{docs.does.resume}}</li>
+      <li>{{docs.does.find}}</li>
+      <li>{{docs.does.copies}}</li>
+      <li>{{docs.does.queue}}</li>
+      <li>{{docs.does.tmux}}</li>
+    </ul>
+
+    <h2>{{docs.yours.title}}</h2>
+    <ul>
+      <li>{{docs.yours.customize}}</li>
+      <li>{{docs.yours.settings}}</li>
+      <li>{{docs.yours.themes}}</li>
+      <li>{{docs.yours.css}}</li>
+      <li>{{docs.yours.plugins}}</li>
+      <li>{{docs.yours.keys}}</li>
+    </ul>
+
+    <h2>{{docs.automate.title}}</h2>
+    <ul>
+      <li>{{docs.automate.cli}}</li>
+      <li>{{docs.automate.api}}</li>
+      <li>{{docs.automate.events}}</li>
+      <li>{{docs.automate.webhooks}}</li>
+      <li>{{docs.automate.agents}}</li>
+    </ul>
+
+    <h2>{{docs.build.title}}</h2>
+    <ul>
+      <li>{{docs.build.report}}</li>
+      <li>{{docs.build.library}}</li>
+      <li>{{docs.build.project}}</li>
+    </ul>
+
+    <h2>{{docs.server.title}}</h2>
+    <ul>
+      <li>{{docs.server.run}}</li>
+      <li>{{docs.server.remote}}</li>
+      <li>{{docs.server.phone}}</li>
+    </ul>
+
+    <h2>{{docs.ref.title}}</h2>
+    <ul>
+      <li>{{docs.ref.api}}</li>
+      <li>{{docs.ref.cli}}</li>
+      <li>{{docs.ref.privacy}}</li>
+      <li>{{docs.ref.security}}</li>
+    </ul>
+
+    <h2>{{docs.help.title}}</h2>
+    <ul>
+      <li>{{docs.help.faq}}</li>
+      <li>{{docs.help.compare}}</li>
+      <li>{{docs.help.roadmap}}</li>
+      <li>{{docs.help.issues}}</li>
+    </ul>
+
+  </div>
+</div>
+
+<section class="close" aria-labelledby="close-h">
+  <div class="wrap close-in">
+    <h2 id="close-h">{{home.install.title}}</h2>
+    <div class="close-do">
+      <p>{{home.install.intro}}</p>
+      <p class="cmd cmd-big"><code>npm install -g @meatgarden/aubergine</code><button type="button" class="copy" data-copy data-copied="{{attr:site.copied}}" aria-live="polite" hidden>{{site.copy}}</button></p>
+      <p class="actions"><a class="button" href="/install/">{{home.hero.install}}</a><a class="button button-quiet" href="/what-is-aubergine/">{{what.crumb}}</a></p>
+    </div>
+  </div>
+</section>

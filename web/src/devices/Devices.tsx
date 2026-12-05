@@ -19,6 +19,8 @@ export function DevicesPart() {
   const devices = useApp((s) => s.whole?.devices ?? NO_DEVICES);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [revoking, setRevoking] = useState<string | null>(null);
+  // Writing again who one device is for: the row's own field, nothing kept beyond it.
+  const [naming, setNaming] = useState<{ id: string; text: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const now = Date.now();
@@ -45,6 +47,22 @@ export function DevicesPart() {
       if (device.id === currentId && useApp.getState().server !== null) return revokedHere();
       // This browser was the device: it is signed out, and the page asks for a code.
       if (device.id === currentId) useApp.setState({ phase: 'unauthorized', panel: null, addingDevice: false });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const named = naming !== null && (naming.text.trim() === '' || PersonName.safeParse(naming.text.trim()).success);
+  const saveName = async (): Promise<void> => {
+    if (naming === null || !named) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const { device: after } = await api.setDevicePerson(naming.id, naming.text.trim() === '' ? null : naming.text.trim());
+      useApp.getState().apply({ type: 'device.person', deviceId: after.id, person: after.person });
+      setNaming(null);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -79,7 +97,45 @@ export function DevicesPart() {
                     <span className="ui-meta">{[...(words.thisDevice ? ['This device'] : []), ...words.known].join(' · ')}</span>
                   </div>
                   {words.chip && <Badge>{words.chip}</Badge>}
+                  {active && naming?.id === device.id && (
+                    <form
+                      className="device-confirm"
+                      data-testid="device-for-form"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void saveName();
+                      }}
+                    >
+                      <input
+                        className="ui-field"
+                        autoFocus
+                        value={naming.text}
+                        placeholder="Nobody is named"
+                        maxLength={80}
+                        aria-label={`Who ${device.name} is for`}
+                        onChange={(e) => setNaming({ id: device.id, text: e.target.value })}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Escape') return;
+                          e.stopPropagation();
+                          setNaming(null);
+                        }}
+                        data-testid="device-for-field"
+                      />
+                      <Button type="submit" busy={busy} disabled={!named} data-testid="device-for-save">
+                        Save
+                      </Button>
+                      <Button kind="quiet" onClick={() => setNaming(null)}>
+                        Cancel
+                      </Button>
+                    </form>
+                  )}
+                  {active && naming?.id !== device.id && revoking !== device.id && (
+                    <Button kind="quiet" onClick={() => setNaming({ id: device.id, text: device.person ?? '' })} aria-label={`Who ${device.name} is for`} data-testid="device-for">
+                      For…
+                    </Button>
+                  )}
                   {active &&
+                    naming?.id !== device.id &&
                     (revoking === device.id ? (
                       <span className="device-confirm" data-testid="device-confirm">
                         <span>{words.thisDevice ? 'This browser is signed out at once.' : 'It is signed out at once.'}</span>
@@ -118,6 +174,9 @@ function AddDevice({ close }: { close: () => void }) {
   const [name, setName] = useState('Phone');
   const [person, setPerson] = useState('');
   const [role, setRole] = useState<'owner' | 'watcher'>('owner');
+  /** The projects a watcher is limited to. None chosen: every project. */
+  const [only, setOnly] = useState<readonly string[]>([]);
+  const projects = useApp((s) => s.whole?.projects) ?? [];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** The code and where it is used. Held here only: dropped when the dialog closes or the code runs out. */
@@ -147,7 +206,7 @@ function AddDevice({ close }: { close: () => void }) {
     setError(null);
     setRanOut(false);
     try {
-      const answer = await api.makePairingCode(name.trim(), person.trim() === '' ? null : person.trim(), role === 'watcher');
+      const answer = await api.makePairingCode(name.trim(), person.trim() === '' ? null : person.trim(), role === 'watcher', only);
       setNow(Date.now());
       setMade(answer);
       // The form it was typed in is gone: the dialog keeps the keyboard, so that Escape still closes it.
@@ -234,9 +293,21 @@ function AddDevice({ close }: { close: () => void }) {
             </div>
             <p className="ui-meta" data-testid="add-device-role-says">
               {role === 'watcher'
-                ? 'A watcher sees every canvas and project, and what every terminal shows unless the terminal is people only. It can type nothing, start nothing and change nothing.'
+                ? `A watcher sees ${only.length === 0 ? 'every canvas and project' : 'the projects ticked below and what is shared with every project'}, and what every terminal ${only.length === 0 ? '' : 'there '}shows unless the terminal is people only. It can type nothing, start nothing and change nothing.`
                 : 'Whoever signs in with the code is the owner here, with a shell on this computer.'}
             </p>
+            {role === 'watcher' && projects.length > 1 && (
+              <fieldset className="add-device-projects" data-testid="add-device-projects">
+                <legend>Which projects it sees</legend>
+                <p className="ui-meta">None ticked: every project, and those made later.</p>
+                {projects.map((project) => (
+                  <label className="ui-check" key={project.id}>
+                    <input type="checkbox" checked={only.includes(project.id)} onChange={(e) => setOnly(e.target.checked ? [...only, project.id] : only.filter((id) => id !== project.id))} />
+                    <span>{project.name}</span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
             <div className="dialog-actions">
               <Button kind="primary" type="submit" busy={busy} disabled={!valid} data-testid="add-device-go">
                 {ranOut ? 'Make another code' : 'Make a code'}

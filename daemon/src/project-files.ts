@@ -393,7 +393,7 @@ export class ProjectFiles {
             links: [],
             written: {},
             suggested: {},
-            found: null,
+            found: null, work: [],
             peopleOnly: false,
             typedBy: null,
             recap: null,

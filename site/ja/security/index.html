@@ -142,7 +142,7 @@
     <ul>
       <li>サーバーは <code>127.0.0.1</code> にだけバインドします。すべてのリクエストとすべての WebSocket のアップグレードで <code>Host</code> と <code>Origin</code> が確認され、ブラウザーはアクセス用の Cookie を持っている必要があります。</li>
       <li>ほかのデバイスからの Aubergine の利用は、あなたが設定するまでオフです。同じコンピューター上の何かが、設定に書いた名前で HTTPS を中継し、各ブラウザーは使い捨てのコードでペアリングされ、失効させられます。ペアリングしたデバイスは、オーナーにできることをすべてできます。方法は <a href="https://github.com/thirstyeggplant/aubergine/blob/main/docs/remote.md">Using Aubergine from elsewhere</a> にあります。</li>
-      <li>Aubergine はモデルを呼ばず、自分からネットワークリクエストを始めることもありません。例外は2つです。<em>あなた</em>が求めたときにライブラリのソース（Git のアドレス）を取得すること、そしてインストールされサインイン済みの場合に、あなた自身の <code>gh</code> ツールにターミナルのブランチのプルリクエストを尋ねることです。</li>
+      <li><span lang="en" dir="ltr">Aubergine calls no model and starts no network request of its own, with three exceptions: fetching a library source (a Git address) when <em>you</em> ask for it, asking your own <code>gh</code> tool, where it is installed and signed in, for the pull request of a terminal's branch, and sending a webhook for a rule you made, to an address you wrote in the settings file. <a href="../privacy/">Every connection Aubergine makes</a> lists them all.</span></li>
       <li>デスクトップ通知は開いているページから出ます。あなたのコンピューターから外に出るものはありません。</li>
     </ul>
     <h2>3種類の呼び出し元、それぞれを個別に判断</h2>
@@ -199,11 +199,13 @@
         <li><a href="../chatgpt/">Codex と ChatGPT</a></li>
         <li><a href="../install/">インストール</a></li>
         <li><a href="../guides/">ガイド</a></li>
+        <li><a href="../docs/"><span lang="en" dir="ltr">Docs</span></a></li>
         <li><a href="../run-multiple-coding-agents/">複数のエージェントを動かす</a></li>
         <li><a href="../working-copies/">作業コピー</a></li>
         <li><a href="../queue-and-schedules/">キューとスケジュール</a></li>
         <li><a href="../customize-terminal-themes/">カスタマイズ</a></li>
         <li><a href="../compare/">比較</a></li>
+        <li><a href="../compare/rex/"><span lang="en" dir="ltr">Aubergine vs Rex</span></a></li>
         <li><a href="./" aria-current="page">セキュリティ</a></li>
         <li><a href="../roadmap/">ロードマップ</a></li>
         <li><a href="../faq/">FAQ</a></li>

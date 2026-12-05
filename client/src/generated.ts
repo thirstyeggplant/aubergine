@@ -73,6 +73,7 @@ export type ListCanvasesResult = {
     name: string;
     color: ("none" | "red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string;
     order: number;
+    terminalOrder: string[];
     labels: {
       [key: string]: string;
     };
@@ -107,6 +108,7 @@ export type CreateCanvasResult = {
   name: string;
   color: ("none" | "red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string;
   order: number;
+  terminalOrder: string[];
   labels: {
     [key: string]: string;
   };
@@ -144,6 +146,7 @@ export type GetCanvasResult = {
   name: string;
   color: ("none" | "red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string;
   order: number;
+  terminalOrder: string[];
   labels: {
     [key: string]: string;
   };
@@ -178,7 +181,10 @@ export type GetCanvasResult = {
 export type UpdateCanvasBody = {
   name?: string;
   color?: ("none" | "red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string;
+  /** Its place among the tabs; lower comes first. */
   order?: number;
+  /** Its terminals in the order the list shows them. One left out follows these, in reading order; an empty list is reading order again. */
+  terminalOrder?: string[];
   labels?: {
     [key: string]: string;
   };
@@ -192,6 +198,7 @@ export type UpdateCanvasResult = {
   name: string;
   color: ("none" | "red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string;
   order: number;
+  terminalOrder: string[];
   labels: {
     [key: string]: string;
   };
@@ -289,7 +296,7 @@ export type ListCanvasSessionsResult = {
       id: string;
       at: string;
       author: "user" | "agent";
-      kind: "note" | "prompt" | "event";
+      kind: "note" | "prompt" | "event" | "decision";
       text: string;
     }[];
     agent: {
@@ -407,6 +414,40 @@ export type ListCanvasSessionsResult = {
       } | null;
       at: string;
     } | null;
+    work: {
+      id: string;
+      /** The top folder of the checkout. */
+      folder: string;
+      /** The branch that was checked out there. Null where none was: a commit by itself. */
+      branch: string | null;
+      /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+      startCommit: string;
+      /** What differs, as last read; null before the first reading. */
+      counts: {
+        /** Files that differ: changed, new or gone, committed or not. */
+        files: number;
+        /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+        added: number;
+        /** Lines removed, over those files. */
+        removed: number;
+        /** Commits made since the start. */
+        commits: number;
+        /** Of those files, how many hold work that is in no commit. */
+        uncommitted: number;
+        /** When this was last read. */
+        at: string;
+      } | null;
+      /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+      pullRequest: {
+        /** The address, kept and opened exactly as given. Only http and https. */
+        url: string;
+        number: number;
+        title: string;
+        state: "open" | "merged" | "closed" | "draft";
+      } | null;
+      /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+      gone: string | null;
+    }[];
   }[];
   nextCursor: string | null;
 };
@@ -467,7 +508,7 @@ export type StartSessionResult = {
       id: string;
       at: string;
       author: "user" | "agent";
-      kind: "note" | "prompt" | "event";
+      kind: "note" | "prompt" | "event" | "decision";
       text: string;
     }[];
     agent: {
@@ -585,6 +626,40 @@ export type StartSessionResult = {
       } | null;
       at: string;
     } | null;
+    work: {
+      id: string;
+      /** The top folder of the checkout. */
+      folder: string;
+      /** The branch that was checked out there. Null where none was: a commit by itself. */
+      branch: string | null;
+      /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+      startCommit: string;
+      /** What differs, as last read; null before the first reading. */
+      counts: {
+        /** Files that differ: changed, new or gone, committed or not. */
+        files: number;
+        /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+        added: number;
+        /** Lines removed, over those files. */
+        removed: number;
+        /** Commits made since the start. */
+        commits: number;
+        /** Of those files, how many hold work that is in no commit. */
+        uncommitted: number;
+        /** When this was last read. */
+        at: string;
+      } | null;
+      /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+      pullRequest: {
+        /** The address, kept and opened exactly as given. Only http and https. */
+        url: string;
+        number: number;
+        title: string;
+        state: "open" | "merged" | "closed" | "draft";
+      } | null;
+      /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+      gone: string | null;
+    }[];
   };
   canvasId: string;
   node: {
@@ -653,7 +728,7 @@ export type ListSessionsResult = {
       id: string;
       at: string;
       author: "user" | "agent";
-      kind: "note" | "prompt" | "event";
+      kind: "note" | "prompt" | "event" | "decision";
       text: string;
     }[];
     agent: {
@@ -771,6 +846,40 @@ export type ListSessionsResult = {
       } | null;
       at: string;
     } | null;
+    work: {
+      id: string;
+      /** The top folder of the checkout. */
+      folder: string;
+      /** The branch that was checked out there. Null where none was: a commit by itself. */
+      branch: string | null;
+      /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+      startCommit: string;
+      /** What differs, as last read; null before the first reading. */
+      counts: {
+        /** Files that differ: changed, new or gone, committed or not. */
+        files: number;
+        /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+        added: number;
+        /** Lines removed, over those files. */
+        removed: number;
+        /** Commits made since the start. */
+        commits: number;
+        /** Of those files, how many hold work that is in no commit. */
+        uncommitted: number;
+        /** When this was last read. */
+        at: string;
+      } | null;
+      /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+      pullRequest: {
+        /** The address, kept and opened exactly as given. Only http and https. */
+        url: string;
+        number: number;
+        title: string;
+        state: "open" | "merged" | "closed" | "draft";
+      } | null;
+      /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+      gone: string | null;
+    }[];
   }[];
   nextCursor: string | null;
 };
@@ -810,7 +919,7 @@ export type GetSessionResult = {
     id: string;
     at: string;
     author: "user" | "agent";
-    kind: "note" | "prompt" | "event";
+    kind: "note" | "prompt" | "event" | "decision";
     text: string;
   }[];
   agent: {
@@ -928,6 +1037,40 @@ export type GetSessionResult = {
     } | null;
     at: string;
   } | null;
+  work: {
+    id: string;
+    /** The top folder of the checkout. */
+    folder: string;
+    /** The branch that was checked out there. Null where none was: a commit by itself. */
+    branch: string | null;
+    /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+    startCommit: string;
+    /** What differs, as last read; null before the first reading. */
+    counts: {
+      /** Files that differ: changed, new or gone, committed or not. */
+      files: number;
+      /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+      added: number;
+      /** Lines removed, over those files. */
+      removed: number;
+      /** Commits made since the start. */
+      commits: number;
+      /** Of those files, how many hold work that is in no commit. */
+      uncommitted: number;
+      /** When this was last read. */
+      at: string;
+    } | null;
+    /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+    pullRequest: {
+      /** The address, kept and opened exactly as given. Only http and https. */
+      url: string;
+      number: number;
+      title: string;
+      state: "open" | "merged" | "closed" | "draft";
+    } | null;
+    /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+    gone: string | null;
+  }[];
 };
 
 export type UpdateSessionBody = {
@@ -988,7 +1131,7 @@ export type UpdateSessionResult = {
     id: string;
     at: string;
     author: "user" | "agent";
-    kind: "note" | "prompt" | "event";
+    kind: "note" | "prompt" | "event" | "decision";
     text: string;
   }[];
   agent: {
@@ -1106,6 +1249,40 @@ export type UpdateSessionResult = {
     } | null;
     at: string;
   } | null;
+  work: {
+    id: string;
+    /** The top folder of the checkout. */
+    folder: string;
+    /** The branch that was checked out there. Null where none was: a commit by itself. */
+    branch: string | null;
+    /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+    startCommit: string;
+    /** What differs, as last read; null before the first reading. */
+    counts: {
+      /** Files that differ: changed, new or gone, committed or not. */
+      files: number;
+      /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+      added: number;
+      /** Lines removed, over those files. */
+      removed: number;
+      /** Commits made since the start. */
+      commits: number;
+      /** Of those files, how many hold work that is in no commit. */
+      uncommitted: number;
+      /** When this was last read. */
+      at: string;
+    } | null;
+    /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+    pullRequest: {
+      /** The address, kept and opened exactly as given. Only http and https. */
+      url: string;
+      number: number;
+      title: string;
+      state: "open" | "merged" | "closed" | "draft";
+    } | null;
+    /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+    gone: string | null;
+  }[];
 };
 
 export type MoveSessionBody = {
@@ -1154,7 +1331,7 @@ export type MoveSessionResult = {
       id: string;
       at: string;
       author: "user" | "agent";
-      kind: "note" | "prompt" | "event";
+      kind: "note" | "prompt" | "event" | "decision";
       text: string;
     }[];
     agent: {
@@ -1272,6 +1449,40 @@ export type MoveSessionResult = {
       } | null;
       at: string;
     } | null;
+    work: {
+      id: string;
+      /** The top folder of the checkout. */
+      folder: string;
+      /** The branch that was checked out there. Null where none was: a commit by itself. */
+      branch: string | null;
+      /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+      startCommit: string;
+      /** What differs, as last read; null before the first reading. */
+      counts: {
+        /** Files that differ: changed, new or gone, committed or not. */
+        files: number;
+        /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+        added: number;
+        /** Lines removed, over those files. */
+        removed: number;
+        /** Commits made since the start. */
+        commits: number;
+        /** Of those files, how many hold work that is in no commit. */
+        uncommitted: number;
+        /** When this was last read. */
+        at: string;
+      } | null;
+      /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+      pullRequest: {
+        /** The address, kept and opened exactly as given. Only http and https. */
+        url: string;
+        number: number;
+        title: string;
+        state: "open" | "merged" | "closed" | "draft";
+      } | null;
+      /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+      gone: string | null;
+    }[];
   };
   canvasId: string;
   node: {
@@ -1320,7 +1531,7 @@ export type ParkSessionResult = {
     id: string;
     at: string;
     author: "user" | "agent";
-    kind: "note" | "prompt" | "event";
+    kind: "note" | "prompt" | "event" | "decision";
     text: string;
   }[];
   agent: {
@@ -1438,6 +1649,40 @@ export type ParkSessionResult = {
     } | null;
     at: string;
   } | null;
+  work: {
+    id: string;
+    /** The top folder of the checkout. */
+    folder: string;
+    /** The branch that was checked out there. Null where none was: a commit by itself. */
+    branch: string | null;
+    /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+    startCommit: string;
+    /** What differs, as last read; null before the first reading. */
+    counts: {
+      /** Files that differ: changed, new or gone, committed or not. */
+      files: number;
+      /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+      added: number;
+      /** Lines removed, over those files. */
+      removed: number;
+      /** Commits made since the start. */
+      commits: number;
+      /** Of those files, how many hold work that is in no commit. */
+      uncommitted: number;
+      /** When this was last read. */
+      at: string;
+    } | null;
+    /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+    pullRequest: {
+      /** The address, kept and opened exactly as given. Only http and https. */
+      url: string;
+      number: number;
+      title: string;
+      state: "open" | "merged" | "closed" | "draft";
+    } | null;
+    /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+    gone: string | null;
+  }[];
 };
 
 export type RestoreSessionBody = {
@@ -1481,7 +1726,7 @@ export type RestoreSessionResult = {
       id: string;
       at: string;
       author: "user" | "agent";
-      kind: "note" | "prompt" | "event";
+      kind: "note" | "prompt" | "event" | "decision";
       text: string;
     }[];
     agent: {
@@ -1599,6 +1844,40 @@ export type RestoreSessionResult = {
       } | null;
       at: string;
     } | null;
+    work: {
+      id: string;
+      /** The top folder of the checkout. */
+      folder: string;
+      /** The branch that was checked out there. Null where none was: a commit by itself. */
+      branch: string | null;
+      /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+      startCommit: string;
+      /** What differs, as last read; null before the first reading. */
+      counts: {
+        /** Files that differ: changed, new or gone, committed or not. */
+        files: number;
+        /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+        added: number;
+        /** Lines removed, over those files. */
+        removed: number;
+        /** Commits made since the start. */
+        commits: number;
+        /** Of those files, how many hold work that is in no commit. */
+        uncommitted: number;
+        /** When this was last read. */
+        at: string;
+      } | null;
+      /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+      pullRequest: {
+        /** The address, kept and opened exactly as given. Only http and https. */
+        url: string;
+        number: number;
+        title: string;
+        state: "open" | "merged" | "closed" | "draft";
+      } | null;
+      /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+      gone: string | null;
+    }[];
   };
   canvasId: string;
   node: {
@@ -1913,7 +2192,7 @@ export type ReadPluginsResult = {
 
 export type AppendNoteBody = {
   text: string;
-  kind?: "note" | "prompt" | "event";
+  kind?: "note" | "prompt" | "event" | "decision";
 };
 
 export type AppendNoteResult = {
@@ -1921,7 +2200,7 @@ export type AppendNoteResult = {
     id: string;
     at: string;
     author: "user" | "agent";
-    kind: "note" | "prompt" | "event";
+    kind: "note" | "prompt" | "event" | "decision";
     text: string;
   } | null;
 };
@@ -9448,6 +9727,83 @@ export type GetSessionDifferenceResult = {
   notDrawn: string | null;
 };
 
+export type GetSessionChangesResult = {
+  places: {
+    place: {
+      id: string;
+      /** The top folder of the checkout. */
+      folder: string;
+      /** The branch that was checked out there. Null where none was: a commit by itself. */
+      branch: string | null;
+      /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+      startCommit: string;
+      /** What differs, as last read; null before the first reading. */
+      counts: {
+        /** Files that differ: changed, new or gone, committed or not. */
+        files: number;
+        /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+        added: number;
+        /** Lines removed, over those files. */
+        removed: number;
+        /** Commits made since the start. */
+        commits: number;
+        /** Of those files, how many hold work that is in no commit. */
+        uncommitted: number;
+        /** When this was last read. */
+        at: string;
+      } | null;
+      /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+      pullRequest: {
+        /** The address, kept and opened exactly as given. Only http and https. */
+        url: string;
+        number: number;
+        title: string;
+        state: "open" | "merged" | "closed" | "draft";
+      } | null;
+      /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+      gone: string | null;
+    };
+    /** True while that branch is what is checked out in that folder: uncommitted work is then counted too. False: only what the branch holds in commits. */
+    current: boolean;
+    /** The files that differ from the start, at most 500. */
+    files: {
+      /** From the top of the checkout. */
+      path: string;
+      state: "changed" | "added" | "removed";
+      /** False when the file holds work that is in no commit. */
+      committed: boolean;
+      /** Lines added. Null for a file that is not text, or that was not counted. */
+      added: number | null;
+      /** Lines removed. Null for a file that is not text, or that was not counted. */
+      removed: number | null;
+    }[];
+    /** True when there are more files than are listed. */
+    filesCut: boolean;
+  }[];
+};
+
+export interface GetSessionChangesDifferenceQuery {
+  /**
+   * One of the places the session lists.
+   */
+  place: string;
+  /**
+   * One of the files that place lists as different.
+   */
+  file: string;
+}
+
+export type GetSessionChangesDifferenceResult = {
+  file: string;
+  state: "changed" | "added" | "removed";
+  /** The difference in the usual form of lines with `+` and `-`. Empty when it is not drawn. */
+  text: string;
+  /** True when the text was longer than is given. */
+  cut: boolean;
+  /** Why there is no text: the file is not text, or is too large. */
+  notDrawn: string | null;
+};
+
 export type GetScreenResult = {
   text: string;
   columns: number;
@@ -9645,7 +10001,7 @@ export type ProtectSessionResult = {
     id: string;
     at: string;
     author: "user" | "agent";
-    kind: "note" | "prompt" | "event";
+    kind: "note" | "prompt" | "event" | "decision";
     text: string;
   }[];
   agent: {
@@ -9763,6 +10119,40 @@ export type ProtectSessionResult = {
     } | null;
     at: string;
   } | null;
+  work: {
+    id: string;
+    /** The top folder of the checkout. */
+    folder: string;
+    /** The branch that was checked out there. Null where none was: a commit by itself. */
+    branch: string | null;
+    /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+    startCommit: string;
+    /** What differs, as last read; null before the first reading. */
+    counts: {
+      /** Files that differ: changed, new or gone, committed or not. */
+      files: number;
+      /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+      added: number;
+      /** Lines removed, over those files. */
+      removed: number;
+      /** Commits made since the start. */
+      commits: number;
+      /** Of those files, how many hold work that is in no commit. */
+      uncommitted: number;
+      /** When this was last read. */
+      at: string;
+    } | null;
+    /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+    pullRequest: {
+      /** The address, kept and opened exactly as given. Only http and https. */
+      url: string;
+      number: number;
+      title: string;
+      state: "open" | "merged" | "closed" | "draft";
+    } | null;
+    /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+    gone: string | null;
+  }[];
 };
 
 export type SetTakesMessagesBody = {
@@ -9805,7 +10195,7 @@ export type SetTakesMessagesResult = {
     id: string;
     at: string;
     author: "user" | "agent";
-    kind: "note" | "prompt" | "event";
+    kind: "note" | "prompt" | "event" | "decision";
     text: string;
   }[];
   agent: {
@@ -9923,6 +10313,40 @@ export type SetTakesMessagesResult = {
     } | null;
     at: string;
   } | null;
+  work: {
+    id: string;
+    /** The top folder of the checkout. */
+    folder: string;
+    /** The branch that was checked out there. Null where none was: a commit by itself. */
+    branch: string | null;
+    /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+    startCommit: string;
+    /** What differs, as last read; null before the first reading. */
+    counts: {
+      /** Files that differ: changed, new or gone, committed or not. */
+      files: number;
+      /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+      added: number;
+      /** Lines removed, over those files. */
+      removed: number;
+      /** Commits made since the start. */
+      commits: number;
+      /** Of those files, how many hold work that is in no commit. */
+      uncommitted: number;
+      /** When this was last read. */
+      at: string;
+    } | null;
+    /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+    pullRequest: {
+      /** The address, kept and opened exactly as given. Only http and https. */
+      url: string;
+      number: number;
+      title: string;
+      state: "open" | "merged" | "closed" | "draft";
+    } | null;
+    /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+    gone: string | null;
+  }[];
 };
 
 export interface StreamEventsQuery {
@@ -10115,6 +10539,7 @@ export type ListActivityResult = {
     caller: "token" | "owner-cli" | "rule" | "schedule" | "owner" | "device" | "pairing";
     byDeviceId?: string | null;
     byPerson?: string | null;
+    directory?: string | null;
     deviceId?: string | null;
     deviceName?: string | null;
     tokenId: string | null;
@@ -10610,6 +11035,8 @@ export type CheckDescribedBody = {
   event: "start" | "stop" | "tool";
   /** For `stop`: the agent is stopping after having been told once already in this turn. */
   again?: boolean;
+  /** For `tool`: the folder the agent ran its command in. Looked at only where it is a checkout of the repository the terminal already works in. */
+  folder?: string;
 };
 
 export type CheckDescribedResult = {
@@ -11627,6 +12054,8 @@ export const OPERATIONS = {
   endEnvironment: { method: 'POST', path: '/v1/environments/{environmentId}/end', params: ["environmentId"], hasBody: true, paged: false, idempotent: false, stream: false, access: { who: 'browser', scope: null } },
   getSessionEnvironment: { method: 'GET', path: '/v1/sessions/{sessionId}/environment', params: ["sessionId"], hasBody: false, paged: false, idempotent: false, stream: false, access: { who: 'session', scope: "read" } },
   getSessionDifference: { method: 'GET', path: '/v1/sessions/{sessionId}/environment/difference', params: ["sessionId"], hasBody: false, paged: false, idempotent: false, stream: false, access: { who: 'token', scope: "terminal:read" } },
+  getSessionChanges: { method: 'GET', path: '/v1/sessions/{sessionId}/changes', params: ["sessionId"], hasBody: false, paged: false, idempotent: false, stream: false, access: { who: 'session', scope: "read" } },
+  getSessionChangesDifference: { method: 'GET', path: '/v1/sessions/{sessionId}/changes/difference', params: ["sessionId"], hasBody: false, paged: false, idempotent: false, stream: false, access: { who: 'token', scope: "terminal:read" } },
   getScreen: { method: 'GET', path: '/v1/sessions/{sessionId}/screen', params: ["sessionId"], hasBody: false, paged: false, idempotent: false, stream: false, access: { who: 'token', scope: "terminal:read" } },
   getOutput: { method: 'GET', path: '/v1/sessions/{sessionId}/output', params: ["sessionId"], hasBody: false, paged: false, idempotent: false, stream: false, access: { who: 'token', scope: "terminal:read" } },
   searchTerminals: { method: 'GET', path: '/v1/search', params: [], hasBody: false, paged: false, idempotent: false, stream: false, access: { who: 'token', scope: "terminal:read" } },
@@ -12570,6 +12999,18 @@ export interface Client {
    * `GET /v1/sessions/{sessionId}/environment/difference`. Scope: `terminal:read`.
    */
   getSessionDifference(args: { sessionId: string; query: GetSessionDifferenceQuery } & CallOptions): Promise<GetSessionDifferenceResult>;
+  /**
+   * What a session changed: every checkout and branch it worked in, and the files that differ in each.
+   *
+   * `GET /v1/sessions/{sessionId}/changes`. A session's own token, or an API token with `read`.
+   */
+  getSessionChanges(args: { sessionId: string } & CallOptions): Promise<GetSessionChangesResult>;
+  /**
+   * The difference of one file in one of the places a session worked in, as text.
+   *
+   * `GET /v1/sessions/{sessionId}/changes/difference`. Scope: `terminal:read`.
+   */
+  getSessionChangesDifference(args: { sessionId: string; query: GetSessionChangesDifferenceQuery } & CallOptions): Promise<GetSessionChangesDifferenceResult>;
   /**
    * What a terminal shows now.
    *

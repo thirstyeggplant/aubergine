@@ -577,6 +577,23 @@ describe('who a device is for', () => {
     ]);
   });
 
+  it('is written again by the owner alone, and what the device may do stays whatever is sent', async () => {
+    await pairDevice('Phone');
+    const device = hub.state.devices.at(-1)!;
+    const changed = await asOwnerHere('PATCH', paths.device(device.id), { person: 'Ada', role: 'watcher', projects: { kind: 'all' }, name: 'Mine' });
+    expect(changed.status).toBe(200);
+    expect(hub.state.devices.find((d) => d.id === device.id)).toMatchObject({ name: 'Phone', person: 'Ada', role: 'owner' });
+    expect((await asOwnerHere('PATCH', paths.device(device.id), { person: null })).status).toBe(200);
+    expect(hub.state.devices.find((d) => d.id === device.id)?.person).toBeNull();
+    for (const person of ['two\nlines', '', 7, 'x'.repeat(81)]) expect((await asOwnerHere('PATCH', paths.device(device.id), { person })).status, JSON.stringify(person)).toBe(400);
+    expect((await asOwnerHere('PATCH', paths.device(newId()), { person: 'Ada' })).status).toBe(404);
+    // Not by an API token, whatever its scopes, and not by a stranger.
+    const secret = await makeToken([...GRANTABLE_SCOPES]);
+    expect((await send('PATCH', paths.device(device.id), { host: `127.0.0.1:${port}`, authorization: `Bearer ${secret}` }, { person: 'Mallory' })).status).not.toBe(200);
+    expect((await fromOutside('PATCH', paths.device(device.id), {}, { person: 'Mallory' })).status).toBe(401);
+    expect(hub.state.devices.find((d) => d.id === device.id)?.person).toBeNull();
+  });
+
   it('is never taken from the browser that types the code', async () => {
     const code = PairingCodeAnswer.parse((await codeFor('Phone', 'Ada')).json).code;
     expect((await fromOutside('POST', paths.pair, {}, { code, person: 'Mallory', name: 'Mine' })).status).toBe(204);
@@ -658,8 +675,11 @@ describe('a stranger from outside', () => {
       expect(routes.map((r) => `${r.method} ${r.url}`)).toContain(wanted);
     }
     const answered: string[] = [];
-    for (const route of routes) {
-      const url = filled(route.url);
+    // The same address written another way: the router decodes it, so it is answered by the same route and must be refused the same.
+    const encoded = (url: string): string => url.replace(/^\/([a-z])/, (_, letter: string) => `/%${letter.charCodeAt(0).toString(16)}`);
+    expect(encoded('/api/v1/state')).toBe('/%61pi/v1/state');
+    for (const route of routes.flatMap((r) => [{ ...r, as: filled(r.url) }, { ...r, as: encoded(filled(r.url)) }])) {
+      const url = route.as;
       for (const headers of [{ origin: OUTSIDE }, { origin: undefined }, { origin: OUTSIDE, cookie: masterCookie() }, { origin: OUTSIDE, cookie: `${deviceCookieName(port)}=${DEVICE_PREFIX}made-up` }]) {
         const answer = await fromOutside(route.method, url, headers, route.method === 'GET' || route.method === 'DELETE' ? undefined : {});
         expect(answer.status, `${route.method} ${route.url}`).not.toBe(500);
@@ -869,6 +889,52 @@ describe('a watcher', () => {
     expect(opened).toEqual([]);
   }, 120_000);
 
+  it('is said to the owner’s tabs where it shows a canvas, by its device’s name, is told of nobody, and none of it is state', async () => {
+    const watcher = await pairWatcher('Board', 'Ada');
+    expect((await asWatcher(watcher, 'GET', paths.state)).status).toBe(200);
+    await hub.flush();
+    const before = JSON.stringify(hub.state);
+    const canvasId = hub.state.canvases[0]!.id;
+    const told = (socket: WebSocket): { all: string[]; looking: () => unknown[] } => {
+      const all: string[] = [];
+      socket.on('message', (data) => all.push(data.toString()));
+      return { all, looking: () => all.map((text) => JSON.parse(text) as { type: string; lookers?: unknown[] }).filter((m) => m.type === 'looking').map((m) => m.lookers) };
+    };
+    const owners = openSocket(paths.events, { host: `127.0.0.1:${port}`, cookie: masterCookie() }, here);
+    const owner = told(owners);
+    expect(await upgradeStatus(owners)).toBe(101);
+    await expect.poll(() => owner.all.length, { timeout: 5000 }).toBeGreaterThan(0);
+    // Nobody is anywhere until a tab says which canvas it shows; a canvas that is not there is nowhere.
+    owners.send(JSON.stringify({ type: 'viewing', canvasId: newId() }));
+    owners.send(JSON.stringify({ type: 'viewing', canvasId }));
+    await expect.poll(() => owner.looking(), { timeout: 5000 }).toEqual([[{ canvasId, device: null, person: null, watching: false, you: true }]]);
+
+    const watchers = openSocket(paths.events, { host: OUTSIDE_HOST, cookie: watcher.cookie }, OUTSIDE);
+    const watched = told(watchers);
+    expect(await upgradeStatus(watchers)).toBe(101);
+    await expect.poll(() => watched.all.length, { timeout: 5000 }).toBeGreaterThan(0);
+    watchers.send(JSON.stringify({ type: 'viewing', canvasId }));
+    const both = [
+      { canvasId, device: null, person: null, watching: false, you: true },
+      { canvasId, device: 'Board', person: 'Ada', watching: true, you: false },
+    ];
+    await expect.poll(() => owner.looking().at(-1), { timeout: 5000 }).toEqual(both);
+    // Said again for the same canvas, nobody is told again.
+    watchers.send(JSON.stringify({ type: 'viewing', canvasId }));
+    // Who it is for, written again, is what the next telling says.
+    expect((await asOwnerHere('PATCH', paths.device(watcher.id), { person: 'Grace' })).status).toBe(200);
+    watchers.close();
+    await expect.poll(() => owner.looking().at(-1), { timeout: 5000 }).toEqual([both[0]]);
+    expect(owner.looking()).toHaveLength(3);
+    // A watcher is told of nobody, itself included.
+    expect(watched.looking()).toEqual([]);
+    await hub.flush();
+    const after = JSON.parse(JSON.stringify(hub.state)) as { devices: { person: unknown; lastUsedAt?: unknown }[] };
+    expect(after.devices.at(-1)?.person).toBe('Grace');
+    expect(JSON.stringify(hub.state)).not.toContain('"lookers"');
+    expect(before).not.toContain('"lookers"');
+  });
+
   it('reads under /v1 exactly what a token with read and terminal:read reads, route for route', async () => {
     const { session } = await sessions.create({});
     const watcher = await pairWatcher();
@@ -954,6 +1020,71 @@ describe('a watcher', () => {
     expect(view?.status.commandLine ?? null).toBeNull();
     // The owner still reads it.
     expect((await fromOutside('GET', paths.snapshot(session.id), { cookie: deviceCookie(owner.secret) })).status).toBe(200);
+  }, 60_000);
+
+  it('limited to some projects sees those and what is shared, hears of nothing else, and only a watcher is limited so', async () => {
+    const first = hub.state.projects[0]!;
+    const other = (await asOwnerHere('POST', '/v1/projects', { name: 'Other side' })).json as { id: string };
+    const otherCanvas = hub.state.canvases.find((canvas) => canvas.projectId === other.id)!;
+    const { session: mine } = await sessions.create({ name: 'in the first' });
+    const { session: theirs } = await sessions.create({ name: 'in the other', canvasId: otherCanvas.id });
+    expect(theirs.projectId).toBe(other.id);
+
+    // Only a watcher is limited, only to projects there are, and the browser that types the code sets nothing.
+    const limit = { kind: 'projects', projectIds: [first.id] };
+    expect((await asOwnerHere('POST', paths.pairingCodes, { name: 'X', kind: 'browser', projects: limit })).status).toBe(400);
+    expect((await asOwnerHere('POST', paths.pairingCodes, { name: 'X', kind: 'browser', role: 'watcher', projects: { kind: 'projects', projectIds: [newId()] } })).status).toBe(400);
+    const made = await asOwnerHere('POST', paths.pairingCodes, { name: 'Board', kind: 'browser', role: 'watcher', projects: limit });
+    expect(made.status).toBe(201);
+    const paired = await fromOutside('POST', paths.pair, {}, { code: PairingCodeAnswer.parse(made.json).code, projects: { kind: 'all' } });
+    expect(paired.status).toBe(204);
+    now += 1000;
+    const device = hub.state.devices.at(-1)!;
+    expect(device).toMatchObject({ role: 'watcher', projects: limit });
+    const watcher = { cookie: deviceCookie(secretOf(paired)), id: device.id };
+
+    // The state: the first project's things, nothing of the other, and a canvas of its own to begin on.
+    const answer = await asWatcher(watcher, 'GET', paths.state);
+    const view = StateResponse.parse(answer.json);
+    expect(view.state.projects.map((project) => project.id)).toEqual([first.id]);
+    expect(view.state.sessions.map((session) => session.id)).toContain(mine.id);
+    expect(view.state.sessions.map((session) => session.id)).not.toContain(theirs.id);
+    expect(view.state.canvases.every((canvas) => canvas.projectId === first.id)).toBe(true);
+    expect(view.state.canvases.some((canvas) => canvas.id === view.defaultCanvasId)).toBe(true);
+    expect(answer.body).not.toContain('Other side');
+    expect(answer.body).not.toContain('in the other');
+    expect(answer.body).not.toContain(theirs.id);
+
+    // A terminal of the other project: not the snapshot, not the socket.
+    // Answered as a terminal that is not there.
+    expect((await asWatcher(watcher, 'GET', paths.snapshot(theirs.id))).status).toBe(404);
+    expect((await asWatcher(watcher, 'GET', paths.snapshot(mine.id))).status).toBe(200);
+    const refused = openSocket(`${paths.terminal(theirs.id)}?cols=40&rows=10`, { host: OUTSIDE_HOST, cookie: watcher.cookie }, OUTSIDE);
+    const closed = new Promise<number>((resolve) => refused.on('close', (code) => resolve(code)));
+    await upgradeStatus(refused);
+    expect(await closed).not.toBe(1000);
+
+    // The changes: numbered with no gap, and nothing said of the other project.
+    const socket = openSocket(paths.events, { host: OUTSIDE_HOST, cookie: watcher.cookie }, OUTSIDE);
+    const told: { revision: number; event: ChangeEvent }[] = [];
+    socket.on('message', (raw) => {
+      const message = JSON.parse(String(raw)) as { type: string; revision?: number; event?: ChangeEvent };
+      if (message.type === 'event' && message.event && message.revision !== undefined) told.push({ revision: message.revision, event: message.event });
+    });
+    expect(await upgradeStatus(socket)).toBe(101);
+    const at = hub.revision;
+    const { session: hidden } = await sessions.create({ name: 'unheard of', canvasId: otherCanvas.id });
+    hub.emit({ type: 'session.renamed', sessionId: hidden.id, name: 'still unheard of' });
+    await asOwnerHere('POST', '/v1/projects', { name: 'A third' });
+    const { session: heard } = await sessions.create({ name: 'heard of' });
+    await expect.poll(() => told.some((t) => t.event.type === 'session.created' && t.event.session.id === heard.id), { timeout: 5000 }).toBe(true);
+    const after = told.filter((t) => t.revision > at);
+    expect(after.map((t) => t.revision)).toEqual(after.map((_, index) => at + 1 + index));
+    const said = JSON.stringify(after);
+    expect(said).not.toContain(hidden.id);
+    expect(said).not.toContain('unheard of');
+    expect(said).not.toContain('A third');
+    expect(said).not.toContain(other.id);
   }, 60_000);
 
   it('may revoke its own device and no other: leaving is not managing', async () => {

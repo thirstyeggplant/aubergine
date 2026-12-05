@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="hi" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aubergine vs Rex: an open-source alternative to Rex</title>
+<meta name="description" content="Rex is a native terminal app with a multiplexer server, by Superlogical. Aubergine is an open-source (MIT) canvas of terminals in your browser, kept running by tmux. Side by side.">
+<link rel="canonical" href="https://thirstyeggplant.com/hi/compare/rex/">
+<link rel="alternate" hreflang="en" href="https://thirstyeggplant.com/compare/rex/">
+<link rel="alternate" hreflang="es" href="https://thirstyeggplant.com/es/compare/rex/">
+<link rel="alternate" hreflang="pt-BR" href="https://thirstyeggplant.com/pt/compare/rex/">
+<link rel="alternate" hreflang="fr" href="https://thirstyeggplant.com/fr/compare/rex/">
+<link rel="alternate" hreflang="de" href="https://thirstyeggplant.com/de/compare/rex/">
+<link rel="alternate" hreflang="ja" href="https://thirstyeggplant.com/ja/compare/rex/">
+<link rel="alternate" hreflang="zh-Hans" href="https://thirstyeggplant.com/zh/compare/rex/">
+<link rel="alternate" hreflang="ko" href="https://thirstyeggplant.com/ko/compare/rex/">
+<link rel="alternate" hreflang="id" href="https://thirstyeggplant.com/id/compare/rex/">
+<link rel="alternate" hreflang="hi" href="https://thirstyeggplant.com/hi/compare/rex/">
+<link rel="alternate" hreflang="bn" href="https://thirstyeggplant.com/bn/compare/rex/">
+<link rel="alternate" hreflang="ar" href="https://thirstyeggplant.com/ar/compare/rex/">
+<link rel="alternate" hreflang="x-default" href="https://thirstyeggplant.com/compare/rex/">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#F7F0E4">
+<link rel="icon" href="../../../icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../../fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../style.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Aubergine">
+<meta property="og:title" content="Aubergine vs Rex: an open-source alternative to Rex">
+<meta property="og:description" content="Rex is a native terminal app with a multiplexer server, by Superlogical. Aubergine is an open-source (MIT) canvas of terminals in your browser, kept running by tmux. Side by side.">
+<meta property="og:url" content="https://thirstyeggplant.com/hi/compare/rex/">
+<meta property="og:image" content="https://thirstyeggplant.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Aubergine: टर्मिनलों का एक कैनवस, एक काम में लगा हुआ और एक आपका इंतज़ार करता हुआ">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://thirstyeggplant.com/og.png">
+<meta name="twitter:image:alt" content="Aubergine: टर्मिनलों का एक कैनवस, एक काम में लगा हुआ और एक आपका इंतज़ार करता हुआ">
+<meta name="twitter:title" content="Aubergine vs Rex: an open-source alternative to Rex">
+<meta name="twitter:description" content="Rex is a native terminal app with a multiplexer server, by Superlogical. Aubergine is an open-source (MIT) canvas of terminals in your browser, kept running by tmux. Side by side.">
+<link rel="alternate" type="text/plain" href="../../../llms.txt" title="llms.txt">
+</head>
+<body>
+<a class="skip" href="#main">पेज पर जाएँ</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="mark" href="../../"><img src="../../../icon.svg" alt="" width="32" height="32"><span>Aubergine</span></a>
+    <nav class="nav" aria-label="पेज">
+      <ul>
+        <li><a href="../../claude/">Claude Code</a></li>
+        <li><a href="../../chatgpt/">Codex</a></li>
+        <li><a href="../../install/">इंस्टॉल</a></li>
+        <li><a href="../../guides/">गाइड</a></li>
+        <li><a href="../../security/">सुरक्षा</a></li>
+        <li><a href="../../faq/">सवाल-जवाब</a></li>
+        <li><a href="https://github.com/thirstyeggplant/aubergine">GitHub</a></li>
+      </ul>
+    </nav>
+    
+    <details class="menu languages">
+      <summary aria-label="भाषा: हिन्दी"><span class="lang-long" aria-hidden="true">हिन्दी</span><span class="lang-short" aria-hidden="true">HI</span></summary>
+      <ul class="menu-list"><li><a href="../../../compare/rex/" hreflang="en" lang="en" dir="ltr">English</a></li><li><a href="../../../es/compare/rex/" hreflang="es" lang="es" dir="ltr">Español</a></li><li><a href="../../../pt/compare/rex/" hreflang="pt-BR" lang="pt-BR" dir="ltr">Português</a></li><li><a href="../../../fr/compare/rex/" hreflang="fr" lang="fr" dir="ltr">Français</a></li><li><a href="../../../de/compare/rex/" hreflang="de" lang="de" dir="ltr">Deutsch</a></li><li><a href="../../../ja/compare/rex/" hreflang="ja" lang="ja" dir="ltr">日本語</a></li><li><a href="../../../zh/compare/rex/" hreflang="zh-Hans" lang="zh-Hans" dir="ltr">简体中文</a></li><li><a href="../../../ko/compare/rex/" hreflang="ko" lang="ko" dir="ltr">한국어</a></li><li><a href="../../../id/compare/rex/" hreflang="id" lang="id" dir="ltr">Bahasa Indonesia</a></li><li><a href="./" hreflang="hi" lang="hi" dir="ltr" aria-current="true">हिन्दी</a></li><li><a href="../../../bn/compare/rex/" hreflang="bn" lang="bn" dir="ltr">বাংলা</a></li><li><a href="../../../ar/compare/rex/" hreflang="ar" lang="ar" dir="rtl">العربية</a></li></ul>
+    </details>
+        <details class="menu pages">
+      <summary>मेन्यू</summary>
+      <ul class="menu-list">
+        <li><a href="../../claude/">Claude Code</a></li>
+        <li><a href="../../chatgpt/">Codex</a></li>
+        <li><a href="../../install/">इंस्टॉल</a></li>
+        <li><a href="../../guides/">गाइड</a></li>
+        <li><a href="../../security/">सुरक्षा</a></li>
+        <li><a href="../../faq/">सवाल-जवाब</a></li>
+        <li><a href="https://github.com/thirstyeggplant/aubergine">GitHub</a></li>
+      </ul>
+    </details>
+  </div>
+</header>
+
+<div class="translated">
+  <div class="wrap translated-in">
+    <p>Aubergine खुद अंग्रेज़ी में है: उसके बटन, मेन्यू और तस्वीरें अंग्रेज़ी वाली ही हैं।</p>
+    <p>इस पेज का अंग्रेज़ी से अनुवाद मशीन ने किया है। <a href="https://github.com/thirstyeggplant/aubergine/issues">सुधार भेजें</a>।</p>
+  </div>
+</div>
+<main id="main" tabindex="-1">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://github.com/thirstyeggplant#organization",
+      "name": "thirstyeggplant",
+      "url": "https://github.com/thirstyeggplant",
+      "logo": "https://thirstyeggplant.com/icon.svg"
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "https://thirstyeggplant.com/hi/compare/rex/#article",
+      "headline": "Aubergine vs Rex",
+      "description": "Rex is a native terminal app with a multiplexer server, by Superlogical. Aubergine is an open-source (MIT) canvas of terminals in your browser, kept running by tmux. Side by side.",
+      "url": "https://thirstyeggplant.com/hi/compare/rex/",
+      "mainEntityOfPage": "https://thirstyeggplant.com/hi/compare/rex/",
+      "datePublished": "2026-12-05",
+      "dateModified": "2026-12-05",
+      "inLanguage": "hi",
+      "author": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "isPartOf": { "@id": "https://thirstyeggplant.com/#website" },
+      "about": { "@id": "https://thirstyeggplant.com/#software" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Aubergine", "item": "https://thirstyeggplant.com/" },
+        { "@type": "ListItem", "position": 2, "name": "तुलना", "item": "https://thirstyeggplant.com/compare/" },
+        { "@type": "ListItem", "position": 3, "name": "Rex", "item": "https://thirstyeggplant.com/hi/compare/rex/" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://thirstyeggplant.com/hi/compare/rex/#faq",
+      "mainEntity": [
+        { "@type": "Question", "name": "Is Aubergine an open-source alternative to Rex?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Both keep terminals running on a server while no window is open, and both show which coding agent needs you. Aubergine is open source under the MIT license and runs in a browser on top of tmux; Rex is a native app with its own server. Aubergine is not a copy of Rex: it has no native app and does not bring programs back after a reboot, and it adds working copies, a queue, schedules and workflows." } },
+        { "@type": "Question", "name": "Is Rex open source, and what does it cost?", "acceptedAnswer": { "@type": "Answer", "text": "Its download page says Rex is free, and its documentation says it has no account or license checks. Nothing was found there, as read on 5 December 2026, that says its source is open. Aubergine is under the MIT license, free, with no account and no paid plan." } },
+        { "@type": "Question", "name": "Does Rex run on Linux or Windows?", "acceptedAnswer": { "@type": "Answer", "text": "By its documentation the Rex server runs on Linux, FreeBSD and Windows; there are apps for macOS, iPhone and iPad, a Windows app in alpha, and a Linux app that is not available yet. Aubergine is built for macOS, has been run on Linux in containers only, and on Windows runs only inside WSL 2, which has not been tried; you use it from any browser on that computer." } },
+        { "@type": "Question", "name": "Do Rex and Aubergine work with Claude Code and Codex?", "acceptedAnswer": { "@type": "Answer", "text": "Both run any command-line agent in a terminal. Rex documents an agent skill that lets agents such as Claude Code and Codex open tabs, run commands and read screens, and says Claude Code resumes after a restart. Aubergine starts Claude Code with hooks that show when it waits and resumes its conversations; any other agent reports through the aubergine commands. No real Codex has been run in Aubergine yet." } }
+      ]
+    }
+  ]
+}
+</script>
+<header class="page-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="आप कहाँ हैं"><ol><li><a href="../../">Aubergine</a></li><li><a href="../">तुलना</a></li><li><span lang="en" dir="ltr">Rex</span></li></ol></nav>
+    <h1><span lang="en" dir="ltr">Aubergine vs Rex</span></h1>
+    <p class="lead"><span lang="en" dir="ltr">Looking for an open-source alternative to Rex? Both keep your terminals running on a server while the window is closed, and both show which coding agent is waiting for you. Rex is a native terminal app with a multiplexer of its own. Aubergine is open source under the MIT license: a server on your computer and a canvas of terminals in your browser.</span></p>
+  </div>
+</header>
+<div class="wrap page-body">
+  <div class="prose">
+    <p class="note note-strong"><span lang="en" dir="ltr"><strong>Where this comes from.</strong> What is said here about Rex is from <a href="https://www.superlogical.com/rex">its site</a>, <a href="https://www.superlogical.com/rex/download">its download page</a> and <a href="https://www.superlogical.com/rex/docs/what-is-rex">its documentation</a> as read on 5 December 2026. We have not run Rex. Its documentation says it changes quickly. If something is wrong or out of date, <a href="https://github.com/thirstyeggplant/aubergine/issues">tell us</a>.</span></p>
+
+    <h2><span lang="en" dir="ltr">Which to pick</span></h2>
+    <p><span lang="en" dir="ltr"><strong>Pick Rex</strong> if you want a native terminal app on your Mac, iPhone and iPad, sessions on several machines in one app, and programs brought back after a restart.</span></p>
+    <p><span lang="en" dir="ltr"><strong>Pick Aubergine</strong> if you want source you can read and change, plain tmux underneath, a worktree per agent, and a queue, schedules and workflows with approvals around your agents.</span></p>
+
+    <h2><span lang="en" dir="ltr">What Rex is</span></h2>
+    <p><span lang="en" dir="ltr">By its own description, a new type of terminal: a native terminal app built around the libghostty core, combined with a multiplexer. Sessions run on a Rex server, on a Mac, a development machine or a build server, and an app on any device connects to them, on the same machine, over SSH or over Tailscale. A session holds windows shown as tabs, and a window holds a layout of panes. Programs can report what they are doing through a protocol Rex publishes, and Rex is configured and scripted in Lua. Its download page says it is free.</span></p>
+
+    <h2>साथ-साथ</h2>
+    <div class="table">
+      <table class="table-stack">
+        <thead><tr><th>क्या</th><th><span lang="en" dir="ltr">Rex</span></th><th>Aubergine</th></tr></thead>
+        <tbody>
+          <tr><td>यह क्या है</td><td data-label="Rex"><span lang="en" dir="ltr">A native terminal app, and a server that runs the terminals</span></td><td data-label="Aubergine">आपके अपने कंप्यूटर पर एक सर्वर और आपके ब्राउज़र में एक पेज</td></tr>
+          <tr><td>कहाँ चलता है</td><td data-label="Rex"><span lang="en" dir="ltr">Apps for macOS 15 or later, iPhone and iPad; a Windows app in alpha; the server also on Linux, FreeBSD and Windows</span></td><td data-label="Aubergine">macOS; Linux सिर्फ़ कंटेनरों में; Windows, WSL 2 के अंदर, आज़माया नहीं गया। tmux और Node.js चाहिए</td></tr>
+          <tr><td>सोर्स और कीमत</td><td data-label="Rex"><span lang="en" dir="ltr">Free, by its download page; no account; nothing found that says its source is open</span></td><td data-label="Aubergine">MIT, मुफ़्त; न पेड प्लान, न अकाउंट</td></tr>
+          <tr><td>एजेंट</td><td data-label="Rex"><span lang="en" dir="ltr">Any program that runs in a terminal; a skill for agents such as Claude Code and Codex</span></td><td data-label="Aubergine">कोई भी कमांड-लाइन एजेंट; Claude Code के लिए खुद से और भी</td></tr>
+          <tr><td>एक साथ कई</td><td data-label="Rex"><span lang="en" dir="ltr">Sessions with tabs, each split into panes</span></td><td data-label="Aubergine">एक कैनवस पर साथ-साथ टर्मिनल, और उन सबकी एक सूची</td></tr>
+          <tr><td>एजेंटों को अलग रखना</td><td data-label="Rex"><span lang="en" dir="ltr">Nothing found in its documentation</span></td><td data-label="Aubergine">किसी टर्मिनल के लिए उसकी अपनी ब्रांच पर एक Git worktree, जब आप माँगें</td></tr>
+          <tr><td>अगर आप इसे बंद करें</td><td data-label="Rex"><span lang="en" dir="ltr">Sessions go on in its server; after a restart or a reboot it restores them and restarts programs that report how</span></td><td data-label="Aubergine">टर्मिनल tmux में चलते रहते हैं; कंप्यूटर का रीस्टार्ट जो चल रहा था उसे खत्म कर देता है</td></tr>
+          <tr><td>जब कोई एजेंट इंतज़ार करे या पूरा हो</td><td data-label="Rex"><span lang="en" dir="ltr">A mark on the tab and in the session picker; on the Mac, notifications and sounds</span></td><td data-label="Aubergine"><span lang="en" dir="ltr">The terminal's color, a count at the top, a key to the next one, notifications and an optional sound from the open page</span></td></tr>
+          <tr><td>बदलावों की समीक्षा</td><td data-label="Rex"><span lang="en" dir="ltr">Nothing found in its documentation</span></td><td data-label="Aubergine">फ़ाइल दर फ़ाइल क्या बदला; न कमिट, न push, न pull request, न merge</td></tr>
+          <tr><td>दूसरे डिवाइस से</td><td data-label="Rex"><span lang="en" dir="ltr">Its apps on Mac, iPhone and iPad, over SSH or Tailscale</span></td><td data-label="Aubergine">एक ब्राउज़र जिसे आप जोड़ते हैं, आपके चलाए प्रॉक्सी के ज़रिए; कोई ऐप नहीं; असली फ़ोन पर आज़माया नहीं गया</td></tr>
+          <tr><td>प्रोग्रामों के लिए</td><td data-label="Rex"><span lang="en" dir="ltr">The <code>rex</code> command, Lua scripts and events, a server API</span></td><td data-label="Aubergine">स्कोप वाले टोकन के साथ एक HTTP API, <code>aubergine</code> कमांड, एक MCP सर्वर</td></tr>
+          <tr><td>क्यू और शेड्यूल</td><td data-label="Rex"><span lang="en" dir="ltr">Timers in Lua scripts; no queue or schedule found</span></td><td data-label="Aubergine">सीमा वाली एक क्यू, दिन के समय के हिसाब से शेड्यूल, मंज़ूरी वाले वर्कफ़्लो</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2><span lang="en" dir="ltr">Where they differ</span></h2>
+    <p><span lang="en" dir="ltr"><strong>Open source, on tmux; or a multiplexer of its own.</strong> Aubergine is under the MIT license, and every terminal is an ordinary tmux session on a socket of its own. Rex runs terminals in its own server and speaks its own protocol to its apps; nothing was found in its documentation that says its source is open.</span></p>
+    <p><span lang="en" dir="ltr"><strong>What a restart brings back.</strong> Rex documents that after its server restarts, after a reboot too, it restores every session, tab and pane, and starts again the programs that report how through its resume protocol, Claude Code among them, in the same conversation. In Aubergine closing the browser or the server ends nothing, but a restart of the computer ends what was running: each terminal comes back as a fresh shell in its last folder, without its scrollback, and a Claude Code conversation is resumed with a button.</span></p>
+    <p><span lang="en" dir="ltr"><strong>A terminal you script, or the things around agents.</strong> Rex gives you a command, Lua scripts and events, and a server API to build with. Aubergine has those in its own forms (the <code>aubergine</code> command, an HTTP API with scoped tokens, an event stream, an MCP server) and comes with working copies in Git worktrees, a queue with a limit, schedules, workflows with approvals, and one list of what waits for you.</span></p>
+
+    <h2><span lang="en" dir="ltr">What Rex has that Aubergine does not</span></h2>
+    <ul>
+      <li><span lang="en" dir="ltr">Native apps for macOS and for iPhone and iPad, and a Windows app in alpha, built on libghostty, with split panes. Aubergine is a page in a browser, and its terminals are placed on a canvas, not split.</span></li>
+      <li><span lang="en" dir="ltr">Protocols any program can speak, to report that it is working, waiting, done or failed and to say how to start it again, with system notifications and sounds on the Mac. Aubergine sees an agent wait through hooks built for Claude Code; another program says so with the <code>aubergine attention</code> command; notifications, and a short sound if you switch it on, come from the open page.</span></li>
+      <li><span lang="en" dir="ltr">One app connected to several servers over SSH or Tailscale, a clipboard shared between machines, a shared server and a login server for several people on Linux and FreeBSD, and configuration in Lua with key sequences and modes. Aubergine is reached from another device through a proxy you run, and its settings are one JSON file.</span></li>
+    </ul>
+
+    <h2>सवाल</h2>
+    <div class="questions">
+      <details><summary><span lang="en" dir="ltr">Is Aubergine an open-source alternative to Rex?</span></summary><p><span lang="en" dir="ltr">Yes. Both keep terminals running on a server while no window is open, and both show which coding agent needs you. Aubergine is open source under the MIT license and runs in a browser on top of tmux; Rex is a native app with its own server. Aubergine is not a copy of Rex: it has no native app and does not bring programs back after a reboot, and it adds working copies, a queue, schedules and workflows.</span></p></details>
+      <details><summary><span lang="en" dir="ltr">Is Rex open source, and what does it cost?</span></summary><p><span lang="en" dir="ltr">Its download page says Rex is free, and its documentation says it has no account or license checks. Nothing was found there, as read on 5 December 2026, that says its source is open. Aubergine is under the MIT license, free, with no account and no paid plan.</span></p></details>
+      <details><summary><span lang="en" dir="ltr">Does Rex run on Linux or Windows?</span></summary><p><span lang="en" dir="ltr">By its documentation the Rex server runs on Linux, FreeBSD and Windows; there are apps for macOS, iPhone and iPad, a Windows app in alpha, and a Linux app that is not available yet. Aubergine is built for macOS, has been run on Linux in containers only, and on Windows runs only inside WSL 2, which has not been tried; you use it from any browser on that computer.</span></p></details>
+      <details><summary><span lang="en" dir="ltr">Do Rex and Aubergine work with Claude Code and Codex?</span></summary><p><span lang="en" dir="ltr">Both run any command-line agent in a terminal. Rex documents an agent skill that lets agents such as Claude Code and Codex open tabs, run commands and read screens, and says Claude Code resumes after a restart. Aubergine starts Claude Code with hooks that show when it waits and resumes its conversations; any other agent reports through the <code>aubergine</code> commands. No real Codex has been run in Aubergine yet.</span></p></details>
+    </div>
+    <p><span lang="en" dir="ltr">Aubergine is not affiliated with Rex or its makers. Rex is the name of a product of Superlogical.</span></p>
+  </div>
+</div>
+
+<section class="close" aria-labelledby="close-h">
+  <div class="wrap close-in">
+    <h2 id="close-h">पाँच मिनट में तैयार</h2>
+    <div class="close-do">
+      <p>आपको macOS चाहिए, tmux 3.2 या नए और Node.js 22 या नए के साथ। <code>brew install tmux node</code> दोनों ले आता है।</p>
+      <p class="cmd cmd-big"><code>npm install -g @meatgarden/aubergine</code><button type="button" class="copy" data-copy data-copied="कॉपी हो गया" aria-live="polite" hidden>कॉपी करें</button></p>
+      <p class="actions"><a class="button" href="../../install/">इंस्टॉल करें</a><a class="button button-quiet" href="../"><span lang="en" dir="ltr">All eight tools compared</span></a></p>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <a class="mark" href="../../"><img src="../../../icon.svg" alt="" width="28" height="28"><span>Aubergine</span></a>
+    <nav aria-label="सभी पेज">
+      <ul class="foot-links">
+        <li><a href="../../">होम</a></li>
+        <li><a href="../../claude/">Claude Code</a></li>
+        <li><a href="../../chatgpt/">Codex और ChatGPT</a></li>
+        <li><a href="../../install/">इंस्टॉल</a></li>
+        <li><a href="../../guides/">गाइड</a></li>
+        <li><a href="../../docs/"><span lang="en" dir="ltr">Docs</span></a></li>
+        <li><a href="../../run-multiple-coding-agents/">कई एजेंट चलाएँ</a></li>
+        <li><a href="../../working-copies/">वर्किंग कॉपी</a></li>
+        <li><a href="../../queue-and-schedules/">क्यू और शेड्यूल</a></li>
+        <li><a href="../../customize-terminal-themes/">अनुकूलित करें</a></li>
+        <li><a href="../">तुलना</a></li>
+        <li><a href="./" aria-current="page"><span lang="en" dir="ltr">Aubergine vs Rex</span></a></li>
+        <li><a href="../../security/">सुरक्षा</a></li>
+        <li><a href="../../roadmap/">रोडमैप</a></li>
+        <li><a href="../../faq/">सवाल-जवाब</a></li>
+        <li><a href="https://github.com/thirstyeggplant/aubergine">GitHub</a></li>
+        <li><a href="../../../llms.txt">llms.txt</a></li>
+      </ul>
+    </nav>
+
+    <div class="share">
+      <p class="share-label">यह पेज शेयर करें</p>
+      <ul class="foot-links">
+        <li><a href="https://x.com/intent/post?text=Aubergine%20vs%20Rex%3A%20an%20open-source%20alternative%20to%20Rex&amp;url=https%3A%2F%2Fthirstyeggplant.com%2Fhi%2Fcompare%2Frex%2F" rel="noopener nofollow">X</a></li>
+        <li><a href="https://bsky.app/intent/compose?text=Aubergine%20vs%20Rex%3A%20an%20open-source%20alternative%20to%20Rex%20https%3A%2F%2Fthirstyeggplant.com%2Fhi%2Fcompare%2Frex%2F" rel="noopener nofollow">Bluesky</a></li>
+        <li><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fthirstyeggplant.com%2Fhi%2Fcompare%2Frex%2F" rel="noopener nofollow">LinkedIn</a></li>
+        <li><a href="https://www.reddit.com/submit?url=https%3A%2F%2Fthirstyeggplant.com%2Fhi%2Fcompare%2Frex%2F&amp;title=Aubergine%20vs%20Rex%3A%20an%20open-source%20alternative%20to%20Rex" rel="noopener nofollow">Reddit</a></li>
+        <li><a href="https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fthirstyeggplant.com%2Fhi%2Fcompare%2Frex%2F&amp;t=Aubergine%20vs%20Rex%3A%20an%20open-source%20alternative%20to%20Rex" rel="noopener nofollow">Hacker News</a></li>
+        <li><a href="mailto:?subject=Aubergine%20vs%20Rex%3A%20an%20open-source%20alternative%20to%20Rex&amp;body=https%3A%2F%2Fthirstyeggplant.com%2Fhi%2Fcompare%2Frex%2F">ईमेल</a></li>
+        <li><button type="button" class="share-copy" data-copy-text="https://thirstyeggplant.com/hi/compare/rex/" data-copied="कॉपी हो गया" aria-live="polite" hidden>लिंक कॉपी करें</button></li>
+      </ul>
+    </div>
+    <p class="foot-line">Aubergine मुफ़्त और ओपन सोर्स है, <a href="https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE">MIT लाइसेंस</a> के तहत, और आपके अपने कंप्यूटर पर चलता है। यह Rex का एक ओपन सोर्स विकल्प है। Aubergine का Rex या उसके बनाने वालों से कोई संबंध नहीं है; Rex उनके प्रोडक्ट का नाम है।</p>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('[data-copy]').forEach(function (button) {
+  button.hidden = false;
+  button.addEventListener('click', function () {
+    var words = button.textContent;
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(button.parentNode.querySelector('code').textContent).then(function () {
+      button.textContent = button.getAttribute('data-copied');
+      setTimeout(function () { button.textContent = words; }, 1600);
+    });
+  });
+});
+document.querySelectorAll('[data-copy-text]').forEach(function (button) {
+  if (!navigator.clipboard) return;
+  button.hidden = false;
+  button.addEventListener('click', function () {
+    var words = button.textContent;
+    navigator.clipboard.writeText(button.getAttribute('data-copy-text')).then(function () {
+      button.textContent = button.getAttribute('data-copied');
+      setTimeout(function () { button.textContent = words; }, 1600);
+    });
+  });
+});
+document.addEventListener('keydown', function (event) {
+  if (event.key !== 'Escape') return;
+  document.querySelectorAll('details.menu[open]').forEach(function (menu) { menu.open = false; menu.querySelector('summary').focus(); });
+});
+document.addEventListener('click', function (event) {
+  document.querySelectorAll('details.menu[open]').forEach(function (menu) { if (!menu.contains(event.target)) menu.open = false; });
+});
+document.querySelectorAll('details.menu').forEach(function (menu) {
+  menu.addEventListener('toggle', function () {
+    if (!menu.open) return;
+    document.querySelectorAll('details.menu[open]').forEach(function (other) { if (other !== menu) other.open = false; });
+  });
+});
+</script>
+</body>
+</html>

@@ -43,7 +43,7 @@ function session(name: string, extra: Partial<Session> = {}): Session {
     links: [],
     written: {},
     suggested: {},
-    found: null,
+    found: null, work: [],
     lastInputAt: null,
     lastOutputAt: null,
     tags: [],
@@ -87,7 +87,12 @@ function put(change: Partial<ReturnType<typeof useApp.getState>>): void {
   Object.assign(useApp.getInitialState(), change);
 }
 
+/** The zone the times of day in the expected markup were drawn in; the test must not depend on the machine's. */
+const ZONE = 'UTC';
+const zoneBefore = process.env.TZ;
+
 beforeAll(() => {
+  process.env.TZ = ZONE;
   // What a tooltip asks of the window, to know the keys: a browser tab.
   vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
   // A tooltip says a time of day: the expected markup holds it as it is in UTC, whatever zone the machine is in.
@@ -100,6 +105,8 @@ beforeAll(() => {
 afterAll(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  if (zoneBefore === undefined) delete process.env.TZ;
+  else process.env.TZ = zoneBefore;
 });
 
 describe('the default templates', () => {

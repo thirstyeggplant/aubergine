@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newCanvas, type Canvas } from '@aubergine/shared';
-import { orderBefore } from './TabBar';
+import { orderAfter, orderBefore } from './TabBar';
 
 const canvas = (name: string, order: number): Canvas => ({ ...newCanvas('p', name, order), id: name });
 
@@ -30,5 +30,23 @@ describe('orderBefore', () => {
     const mixed = [{ ...canvas('p', 5), pinned: true }, canvas('a', 0), canvas('b', 1)];
     // Dropped before the first tab that is not pinned, a tab goes in front of it, not halfway to the pinned one.
     expect(orderBefore(mixed, 'a')).toBeLessThan(0);
+  });
+});
+
+describe('orderAfter', () => {
+  const tabs = [canvas('a', 0), canvas('b', 1), canvas('c', 2)];
+  const sorted = (moved: string, order: number): string[] =>
+    tabs
+      .map((t) => (t.id === moved ? { ...t, order } : t))
+      .sort((x, y) => x.order - y.order)
+      .map((t) => t.id);
+
+  it('puts a tab between the target and the tab behind it', () => {
+    expect(sorted('a', orderAfter(tabs, 'b'))).toEqual(['b', 'a', 'c']);
+    expect(sorted('c', orderAfter(tabs, 'a'))).toEqual(['a', 'c', 'b']);
+  });
+
+  it('puts a tab behind the last', () => {
+    expect(sorted('a', orderAfter(tabs, 'c'))).toEqual(['b', 'c', 'a']);
   });
 });
