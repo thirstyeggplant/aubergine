@@ -88,6 +88,8 @@ export interface Row {
   /** The label of the frame it lies in, if any. */
   frame: { id: string; label: string } | null;
   parked: boolean;
+  /** For a parked session: the canvas it was parked from, while that canvas is still there; null otherwise. */
+  parkedFrom: string | null;
   /** The terminal's own color: of its node, or of the place it was parked from; `none` when it has none. */
   color: string;
   state: RowState;
@@ -116,6 +118,29 @@ function placementsOf(layout: Layout): Placement[] {
 }
 
 /**
+ * The canvas a parked session belongs to: the one it was parked from, while that canvas is still there. Null for one
+ * that is not parked, and for one whose canvas is gone or was never known: such a terminal belongs to no canvas.
+ */
+export function parkedPlace(app: Pick<AppState, 'canvases'>, session: Session): string | null {
+  if (session.state !== 'parked') return null;
+  const from = session.parkedFrom?.canvasId;
+  return from !== undefined && app.canvases.some((canvas) => canvas.id === from) ? from : null;
+}
+
+/**
+ * The parked sessions that are listed with a canvas: the ones parked from it, and the ones that belong to no canvas
+ * (theirs is gone), which are listed with every canvas so that none is out of reach.
+ */
+export function parkedAt(app: Pick<AppState, 'canvases' | 'sessions'> | null | undefined, canvasId: string | null): Session[] {
+  if (!app) return [];
+  return app.sessions.filter((session) => {
+    if (session.state !== 'parked') return false;
+    const place = parkedPlace(app, session);
+    return place === null || place === canvasId;
+  });
+}
+
+/**
  * Makes the function that turns the state into rows. It remembers its last
  * answer: a change that touches neither sessions nor canvases gives back the
  * same array, and a row whose session and place are unchanged is the same
@@ -130,7 +155,7 @@ export function createRowSelector(): (app: AppState) => Row[] {
     const sessions = new Map(app.sessions.map((s) => [s.id, s]));
     const next = new Map<string, Row>();
     const rows: Row[] = [];
-    const add = (session: Session, canvas: Canvas | null, frame: Placement['frame'], color: string): void => {
+    const add = (session: Session, canvas: Canvas | null, frame: Placement['frame'], color: string, parkedFrom: string | null = null): void => {
       const index = rows.length;
       const before = byId.get(session.id);
       const same =
@@ -141,10 +166,11 @@ export function createRowSelector(): (app: AppState) => Row[] {
         before.canvasName === (canvas?.name ?? null) &&
         before.frame?.id === frame?.id &&
         before.frame?.label === frame?.label &&
+        before.parkedFrom === parkedFrom &&
         before.color === color;
       const row: Row = same
         ? before
-        : { session, canvasId: canvas?.id ?? null, canvasName: canvas?.name ?? null, frame, parked: canvas === null, color, state: rowState(session), index };
+        : { session, canvasId: canvas?.id ?? null, canvasName: canvas?.name ?? null, frame, parked: canvas === null, parkedFrom, color, state: rowState(session), index };
       next.set(session.id, row);
       rows.push(row);
     };
@@ -155,7 +181,7 @@ export function createRowSelector(): (app: AppState) => Row[] {
       }
     }
     for (const session of app.sessions) {
-      if (session.state === 'parked') add(session, null, null, session.parkedFrom?.color ?? 'none');
+      if (session.state === 'parked') add(session, null, null, session.parkedFrom?.color ?? 'none', parkedPlace(app, session));
     }
     byId = next;
     last = { sessions: app.sessions, canvases: app.canvases, rows };
