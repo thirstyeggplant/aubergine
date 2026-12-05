@@ -43,7 +43,7 @@ import { Draft, ShelfElement } from './drafts';
 import { ThemesAnswer } from './theme-files';
 import { CustomCssAnswer } from './custom-css';
 import { ChangePluginRequest, PluginsAnswer } from './plugins';
-import { AddDocumentRequest, DocumentDetail, DocumentList, DocumentRow } from './documents';
+import { AddDocumentRequest, DocumentDetail, DocumentList, DocumentRow, DocumentSearch } from './documents';
 import { AcceptThemeRequest, AcceptedTheme, ProposeThemeRequest, ThemeProposalList, ThemeProposalRow, ThemeRowList } from './theme-proposals';
 import { WriteRecapRequest, WrittenRecap } from './recap';
 import { AddLinkRequest, ChangeLinkRequest, DescribeCheckAnswer, DescribeCheckRequest, DescribeRequest, DescribedAnswer, DescribingSettings, FoundAnswer, KeepSeenRequest, LinkAnswer, LinksAnswer, SeenLinksAnswer, UseSuggestionRequest } from './links-api';
@@ -542,7 +542,7 @@ export const ROUTES = {
     tag: 'Documents',
     summary: 'Hand in a document from a session',
     description:
-      "A piece of writing (a report, a plan, findings) with a title, kept with the session it came from and read by the owner in one place. It is kept as text: nothing in it is run or drawn as markup. The session's note log says that one was handed in, with its title. No more than 500 are kept: one more is refused with 409 until the owner removes some. A session's own credential may hand one in from itself; reading and removing documents are the owner's alone.",
+      "A piece of writing (a report, a plan, findings) with a title, kept with the session it came from and read by the owner in one place. It is kept as text, as it was sent: nothing in it is run. The owner's page may draw its Markdown. The session's note log says that one was handed in, with its title. No more than 500 are kept: one more is refused with 409 until the owner removes some. A session's own credential may hand one in from itself; reading and removing documents are the owner's alone.",
     action: 'document.add',
     params: sessionId,
     body: AddDocumentRequest,
@@ -556,9 +556,10 @@ export const ROUTES = {
     path: '/v1/documents',
     tag: 'Documents',
     summary: 'List the documents that were handed in',
-    description: 'For the owner only: no token and no session can do this, whatever its scopes. The newest first, without their text. One whose session was ended is still listed.',
+    description:
+      'For the owner only: no token and no session can do this, whatever its scopes. The newest first, without their text. One whose session was ended is still listed. With `q`, only the documents whose title, terminal name or text holds that text, whatever the capitals: a plain comparison, not a pattern. A row whose text matched has an `excerpt` around the first match. The search reads a bounded amount of text, the newest documents first, and the answer says `cutShort` when it did not read every document; nothing is indexed.',
     action: 'documents.read',
-    query: PageQuery,
+    query: PageQuery.extend({ q: DocumentSearch.optional().describe('Only documents whose title, terminal name or text holds this, whatever the capitals. At most 100 characters.') }),
     response: DocumentList,
     status: 200,
     paged: true,

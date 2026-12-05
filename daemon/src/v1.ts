@@ -383,7 +383,11 @@ export function registerPublicRoutes(app: FastifyInstance, deps: PublicRouteDeps
     // Anything that is not the owner in the browser is a program, as for a note.
     addSessionDocument: ({ params, body, principal }) => deps.documents.add(params.sessionId, body, principal.kind === 'user' ? 'user' : 'agent'),
     // The owner's own: `authorize` has refused everyone else.
-    listDocuments: ({ query, project }) => paginate(deps.documents.list(project.scope), (d) => d.id, query),
+    listDocuments: ({ query, project }) => {
+      if (query.q === undefined) return paginate(deps.documents.list(project.scope), (d) => d.id, query);
+      const found = deps.documents.search(project.scope, query.q);
+      return { ...paginate(found.rows, (d) => d.id, query), cutShort: found.cutShort };
+    },
     getDocument: ({ params }) => deps.documents.get(params.documentId),
     removeDocument: ({ params }) => deps.documents.remove(params.documentId),
 
