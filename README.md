@@ -206,7 +206,9 @@ Every command is listed under [Command line](#command-line). These are the every
 | `N` / `C` | New terminal / new Claude Code terminal |
 | `⌘K` | Palette: go to anything, run any command |
 | `W` | Next terminal that is waiting for you |
-| `,` / `.` | Back to the terminal you were at before / forward again |
+| `,` / `.` | Back to the terminal you were at before / forward again (from inside a terminal: `⌃⌘,` and `⌃⌘/`, or `Ctrl+Shift+,` and `Ctrl+Shift+/`; whether a browser lets those through was not measured) |
+| `Shift+K` / `Shift+J` | Move the selected terminal one place up / down in the list |
+| `{` / `}` | Move this canvas one tab earlier / later |
 | `B` | Show or hide the side panel |
 | `Q` | The queue and "For you" |
 | `P` / `U` | Park the selected terminal / bring back the last parked one |
@@ -886,6 +888,8 @@ A program sets the same with `group` and `groupColor` on `PATCH /v1/sessions/<id
 
 **Pin a canvas** and its tab stands before the tabs that are not pinned, with a small pin before its name, as tabs, as a list and as a column alike. **Pinned** in the tab's options, or *Pin or unpin the canvas* in the palette. Pinned canvases keep their own order among themselves, and so do the others.
 
+**In a title or a row.** The placeholders `{pinned}`, `{priority}` and `{group}` say that a terminal is pinned, its place on the priority list and the group it is in, wherever you put them in Settings → Appearance → Titles and rows; neither default has them.
+
 **The priority list** is the list you keep of what to look at first: **Priority** in the side panel's menu of sections (*Show the priority list* in the palette).
 
 - **Add a terminal** over the list puts one at its end; so does **On the priority list** in a terminal's title menu and **Add to the priority list** in its row's menu.
@@ -949,6 +953,10 @@ These work for parked and off-screen terminals too. Other shells run normally bu
 
 How it works: a terminal starts zsh with `ZDOTDIR` pointing at a small folder inside the data folder. The files there load your own `.zshenv`, `.zprofile`, `.zshrc` and `.zlogin` exactly as usual and then add two hooks. Your dotfiles are never edited, and `ZDOTDIR` is back to your own value once the shell has started.
 
+### On a phone
+
+A window narrower than 640px is laid out for a phone you paired, as two screens. The first is the list of terminals of every canvas, at the whole width, under a top bar of one row: the project, **For you**, and **Menu** (Terminals, Runs, Workflows, Library, Settings, Help). Press a terminal and it opens by itself in the same tab: **‹ Terminals** leads back, **Details** and **Note** open over it, and under it are what it asks when it waits, a row of the keys a phone's keyboard lacks (Esc, Tab, Ctrl+C, the up and down arrows, Enter) and a line to type, sent with Enter after it. That is enough to answer an agent's question or stop it from where you are; the terminal still takes the phone's own keyboard when it is tapped. The canvas is not shown at that width. Measured in Chromium at 390×844 only: no real phone, no touch, no Safari.
+
 ### Agents: who is waiting for you?
 
 **+ Claude Code** starts `claude` in a new terminal with a settings file that Aubergine generates in its data folder. Your own Claude Code configuration is not touched. The hooks in that file tell the canvas what the agent is doing:
@@ -956,6 +964,8 @@ How it works: a terminal starts zsh with `ZDOTDIR` pointing at a small folder in
 - when you submit a prompt, the prompt is added to the terminal's note log and the node shows **working**;
 - when the agent needs you (a permission question, or it is idle waiting for input), its line turns to the color of waiting and its title and its row say **waiting for you**; the count beside **For you** at the top is the one thing on the page filled with that color;
 - when the agent stops, the node shows **finished** and a line is added to the log.
+
+**An agent that never begins is said too.** An agent reports when its conversation begins. One that asks something before that, most often whether a folder it has not seen is trusted, never gets there by itself, and neither does one whose command was not found. So a terminal whose agent Aubergine started and that has not reported within 45 seconds starts **waiting for you**, once, with a sentence that says which of the two it looks like (a program is in front, or a shell is). It is on your list, counted, and heard by a rule and a notification like any waiting terminal, and it is taken back when the agent reports after all. Aubergine tells this from which program is in front and from the missing report, not from what the terminal shows.
 
 The toolbar shows **N waiting**; click it to go to the next waiting terminal. Looking at a node clears its state, and so does the agent starting to work again. **Notify** turns on desktop notifications for terminals that start waiting. **Settings → When a terminal needs you → Play a short sound** adds two notes when a terminal starts waiting for you and one when its agent has finished, unless you are typing in that terminal; it is off at first, this browser remembers it, and like the notifications it plays only while an Aubergine page is open (a browser plays sound only for a page you have pressed something in).
 
@@ -1001,7 +1011,8 @@ Without `--title` the document is called after the file; `-` reads standard inpu
 
 **Documents**, in the side panel's menu, lists the documents of every terminal of the project, the newest first: what each is called, which terminal it came from, and when. Pressing one opens it beside the panel, with **Copy text** and **Remove…**. The terminal's own log gets an entry saying that a document was handed in, with its title.
 
-- **A document is text.** It is shown as it was sent: no Markdown is drawn, no address is a link, and nothing in it is run. It is somebody else's text: an agent wrote it.
+- **Read, or as written.** A document opens on **Read**, with its Markdown drawn: headings, lists, quotes, code, tables, emphasis. **As written** beside it shows the text exactly as it was sent. Nothing in a document is run, HTML in it stays text, a picture is never fetched (its words and its address are shown), and a link is drawn only for an `http` or `https` address, as the words followed by a chip that says where it really leads. It is somebody else's text: an agent wrote it.
+- **Search.** The field over the list finds documents by title and terminal at once, and by what they say a moment later, with the line around the match under the row. The search reads the documents when you ask and keeps nothing. In a very large store a document that was not read through is still listed, and says so.
 - **It outlives its terminal.** Documents are kept in `documents/` in the data folder, one file each, and stay listed after their terminal was ended. They are not in the state file and not in a project file.
 - **Reading and removing are yours alone.** No API token and no terminal's own credential can list, read or remove a document, whatever its scopes; they can only hand one in. A terminal hands in from itself only.
 - **Limits.** A title is one line of at most 120 characters; a text at most 200,000 characters; 500 documents are kept, and one more is refused until you remove some.
@@ -1173,7 +1184,7 @@ A terminal whose folder is in a Git repository carries a small badge once anythi
 - **Against where it started.** The first place is told against the commit that was checked out when the terminal was made; a branch the terminal moved to later, against where that branch began. A terminal in a working copy of its own is told against the commit the copy started from.
 - **Pull requests** come from your own `gh` tool, where it is installed and signed in, asked when you open the panel and at most once a minute for a branch. Aubergine itself asks nothing of a network. Switch it off with `describe.pullRequests`.
 - **It is told from the files, not from who wrote them.** Two terminals in the same folder show the same, and what you pulled or changed there yourself after the start is counted too. For work that is kept apart, start the terminal in a working copy (below).
-- **A whole branch in one column.** Where a branch has more than one file that differs, **Read all N files** puts every difference under its file's name in one column, as a pull request's page does (the first 40 files; the rest are read one at a time from the list). **Next change** and **Previous change** step through it, and **Copy** copies what is drawn (for a file Git does not know yet that is its lines, not a patch Git would take).
+- **A whole branch in one column.** Where a branch has more than one file that differs, **Read all N files** puts every difference under its file's name in one column, as a pull request's page does (40 files at a time: **Read the next 40** under the column adds the following ones to what was read). **Next change** and **Previous change** step through it, and **Copy** copies what is drawn (for a file Git does not know yet that is its lines, not a patch Git would take).
 - **It only reads.** No checkout is switched, nothing is stashed, committed or fetched.
 
 The badge is the placeholder `{changes}` in the templates of titles and rows (Settings → Appearance → Titles and rows), so it can be moved or left out. For programs: `GET /v1/sessions/<id>/changes` (names and counts) and `GET /v1/sessions/<id>/changes/difference` (content: it needs the scope for reading terminals).
@@ -1611,7 +1622,7 @@ aubergine device revoke "Phone"  # signed out at once; what it has open is close
 
 A device that is not used for 90 days stops working. More in [Pairing a browser](docs/remote.md#pairing-a-browser).
 
-Where several people use one server, `aubergine device add --name "Laptop" --person "Ada"` (or "Who it is for" in **Add a device**) says whose device it is: the list of devices and **Activity** then say so. **The name limits nothing: every device is the whole owner**, unless it was made with `--watch` (**Look only** in the dialog): a watcher sees every canvas and what every terminal shows, except a terminal that is people only, and can type nothing, start nothing and change nothing. See [Several people on one server](docs/remote.md#several-people-on-one-server). While another signed-in tab shows the canvas you are looking at, the top bar says who ("Ada is here"): which tabs are open, by the names their devices were given, kept nowhere.
+Where several people use one server, `aubergine device add --name "Laptop" --person "Ada"` (or "Who it is for" in **Add a device**) says whose device it is: the list of devices and **Activity** then say so. **The name limits nothing: every device is the whole owner**, unless it was made with `--watch` (**Look only** in the dialog): a watcher sees every canvas and what every terminal shows, except a terminal that is people only, and can type nothing, start nothing and change nothing. The page leaves out for a watcher the buttons, menu lines and fields that would change something, so what is shown is what can be used; that is for clarity, and the server is what refuses. See [Several people on one server](docs/remote.md#several-people-on-one-server). While another signed-in tab shows the canvas you are looking at, the top bar says who ("Ada is here"): which tabs are open, by the names their devices were given, kept nowhere.
 
 ### Letting another Aubergine's page show this server
 

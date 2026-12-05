@@ -9,7 +9,7 @@ import { setOpenNew } from './desktop';
 import { DevicesPart } from './devices/Devices';
 import { PluginsPart } from './plugins/PluginsPart';
 import { EverySettingPart } from './EverySetting';
-import { atThisComputer, useApp } from './store';
+import { atThisComputer, useApp, useWatching } from './store';
 import { findServer, hostOf, loadServers } from './servers';
 import { ScreenHead, Select } from './ui';
 
@@ -28,6 +28,8 @@ export function SettingsDialog() {
   const sound = useSoundWanted();
   const barAt = useBarPlace();
   const here = useApp(atThisComputer);
+  // What is written to the server shown (new terminals, reminding agents) is left out for a watcher; what this browser keeps stays.
+  const watching = useWatching();
   const at = useApp((s) => s.settingsAt);
   // A linked server shown: what is not about the page itself is about that server.
   const server = useApp((s) => s.server);
@@ -99,7 +101,7 @@ export function SettingsDialog() {
           </p>
           <p className="ui-meta">At the bottom right the map stands over it. This browser remembers it.</p>
         </section>
-        {here && (
+        {here && !watching && (
         <section>
           <h3>New terminals</h3>
           <p className="help-setting">
@@ -111,6 +113,7 @@ export function SettingsDialog() {
           <p className="ui-meta">The window shows the same terminal as the canvas, and the two share one size.</p>
         </section>
         )}
+        {!watching && (
         <section>
           <h3>Agents</h3>
           <p className="help-setting">
@@ -132,6 +135,7 @@ export function SettingsDialog() {
           </p>
           <p className="ui-meta">An agent Aubergine starts is told to name its terminal, keep its summary true and add its links; where it stops without a name or a summary it is told once more.</p>
         </section>
+        )}
         <section>
           <h3>Notifications</h3>
           <p className="help-setting">

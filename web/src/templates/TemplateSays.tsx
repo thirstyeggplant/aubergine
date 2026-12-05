@@ -14,6 +14,7 @@ import {
   templateParts,
   templatePartsVersion,
   onTemplateParts,
+  placeOf,
   themeOf,
   untoldWords,
   type ParsedTemplate,
@@ -31,7 +32,7 @@ import { MessageMark, messageMark } from '../Messages';
 import { recapTitle } from '../Recap';
 import { hint } from '../shortcuts';
 import { describeStatus } from '../StatusBadges';
-import { useApp } from '../store';
+import { useApp, useWatching } from '../store';
 import { rowFacts, type Row } from '../terminal-rows';
 import { useTerminalTheme, useUserThemes } from '../theme';
 import { useEndedRuns } from '../workflows/ended-runs';
@@ -86,6 +87,8 @@ export interface SaysContext {
   /** In a title: a token typed into it in the last half minute. */
   typedLately: boolean;
   onTag: (tag: string) => void;
+  /** The page only looks: what a placeholder draws to change something (Resume agent) is left out. */
+  watching?: boolean;
 }
 
 /** How each kind is drawn where it stands: the class of plain words in a title and on a row. */
@@ -237,8 +240,8 @@ const DRAW: Record<string, Draw> = {
         also on desktop
       </span>
     ),
-  resume: ({ session }) =>
-    !canResumeAgent(session) ? null : (
+  resume: ({ session, watching }) =>
+    !canResumeAgent(session) || watching ? null : (
       <button
         type="button"
         className="node-tool resume-agent nodrag"
@@ -322,6 +325,9 @@ const DRAW: Record<string, Draw> = {
   theme: (c) => <ThemeName sessionId={c.session.id} className={WORDS_CLASS[c.where]} />,
   agent: (c) => (c.session.agent ? words(c, showControl(c.session.agent.program ?? c.session.agent.kind), 'The agent on record in this terminal') : null),
   branch: (c) => (c.session.found?.branch ? words(c, showControl(c.session.found.branch), `Branch ${showControl(c.session.found.branch)}`) : null),
+  group: (c) => (c.session.group ? words(c, showControl(c.session.group), `In the group ${showControl(c.session.group)}`) : null),
+  pinned: (c) => (c.session.pinned ? words(c, 'pinned', 'Pinned: it stands first in the list of terminals') : null),
+  priority: (c) => (c.session.rank === null ? null : <PriorityPlace session={c.session} className={WORDS_CLASS[c.where]} />),
   'pull-request': ({ session }) => {
     const pr = session.found?.pullRequest;
     if (!pr) return null;
@@ -386,6 +392,17 @@ const drawOf = (name: string): Draw | undefined => {
 /** Which placeholders have a drawing here: every one registered, as a test checks. */
 export const drawnParts = (): string[] => templateParts().map((part) => part.name).filter((name) => drawOf(name) !== undefined);
 
+/** A terminal's place on the priority list of its project, as a person counts it. */
+function PriorityPlace({ session, className }: { session: Session; className: string }) {
+  const place = useApp((s) => placeOf((s.whole ?? s.app)?.sessions.filter((other) => other.projectId === session.projectId) ?? [session], session.id));
+  if (place === null) return null;
+  return (
+    <span className={className} title={`Place ${place} on the priority list`} data-testid="template-words">
+      priority {place}
+    </span>
+  );
+}
+
 /** The name of the theme a terminal's body is drawn in. */
 function ThemeName({ sessionId, className }: { sessionId: string; className: string }) {
   const id = useTerminalTheme(sessionId);
@@ -447,7 +464,8 @@ function useBeside(session: Session, canvasOfRow: string | null | undefined, tem
   const hasList = useApp((s) => (uses.has('list') && s.app ? handedInBy(s.app, id, ended) !== null : false));
   const canvas = useApp((s) => (!uses.has('canvas') ? null : canvasOfRow !== undefined ? canvasOfRow : (s.whole?.canvases.find((c) => c.layout.nodes.some((n) => n.sessionId === id))?.name ?? null)));
   const project = useApp((s) => (uses.has('project') && s.whole ? projectName(s.whole, session.projectId) : null));
-  return { hasRun, hasCopy, hasList, canvas, project };
+  const watching = useWatching();
+  return { hasRun, hasCopy, hasList, canvas, project, watching };
 }
 
 const used = new WeakMap<ParsedTemplate, Set<string>>();

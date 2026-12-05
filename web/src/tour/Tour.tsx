@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { demoOf } from '@aubergine/shared';
 import { useApp } from '../store';
 import { removeDemo } from './actions';
+import { offered } from '../commands';
 import { bestCorner, type Corner, type Obstacle } from './placement';
 import { helpLines, tourSteps, type TourContext, type TourStep } from './registry';
 import './steps';
@@ -247,7 +248,7 @@ export function Tour() {
               {done || !current.done ? 'Next' : 'Skip this'}
             </button>
           )}
-          {last && demo && tour === 'canvas' && (
+          {last && demo && tour === 'canvas' && offered('demo.remove') && (
             <button type="button" className="quiet" onClick={() => void removeDemo()} data-testid="tour-remove-demo">
               Remove the demo
             </button>

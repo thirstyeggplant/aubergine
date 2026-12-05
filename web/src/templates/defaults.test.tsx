@@ -177,6 +177,21 @@ describe('a template of the owner’s', () => {
     );
   });
 
+  it('says a terminal’s group, that it is pinned and its place on the priority list, and nothing where it has none', () => {
+    const before = useApp.getState().app!;
+    const marked = { ...before, sessions: before.sessions.map((s) => (s.name === 'plain' ? { ...s, group: 'Billing', pinned: true, rank: 4 } : s.name === 'waiting' ? { ...s, rank: 2 } : s)) };
+    put({ app: marked, whole: marked });
+    try {
+      expect(rowHtml('plain', '{group} · {pinned} · {priority}')).toBe(
+        '<span class="list-words" title="In the group Billing" data-testid="template-words">Billing</span><span class="template-text"> · </span><span class="list-words" title="Pinned: it stands first in the list of terminals" data-testid="template-words">pinned</span><span class="template-text"> · </span><span class="list-words" title="Place 2 on the priority list" data-testid="template-words">priority 2</span>',
+      );
+      expect(rowHtml('waiting', '{priority}')).toContain('priority 1');
+    } finally {
+      put({ app: before, whole: before });
+    }
+    expect(rowHtml('plain', '{group}{pinned}{priority}')).toBe('');
+  });
+
   it('has a drawing for every placeholder registered', () => {
     expect(drawnParts()).toEqual(templateParts().map((part) => part.name));
   });

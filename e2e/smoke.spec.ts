@@ -9383,6 +9383,62 @@ test('dragging arranges: a terminal dropped on another in the list stands before
   await expect.poll(tabOrder).toEqual(start);
 });
 
+test('arranging from the keyboard: a terminal moves one place in the list and a canvas one tab, as dragging does, and neither moves past its end', async ({ page }) => {
+  const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+  await page.goto(`/auth?token=${token}`);
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+  await page.getByRole('button', { name: 'New canvas' }).click();
+  const rows = page.getByTestId('list-row');
+  for (let count = 1; count <= 3; count += 1) {
+    await page.getByTestId('toolbar-new-terminal').click();
+    await expect(rows).toHaveCount(count);
+  }
+  const listed = (): Promise<(string | null)[]> => rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-session')));
+  const [a, b, c] = await listed();
+  // Out of the terminal that was just made: it takes the keyboard a moment after it is drawn.
+  const leave = `${process.platform === 'darwin' ? 'Control+Meta' : 'Control+Shift'}+Period`;
+  await expect
+    .poll(
+      async () => {
+        await page.keyboard.press(leave);
+        await page.waitForTimeout(500);
+        return (await page.locator('.xterm-helper-textarea:focus').count()) + (await page.locator('[data-testid="terminal-node"][data-focused="true"]').count());
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(0);
+  const selected = (): Promise<string | null> => page.locator('[data-testid="list-row"][aria-selected="true"]').first().getAttribute('data-session', { timeout: 500 }).catch(() => null);
+  // The last one made is the selected one: up twice, and a third time changes nothing.
+  await expect.poll(selected).toBe(c);
+  await page.keyboard.press('Shift+K');
+  await expect.poll(listed).toEqual([a, c, b]);
+  await page.keyboard.press('Shift+K');
+  await expect.poll(listed).toEqual([c, a, b]);
+  await page.keyboard.press('Shift+K');
+  await page.keyboard.press('Shift+J');
+  await expect.poll(listed).toEqual([a, c, b]);
+  // It stays the selected one, and it is the server's: the same after the page is loaded again.
+  await expect.poll(selected).toBe(c);
+  await page.reload();
+  await expect(rows).toHaveCount(3);
+  await expect.poll(listed).toEqual([a, c, b]);
+
+  // The canvas looked at is the last tab: one tab earlier, and back; at the end it does not move.
+  const tabs = page.getByTestId('tab');
+  const tabOrder = (): Promise<(string | null)[]> => tabs.evaluateAll((els) => els.map((el) => el.getAttribute('data-canvas')));
+  const start = await tabOrder();
+  const made = (await page.locator('[data-testid="tab"][aria-selected="true"]').getAttribute('data-canvas')) ?? '';
+  expect(start.at(-1)).toBe(made);
+  await page.locator('.react-flow__pane').click({ position: { x: 5, y: 5 } }).catch(() => {});
+  await page.keyboard.press('{');
+  await expect.poll(tabOrder).toEqual([...start.slice(0, -2), made, start.at(-2)]);
+  await page.keyboard.press('}');
+  await expect.poll(tabOrder).toEqual(start);
+  await page.keyboard.press('}');
+  await page.waitForTimeout(300);
+  expect(await tabOrder()).toEqual(start);
+});
+
 test('the log of every terminal: entries from two terminals in one list, the decisions alone, and an entry leads to its terminal', async ({ page }) => {
   const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
   await page.goto(`/auth?token=${token}`);
@@ -9458,9 +9514,10 @@ test('documents: what an agent hands in from its terminal is listed in the side 
   await expect(mine).toHaveCount(1);
   await expect(mine).toContainText('profiler');
 
-  // Read in the drawer, as text: no markup is drawn and no address is a link.
+  // Read in the drawer. As written it is text: no markup is drawn and no address is a link.
   await mine.click();
   const read = page.getByTestId('document-read');
+  await read.getByTestId('document-view-written').click();
   await expect(read.getByTestId('document-text')).toHaveText(text);
   expect(await read.getByTestId('document-text').locator('b, a').count()).toBe(0);
   await expect(read.getByTestId('document-facts')).toContainText('from profiler');
@@ -9477,5 +9534,399 @@ test('documents: what an agent hands in from its terminal is listed in the side 
   await read.getByTestId('document-remove').click();
   await expect(mine).toHaveCount(0);
   await expect(read).toHaveCount(0);
+  await page.request.delete(`/v1/sessions/${sessionId}`, { headers: { origin } });
+});
+
+test("a phone's width: nothing is wider than the window on the sign-in card, the list of terminals, a terminal's details, the pages and the focus view with its keys, each opens over the last, and what is pressed is inside the window", async ({ page, browser }) => {
+  const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+  await page.goto(`/auth?token=${token}`);
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+  const origin = new URL(page.url()).origin;
+  const demo = await (await page.request.post('/api/v1/demo', { headers: { origin }, data: {} })).json();
+  const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, baseURL: origin, colorScheme: 'dark' as const, reducedMotion: 'reduce' as const };
+  /** Nothing is wider than the window: the page does not scroll sideways. */
+  const fits = async (p: Page, what: string): Promise<void> => {
+    expect(await p.evaluate(() => [document.documentElement.scrollWidth, document.body.scrollWidth, window.innerWidth]), what).toEqual([390, 390, 390]);
+  };
+  /** The whole of a control is inside the window, and it is what is under its own middle: nothing lies over it. */
+  const inside = async (target: Locator, what: string): Promise<void> => {
+    await expect(target, what).toBeVisible();
+    const box = await target.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: innerWidth, h: innerHeight, onTop: top !== null && (el === top || el.contains(top)) };
+    });
+    expect(box.left, what).toBeGreaterThanOrEqual(0);
+    expect(box.right, what).toBeLessThanOrEqual(box.w);
+    expect(box.top, what).toBeGreaterThanOrEqual(0);
+    expect(box.bottom, what).toBeLessThanOrEqual(box.h);
+    expect(box.onTop, what).toBe(true);
+  };
+  /** How wide something is, and where it begins. */
+  const across = (target: Locator): Promise<{ left: number; width: number }> => target.evaluate((el) => { const r = el.getBoundingClientRect(); return { left: Math.round(r.left), width: Math.round(r.width) }; });
+  const stranger = await browser.newContext(phone);
+  const context = await browser.newContext(phone);
+  try {
+    // 1. A browser that is not signed in: the card, its field and its button, inside the window.
+    const asked = await stranger.newPage();
+    await asked.goto('/');
+    await expect(asked.getByTestId('message-card')).toContainText('This browser is not signed in yet');
+    await fits(asked, 'the sign-in card');
+    await inside(asked.getByTestId('message-card'), 'the sign-in card');
+    await inside(asked.getByRole('button', { name: 'Sign in' }), 'Sign in');
+
+    // 2. A browser that is signed in and remembers nothing: the list of terminals is the screen, under a top bar of one row.
+    await context.addInitScript(() => localStorage.setItem('aubergine.tour', JSON.stringify({ status: 'dismissed', stepId: null })));
+    const small = await context.newPage();
+    await small.goto(`/auth?token=${token}`);
+    await small.goto(`/c/${demo.canvasId}`);
+    const panel = small.getByTestId('side-panel');
+    await expect(panel).not.toHaveClass(/collapsed/);
+    const rows = small.getByTestId('list-row');
+    await expect(rows.first()).toBeVisible();
+    await fits(small, 'the list of terminals');
+    expect(await across(panel)).toEqual({ left: 0, width: 390 });
+    // The top bar: the project, what needs the owner and one menu, on one row; the places are the menu's lines.
+    const tops = await small.getByTestId('appbar').evaluate((bar) => [...bar.querySelectorAll('button')].filter((one) => one.getClientRects().length > 0).map((one) => Math.round(one.getBoundingClientRect().top + one.getBoundingClientRect().height / 2)));
+    expect(tops.length).toBeGreaterThanOrEqual(3);
+    expect(Math.max(...tops) - Math.min(...tops), 'the top bar is one row').toBeLessThanOrEqual(2);
+    for (const id of ['project-switcher', 'for-you', 'appbar-menu']) await inside(small.getByTestId(id), id);
+    await expect(small.getByTestId('panel-fold')).toBeHidden();
+    await small.getByTestId('appbar-menu').click();
+    await inside(small.getByTestId('appbar-menu-list'), "the top bar's menu");
+    for (const id of ['toolbar-canvas', 'toolbar-runs', 'toolbar-workflows', 'toolbar-library', 'toolbar-settings', 'toolbar-help']) await inside(small.getByTestId(id), id);
+    await small.keyboard.press('Escape');
+    // The project's menu is placed against the window and is inside it.
+    await small.getByTestId('project-switcher').click();
+    await inside(small.getByTestId('project-menu'), "the project's menu");
+    await small.keyboard.press('Escape');
+
+    // 3. New terminal and the panel's own menu are inside the window.
+    await inside(small.getByTestId('toolbar-new-terminal'), 'New terminal');
+    await inside(small.getByTestId('panel-switcher'), "the panel's head");
+    await small.getByTestId('panel-switcher').click();
+    await inside(small.getByTestId('panel-menu'), "the panel's menu");
+    await small.getByTestId('panel-menu').locator('[data-section="for-you"]').click();
+    await expect(small.locator('.panel-section[data-section="for-you"]')).toBeVisible();
+    await fits(small, 'For you in the panel');
+    await small.getByTestId('panel-switcher').click();
+    await small.getByTestId('panel-menu').locator('[data-section="terminals"]').click();
+
+    // 4. A row's menu is there without a pointer resting on the row, and leads to the details: the whole width, over the panel, with the way back.
+    const waiting = demo.sessions.waiting as string;
+    const row = small.locator(`[data-testid="list-row"][data-session="${waiting}"]`);
+    await inside(row.getByTestId('row-more'), "a row's menu");
+    await row.getByTestId('row-more').click();
+    await small.locator('.list-menu [role="menuitem"]').first().click();
+    const drawer = small.getByTestId('panel-drawer');
+    await expect(drawer).toBeVisible();
+    await fits(small, 'the details');
+    expect(await across(drawer)).toEqual({ left: 0, width: 390 });
+    await inside(drawer.getByTestId('details-close'), 'the way out of the details');
+    await drawer.getByTestId('details-close').click();
+    await expect(drawer).toHaveCount(0);
+    await inside(small.getByTestId('toolbar-new-terminal'), 'New terminal, back in the panel');
+
+    // 5. The pages: one column each, a head of the name and its buttons, reached from the menu.
+    const place = async (id: string): Promise<void> => {
+      await small.getByTestId('appbar-menu').click();
+      await small.getByTestId(id).click();
+    };
+    for (const name of ['runs', 'workflows', 'library'] as const) {
+      await place(`toolbar-${name}`);
+      const shown = small.locator(`.ui-page[data-page="${name}"]`);
+      await expect(shown).toBeVisible();
+      await fits(small, name);
+      await inside(shown.locator('h1'), `the name of ${name}`);
+      await expect(shown.getByTestId('page-flow')).toBeHidden();
+      for (const control of await shown.locator('.ui-page-head button:visible').all()) await inside(control, `a control in the head of ${name}`);
+    }
+    await place('toolbar-runs');
+    // The four columns of Runs stand one under another.
+    const lanes = await small.locator('.runs-lane').evaluateAll((all) => all.map((lane) => Math.round(lane.getBoundingClientRect().left)));
+    expect(lanes.length).toBe(4);
+    expect(new Set(lanes).size).toBe(1);
+    await small.getByTestId('runs-tab-workflow').click();
+    await fits(small, 'Runs by step');
+
+    // 6. A dialog is inside the window, with its way out.
+    await place('toolbar-settings');
+    const settings = small.getByTestId('settings-dialog');
+    await expect(settings).toBeVisible();
+    await fits(small, 'Settings');
+    await inside(small.getByTestId('settings-close'), 'the way out of Settings');
+    expect((await across(settings)).left).toBeGreaterThan(0);
+    await small.getByTestId('settings-close').click();
+
+    // 7. Terminals in the menu leads back to the list, and a terminal that is pressed opens by itself, in this tab.
+    // (Pressed on its name: the words of its second line are pressed for things of their own.)
+    await place('toolbar-canvas');
+    await expect(rows.first()).toBeVisible();
+    await row.locator('.list-name').click();
+    await expect(small).toHaveURL(new RegExp(`/t/${waiting}$`));
+    await expect(small.getByTestId('terminal-page')).toBeVisible();
+    await expect(small.getByTestId('terminal')).toHaveAttribute('data-link', 'open');
+    await fits(small, 'the focus view');
+
+    // 8. Its head is one row: the way back, the name, Details and Note. Each of the two takes the whole width over the terminal, one at a time.
+    const toggles = ['focus-details-toggle', 'focus-note-toggle'];
+    for (const id of [...toggles, 'terminal-page-list']) await inside(small.getByTestId(id), id);
+    await expect(small.getByTestId('focus-canvases-toggle')).toHaveCount(0);
+    await inside(small.getByTestId('terminal-page-name'), "the terminal's name");
+    const heads = await Promise.all(['terminal-page-list', 'terminal-page-name', ...toggles].map((id) => small.getByTestId(id).evaluate((el) => Math.round(el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2))));
+    expect(Math.max(...heads) - Math.min(...heads), "the focus view's head is one row").toBeLessThanOrEqual(2);
+    const columns = { details: 'focus-details', note: 'focus-note' } as const;
+    for (const [column, testid] of Object.entries(columns)) {
+      await small.getByTestId(`focus-${column}-toggle`).click();
+      const open = small.getByTestId(testid);
+      await expect(open).toBeVisible();
+      await fits(small, `the focus view's ${column}`);
+      expect(await across(open), column).toEqual({ left: 0, width: 390 });
+      for (const other of Object.values(columns)) if (other !== testid) await expect(small.getByTestId(other)).toHaveCount(0);
+      for (const id of toggles) await inside(small.getByTestId(id), id);
+    }
+    await small.getByTestId('focus-note-toggle').click();
+    await expect(small.getByTestId('focus-note')).toHaveCount(0);
+    await inside(small.getByTestId('terminal-page-body'), 'the terminal');
+
+    // 9. Under the terminal: the keys a phone lacks in one row, and a line that is typed with Enter after it.
+    const keys = small.getByTestId('phone-keys');
+    await inside(keys, 'the keys under the terminal');
+    for (const key of ['Escape', 'Tab', 'Ctrl+C', 'Up', 'Down', 'Enter']) await inside(small.getByTestId(`phone-key-${key}`), key);
+    const typed = small.waitForResponse((answer) => answer.url().endsWith(`/v1/sessions/${waiting}/input`) && answer.request().method() === 'POST');
+    await small.getByTestId('phone-line-text').fill('echo from-a-phone');
+    await small.getByTestId('phone-line-send').click();
+    expect((await typed).status()).toBe(200);
+    await expect(small.getByTestId('phone-line-text')).toHaveValue('');
+    await fits(small, 'the focus view with its keys');
+
+    // 10. The way back leads to the list.
+    await small.getByTestId('terminal-page-list').click();
+    await expect(small.getByTestId('side-panel')).toBeVisible();
+    await expect(rows.first()).toBeVisible();
+  } finally {
+    await context.close();
+    await stranger.close();
+    await page.request.delete('/api/v1/demo', { headers: { origin } });
+  }
+});
+
+test('a watcher is not offered what it would be refused: a terminal’s menu, its row’s, its details, a tab’s options, Runs, Workflows, the Library and Settings hold what looks and nothing that writes, and the page sends nothing but reads', async ({ page }) => {
+  test.setTimeout(150_000);
+  const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+  await page.goto(`/auth?token=${token}`);
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+  const origin = new URL(page.url()).origin;
+  const secondOrigin = `http://127.0.0.1:${second.port}`;
+
+  // Linked with a code for a page that may only look.
+  const printed = atSecond('device', 'add', '--page', origin, '--name', 'Walker', '--watch');
+  const code = /Pairing code for the page "Walker": (\S+)/.exec(printed)?.[1] ?? '';
+  await page.getByTestId('project-switcher').click();
+  await page.getByTestId('project-menu').getByTestId('server-link').click();
+  const dialog = page.getByTestId('link-server-dialog');
+  await dialog.getByTestId('link-server-address').fill(secondOrigin);
+  await dialog.getByTestId('link-server-label').fill('Walked');
+  await dialog.getByTestId('link-server-code').fill(code);
+  await dialog.getByTestId('link-server-go').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId('watching')).toBeVisible();
+
+  // From here on: every request the page makes of the server it watches that is not a read, and every one refused.
+  const written: string[] = [];
+  const refused: string[] = [];
+  page.on('request', (request) => {
+    if (!request.url().startsWith(secondOrigin) || request.method() === 'GET' || request.method() === 'OPTIONS') return;
+    written.push(`${request.method()} ${new URL(request.url()).pathname}`);
+  });
+  page.on('response', (response) => {
+    if (response.url().startsWith(secondOrigin) && response.status() >= 400) refused.push(`${response.request().method()} ${new URL(response.url()).pathname} ${response.status()}`);
+  });
+  const absent = async (...ids: string[]): Promise<void> => {
+    for (const id of ids) await expect(page.getByTestId(id), id).toHaveCount(0);
+  };
+
+  expect(atSecond('new', 'walked one')).toContain('Started "walked one"');
+  const node = page.getByTestId('terminal-node').filter({ hasText: 'walked one' });
+  await expect(node).toBeVisible();
+  // Wherever earlier terminals of that server stand, the page goes to this one by its row.
+  const row = page.locator('[data-testid="list-row"]').filter({ hasText: 'walked one' });
+  await row.click();
+  await expect(node.getByTestId('node-more')).toBeInViewport({ ratio: 1 });
+
+  // Its title: Details and the browser tab, and a menu that holds the one line that looks.
+  await expect(node.getByTestId('node-details')).toBeVisible();
+  await node.getByTestId('node-more').click();
+  const titleMenu = node.getByTestId('node-menu');
+  await expect(titleMenu.getByTestId('node-open-tab')).toBeVisible();
+  await expect(titleMenu.locator('[role^="menuitem"]')).toHaveCount(1);
+  await absent('node-move', 'terminal-pin', 'terminal-prioritize', 'terminal-group', 'terminal-theme', 'people-only', 'node-end', 'node-run-workflow', 'node-message');
+  await page.keyboard.press('Escape');
+  // Its name is not renamed by a double click.
+  await node.getByTestId('node-name').dblclick();
+  await expect(node.locator('.node-name-input')).toHaveCount(0);
+
+  // Its row: the same.
+  await row.hover();
+  await row.getByTestId('row-more').click();
+  await expect(row.getByTestId('row-open-tab')).toBeVisible();
+  await expect(row.locator('.list-menu [role="menuitem"]')).toHaveText(['Details', 'Open in new browser tab']);
+  await absent('row-pin', 'row-prioritize', 'row-group', 'row-theme', 'row-end');
+  await row.locator('.list-menu [role="menuitem"]').first().click();
+
+  // Its details: read. The summary is not pressed, nothing is added to its log, its fields or its links, and it is not typed into.
+  const details = page.getByTestId('details');
+  await expect(details).toBeVisible();
+  await expect(details.getByTestId('details-known')).toBeVisible();
+  await expect(details.getByTestId('details-tab-note')).toBeVisible();
+  await expect(details.getByTestId('note-summary-read')).not.toHaveAttribute('role', 'button');
+  await details.getByTestId('note-summary-read').click();
+  await expect(details.locator('textarea')).toHaveCount(0);
+  await absent('details-tab-type', 'details-tab-messages', 'note-add', 'note-add-open', 'field-add-open', 'link-add-open', 'drawer-history', 'drawer-skills');
+  await page.getByTestId('details-more').click();
+  await expect(page.getByTestId('details-menu').locator('[role="menuitem"]')).toHaveText(['Open in new browser tab']);
+  await page.keyboard.press('Escape');
+  await page.getByTestId('details-close').click();
+
+  // The canvas's tab: opened in a browser tab, and no more.
+  await page.getByTestId('tab-more').click();
+  await expect(page.getByTestId('tab-menu').getByTestId('tab-open-tab')).toBeVisible();
+  await absent('tab-rename', 'tab-pin', 'tab-messaging', 'tab-move-project', 'color-palette');
+  await page.keyboard.press('Escape');
+  await page.mouse.click(5, 5);
+
+  // Runs: the columns are read; nothing is added, started or set.
+  await page.getByTestId('toolbar-runs').click();
+  await expect(page.getByTestId('runs-screen')).toBeVisible();
+  await expect(page.getByTestId('queue-tab-queue')).toBeVisible();
+  await absent('queue-add', 'queue-start-next', 'board-start-many', 'queue-empty-add', 'foryou-add', 'queue-starts', 'task-accept', 'review-open');
+  await page.getByTestId('queue-tab-schedules').click();
+  await expect(page.getByTestId('queue-schedules')).toBeVisible();
+  await absent('schedule-add', 'schedule-run', 'schedule-on');
+  await page.getByTestId('queue-tab-rules').click();
+  await expect(page.getByTestId('rules-watching')).toBeVisible();
+  await absent('rule-add', 'rule-remove');
+  await page.getByTestId('runs-tab-workflow').click();
+  await absent('board-empty-start');
+
+  // Workflows: what there is, by name; none is made, run or changed.
+  await page.getByTestId('toolbar-workflows').click();
+  await expect(page.getByTestId('workflows-screen')).toBeVisible();
+  await expect(page.getByTestId('workflows-part')).toBeVisible();
+  await absent('workflow-new', 'template-use', 'workflows-empty-try', 'workflow-run', 'workflow-more', 'open-review');
+  await page.getByTestId('steps-tab').click();
+  await expect(page.getByTestId('steps-part')).toBeVisible();
+  await absent('step-new', 'steps-empty-new', 'shelf-more');
+
+  // The Library: an item is read; no source is added or fetched, nothing is asked to be installed.
+  await page.getByTestId('toolbar-library').click();
+  await expect(page.getByTestId('library-screen')).toBeVisible();
+  await expect(page.getByTestId('library-search')).toBeVisible();
+  await page.getByTestId('library-items').locator('button').first().click();
+  await expect(page.getByTestId('library-text')).toBeVisible();
+  await expect(page.getByTestId('library-text')).not.toHaveText('Reading…');
+  await absent('library-install', 'source-refresh', 'source-remove', 'source-address');
+
+  // Settings: what this browser keeps is there; what is written to the server watched is not, and its devices are said to be the owner's.
+  await page.getByTestId('toolbar-canvas').click();
+  await page.getByTestId('toolbar-settings').click();
+  const settings = page.getByTestId('settings-dialog');
+  await expect(settings.getByTestId('settings-sound')).toBeVisible();
+  await expect(settings.getByTestId('settings-bar-place')).toBeVisible();
+  await expect(settings.getByTestId('devices-watching')).toBeVisible();
+  await absent('settings-describe-remind', 'settings-desktop-new', 'devices-add', 'device-revoke');
+  await page.getByTestId('settings-close').click();
+
+  // The project menu: the projects, and unlinking; no project is made and the pages that manage them are not offered.
+  await page.getByTestId('project-switcher').click();
+  await expect(page.getByTestId('project-menu').getByTestId('server-unlink').first()).toBeVisible();
+  await absent('project-new', 'project-from-template-open', 'projects-open', 'sharing-open');
+  await page.keyboard.press('Escape');
+
+  // Through all of it the page asked the server it watches for a ticket for each socket, and wrote nothing; nothing it asked was refused.
+  expect(written.filter((line) => line !== 'POST /api/v1/socket-tickets')).toEqual([]);
+  expect(refused).toEqual([]);
+
+  // Unlinking revokes its own device: the one thing a watcher changes there.
+  await page.getByTestId('project-switcher').click();
+  await page.getByTestId('project-menu').getByTestId('server-unlink').first().click();
+  await page.getByTestId('unlink-server-go').click();
+  await expect(page.getByText('its device there is revoked')).toBeVisible();
+  expect(written.filter((line) => line !== 'POST /api/v1/socket-tickets')).toEqual([expect.stringMatching(/^DELETE \/api\/v1\/devices\/[0-9a-f-]+$/)]);
+  expect(atSecond('device', 'list')).toMatch(/Walker +.*page \S+, watcher +revoked/);
+});
+
+test('documents are read as Markdown or as written, and searched by what they say', async ({ page }) => {
+  const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+  await page.goto(`/auth?token=${token}`);
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+  const origin = new URL(page.url()).origin;
+  const canvasId = /\/c\/([0-9a-f-]+)$/.exec(page.url())?.[1] ?? '';
+  const made = await page.request.post('/api/v1/sessions', { headers: { origin, 'sec-fetch-site': 'same-origin' }, data: { name: 'surveyor', canvasId, cwd: mkdtempSync(path.join(tmpdir(), 'aubergine-e2e-markdown-')) } });
+  expect(made.ok()).toBe(true);
+  const sessionId = ((await made.json()) as { session: { id: string } }).session.id;
+  const text = '# Survey of the caches\n\nTwo things stand out:\n\n- The **resolver** is never warmed.\n- See https://example.com/caches and [the notes](https://example.com/notes).\n\n<b>not markup</b> [press](javascript:alert(1))\n\n| Cache | Hits |\n|---|--:|\n| resolver | 3 |\n\n```sh\nmake quokkameter\n```\n';
+  expect((await page.request.post(`/v1/sessions/${sessionId}/documents`, { headers: { origin }, data: { title: 'Cache survey', text } })).status()).toBe(201);
+  expect((await page.request.post(`/v1/sessions/${sessionId}/documents`, { headers: { origin }, data: { title: 'Another report', text: 'Nothing of that kind here.' } })).status()).toBe(201);
+
+  await showSection(page, 'documents');
+  const section = page.getByTestId('documents-section');
+  const survey = section.getByTestId('documents-row').filter({ hasText: 'Cache survey' });
+  const other = section.getByTestId('documents-row').filter({ hasText: 'Another report' });
+  await expect(survey).toHaveCount(1);
+  await expect(other).toHaveCount(1);
+
+  // Read: its Markdown is drawn, by elements of the page's own.
+  await survey.click();
+  const read = page.getByTestId('document-read');
+  const drawn = read.getByTestId('document-markdown');
+  await expect(drawn.getByRole('heading', { level: 1, name: 'Survey of the caches' })).toBeVisible();
+  await expect(drawn.locator('ul > li')).toHaveCount(2);
+  await expect(drawn.locator('li strong')).toHaveText('resolver');
+  await expect(drawn.locator('table th')).toHaveText(['Cache', 'Hits']);
+  await expect(drawn.locator('pre code')).toHaveText('make quokkameter');
+  // HTML in it is text, an address is a chip, and nothing else is pressed.
+  await expect(drawn).toContainText('<b>not markup</b> [press](javascript:alert(1))');
+  expect(await drawn.locator('b, img, script, iframe').count()).toBe(0);
+  expect(await drawn.locator('a').evaluateAll((all) => all.map((a) => [a.getAttribute('href'), a.className.includes('link-chip'), a.getAttribute('rel')]))).toEqual([
+    ['https://example.com/caches', true, 'noopener noreferrer'],
+    ['https://example.com/notes', true, 'noopener noreferrer'],
+  ]);
+  // The heading is a size of the page's, larger than what is under it.
+  expect(await drawn.evaluate((el) => [getComputedStyle(el.querySelector('h1') as Element).fontSize, getComputedStyle(el.querySelector('p') as Element).fontSize])).toEqual(['20px', '13px']);
+  if (process.env.DOC_SHOT) await page.screenshot({ path: process.env.DOC_SHOT });
+
+  // As written: the text exactly, with nothing drawn; and back.
+  await expect(read.getByTestId('document-view-read')).toHaveAttribute('aria-pressed', 'true');
+  await read.getByTestId('document-view-written').click();
+  await expect(read.getByTestId('document-text')).toHaveText(text);
+  await expect(drawn).toHaveCount(0);
+  expect(await read.getByTestId('document-text').locator('h1, a, strong, table').count()).toBe(0);
+  await read.getByTestId('document-view-read').click();
+  await expect(drawn.getByRole('heading', { level: 1 })).toBeVisible();
+
+  // A search: a word of a title is found at once; a word that is only in what a document says is found by the server, with the line around it.
+  const search = section.getByTestId('documents-search');
+  await search.fill('another');
+  await expect(other).toHaveCount(1);
+  await expect(survey).toHaveCount(0);
+  await search.fill('QUOKKAMETER');
+  await expect(survey).toHaveCount(1);
+  await expect(other).toHaveCount(0);
+  await expect(survey.getByTestId('documents-excerpt')).toContainText('make quokkameter');
+  await search.fill('no such words anywhere');
+  await expect(section.getByTestId('documents-row')).toHaveCount(0);
+  await expect(section.getByTestId('documents-empty')).toHaveText('No document matches.');
+  // Emptied, the list is whole again.
+  await search.fill('');
+  await expect(survey).toHaveCount(1);
+  await expect(other).toHaveCount(1);
+
+  for (const row of [survey, other]) {
+    await row.click();
+    page.once('dialog', (dialog) => void dialog.accept());
+    await read.getByTestId('document-remove').click();
+    await expect(row).toHaveCount(0);
+  }
   await page.request.delete(`/v1/sessions/${sessionId}`, { headers: { origin } });
 });

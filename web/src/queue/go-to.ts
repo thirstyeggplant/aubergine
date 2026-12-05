@@ -7,7 +7,7 @@ export function goTo(act: string): void {
   if (what === 'run' && id) store.viewRun(id);
   else if (what === 'session' && id) {
     store.showPage(null);
-    store.showSession(id);
+    store.goToTerminal(id);
   } else if (what === 'copy' && id) store.viewEnvironment(id);
   else if (what === 'review') {
     // `review:<source>:<id>`: that one is chosen when the review opens.

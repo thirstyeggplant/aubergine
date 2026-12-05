@@ -1,16 +1,17 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { openProjects, projectName, type CommandId } from '@aubergine/shared';
 import { canvasActions } from '../../canvas-actions';
-import { runCommand } from '../../commands';
+import { runCommand, useOffered } from '../../commands';
 import { SCOPE_FILTER, TAG_FILTER, TEXT_FILTER, filtersVersion, listFilters, subscribeToFilters } from '../../list-filters';
 import { listModel, listSource } from '../../list-model';
 import { recapTitle } from '../../Recap';
 import { colorClass, colorStyle } from '../../color';
 import { toggleGroupFold } from '../../group-actions';
-import { api, isSuperseded } from '../../api';
+import { arrangeTerminals } from '../../arrange';
 import { orderAfterDrop } from '../../terminal-list';
 import { hint } from '../../shortcuts';
-import { atThisComputer, currentCanvas, useApp } from '../../store';
+import { atThisComputer, currentCanvas, useApp, useWatching } from '../../store';
+import { useNarrowPage } from '../../narrow';
 import {
   DOT_WORD,
   LAYOUTS,
@@ -76,7 +77,7 @@ function TerminalsRail() {
         const word = tone === 'hollow' ? 'ended' : DOT_WORD[tone];
         return (
           <span role="listitem" key={row.session.id}>
-            <button type="button" className="rail-dot" aria-label={`${row.session.name}: ${word}`} title={`${row.session.name}: ${word}`} onClick={() => useApp.getState().showSession(row.session.id)} data-testid="rail-dot" data-session={row.session.id}>
+            <button type="button" className="rail-dot" aria-label={`${row.session.name}: ${word}`} title={`${row.session.name}: ${word}`} onClick={() => useApp.getState().goToTerminal(row.session.id)} data-testid="rail-dot" data-session={row.session.id}>
               <StateDot tone={tone} word={word} title={undefined} aria-hidden="true" />
             </button>
           </span>
@@ -105,6 +106,8 @@ function TerminalsSection() {
   const arranging = view.grouping === 'canvas' || (view.grouping === 'flat' && view.sort === 'canvas');
   // Whether the terminals of the canvas being looked at were arranged by hand.
   const arranged = useApp((s) => (currentCanvas(s)?.terminalOrder.length ?? 0) > 0);
+  // Arranging the rows by hand writes the canvas's order: not a watcher's to do.
+  const watching = useWatching();
   const scroller = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -187,7 +190,7 @@ function TerminalsSection() {
 
   const go = (sessionId: string): void => {
     setMenu(null);
-    useApp.getState().showSession(sessionId);
+    useApp.getState().goToTerminal(sessionId);
   };
 
   /** Runs a command on a row's terminal: it becomes the selected one first. */
@@ -269,7 +272,10 @@ function TerminalsSection() {
         remove: { everyProject: false, filters: [...view.filters.filter((id) => id !== SCOPE_FILTER), SCOPE_FILTER] },
       };
   // What is on beyond the default (this canvas, nothing else): counted on Filter, and what Clear takes away.
-  const chips = [...filterChips(view).filter((chip) => chip.key !== SCOPE_FILTER), ...(scoped ? [] : [scopeChip])];
+  // At a phone's width every canvas of the project is the default: there are no canvas tabs to choose by there.
+  const narrow = useNarrowPage();
+  const usual = scoped || (narrow && !view.everyProject);
+  const chips = [...filterChips(view).filter((chip) => chip.key !== SCOPE_FILTER), ...(usual ? [] : [scopeChip])];
   const laidOut = view.grouping !== 'canvas' || view.density === 'compact';
   const chosen = chips.length + (laidOut ? 1 : 0);
   const [moreAsked, setMoreAsked] = useState(false);
@@ -371,9 +377,11 @@ function TerminalsSection() {
             <button type="button" role="menuitemcheckbox" aria-checked={view.density === 'compact'} aria-pressed={view.density === 'compact'} title={hint('list.density.toggle', 'One line per terminal')} onClick={() => runCommand('list.density.toggle')} data-testid="list-density">
               One line per terminal
             </button>
+            {!watching && (
             <button type="button" role="menuitem" disabled={!arranged} title="Drag a terminal in the list to arrange this canvas's terminals by hand. This puts them back in the order they stand in on the canvas." onClick={() => canvasId && arrangeTerminals(canvasId, [])} data-testid="list-order-reset">
               Order as on the canvas
             </button>
+            )}
           </Menu>
         )}
         <div className="list-chips" data-testid="list-chips">
@@ -401,7 +409,7 @@ function TerminalsSection() {
             </span>
           )}
           {chips.length > 0 && (
-            <button type="button" className="list-clear" title="Back to the terminals of this canvas, all of them" onClick={() => setView({ filters: [SCOPE_FILTER], text: '', tags: [], everyProject: false })} data-testid="list-clear">
+            <button type="button" className="list-clear" title="Back to the terminals of this canvas, all of them" onClick={() => setView({ filters: narrow ? [] : [SCOPE_FILTER], text: '', tags: [], everyProject: false })} data-testid="list-clear">
               Clear
             </button>
           )}
@@ -485,7 +493,7 @@ function TerminalsSection() {
                   menuOpen={menu === id}
                   canMove={canvasCount > 1}
                   now={now}
-                  drag={arranging && !row.parked ? drag : null}
+                  drag={arranging && !row.parked && !watching ? drag : null}
                   mark={dragged?.session.id === id ? 'dragging' : over?.id === id ? (over.after ? 'after' : 'before') : null}
                   onGo={go}
                   onMenu={setMenu}
@@ -528,13 +536,6 @@ interface RowProps {
   onTag: (tag: string) => void;
 }
 
-/** Writes a canvas's terminals in the order given (empty: reading order again). A failure is said in the notice. */
-function arrangeTerminals(canvasId: string, terminalOrder: string[]): void {
-  void api.updateCanvas(canvasId, { terminalOrder }).catch((error: unknown) => {
-    if (!isSuperseded(error)) useApp.getState().setNotice(`Could not change the order of the terminals: ${(error as Error).message}`);
-  });
-}
-
 /** What a row tells the list while it is dragged: `over` answers whether it may be dropped there. `after`: on the lower half of the row. */
 interface RowDrag {
   start: (row: Row) => void;
@@ -558,7 +559,12 @@ export interface TerminalAction {
  * What can be done with a terminal from its row and its details. `here`: it is on the canvas being looked at.
  * `desktop`: the page is at the computer Aubergine runs on (`atThisComputer`); elsewhere "Open on desktop" is left out.
  */
-export function terminalActions(session: Row['session'], where: { here: boolean; parked: boolean; canMove: boolean; hasNotes: boolean; desktop: boolean }): TerminalAction[] {
+export function terminalActions(session: Row['session'], where: { here: boolean; parked: boolean; canMove: boolean; hasNotes: boolean; desktop: boolean; may?: (command: CommandId) => boolean }): TerminalAction[] {
+  // Every line that runs a command is asked of `may` (`useOffered`): a watcher is shown none that changes anything.
+  const may = where.may ?? (() => true);
+  return everyTerminalAction(session, where).filter((action) => (action.command ? may(action.command) : action.key !== 'go' || !where.parked || may('parked.restoreLast')));
+}
+function everyTerminalAction(session: Row['session'], where: { here: boolean; parked: boolean; canMove: boolean; hasNotes: boolean; desktop: boolean }): TerminalAction[] {
   const exited = session.state === 'exited';
   // Ending is offered where the terminal is at hand: on this canvas, or parked. One on another canvas is gone to first.
   const end: TerminalAction[] = exited ? [] : [{ key: 'end', label: 'End terminal…', testid: 'row-end', command: 'terminal.end' }];
@@ -592,6 +598,7 @@ export { chipOf } from '../../terminal-rows';
 const RowView = memo(function RowView({ row, style, density, indented, current, focused, here, menuOpen, canMove, now, drag, mark, onGo, onMenu, onAct, onNotes, onDetails, onTag }: RowProps) {
   const { session, state } = row;
   const desktop = useApp(atThisComputer);
+  const may = useOffered();
   const compact = density === 'compact';
   const hasNotes = session.note !== '' || session.noteLog.length > 0;
   return (
@@ -667,7 +674,7 @@ const RowView = memo(function RowView({ row, style, density, indented, current, 
       </button>
       {menuOpen && (
         <div className="list-menu" role="menu" data-part="menu" aria-label={`Actions for ${session.name}`} onClick={(event) => event.stopPropagation()}>
-          {terminalActions(session, { here, parked: row.parked, canMove, hasNotes, desktop }).map((action) => (
+          {terminalActions(session, { here, parked: row.parked, canMove, hasNotes, desktop, may }).map((action) => (
             <button
               key={action.key}
               type="button"

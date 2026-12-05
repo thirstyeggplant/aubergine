@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { bytesWords, countsWords } from '@aubergine/shared';
 import { api } from '../../api';
-import { runCommand } from '../../commands';
+import { runCommand, useOffered } from '../../commands';
 import { useApp } from '../../store';
 import { registerSection } from '../registry';
 
 /** Every working copy there is, on whichever canvas its terminal is, or with its terminal gone: branch, what changed, size. */
 function CopiesSection() {
+  const may = useOffered();
   const environments = useApp((s) => s.app?.environments);
   const [sizes, setSizes] = useState<Record<string, string>>({});
   const sorted = [...(environments ?? [])].sort((a, b) => Number(a.sessionId === null) - Number(b.sessionId === null) || a.sessionName.localeCompare(b.sessionName) || a.id.localeCompare(b.id));
@@ -49,11 +50,13 @@ function CopiesSection() {
           ))}
         </ul>
       )}
+      {may('terminal.newIn') && (
       <div className="runs-foot">
         <button type="button" className="quiet" onClick={() => runCommand('terminal.newIn')} data-testid="copies-new">
           New terminal in a working copy…
         </button>
       </div>
+      )}
     </div>
   );
 }

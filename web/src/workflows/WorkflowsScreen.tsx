@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { latestVersion, needWords, usesOf, type Workflow, type WorkflowTemplate } from '@aubergine/shared';
-import { runCommand } from '../commands';
+import { runCommand, useOffered } from '../commands';
 import { api } from '../api';
-import { useApp } from '../store';
+import { useApp, useWatching } from '../store';
 import { toReadWords } from '../review/to-read';
 import { Banner, EmptyState, FirstSteps, HowThisWorks, MenuButton, MenuItem, Page, Tabs } from '../ui';
 import { PageFlow } from '../page-flow';
@@ -17,6 +17,9 @@ export function WorkflowsScreen() {
   const runs = useApp((s) => s.app?.runs);
   const shelf = useApp((s) => s.app?.shelf);
   const drafts = useApp((s) => s.app?.drafts);
+  // A watcher reads the workflows and the saved steps by name and by their steps: making, changing, running and removing are left out, and a card is not pressed.
+  const watching = useWatching();
+  const may = useOffered();
   const [removingElement, setRemovingElement] = useState<string | null>(null);
   const [templates, setTemplates] = useState<WorkflowTemplate[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +79,7 @@ export function WorkflowsScreen() {
   const stepCards = (items: typeof shelfList) => (
     <ul className="ui-cards">
       {items.map((item) => (
-        <li key={item.id} className="ui-card is-pressed" role="button" tabIndex={0} onClick={() => useApp.getState().editElement(item.id)} onKeyDown={(e) => e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && useApp.getState().editElement(item.id)} data-testid="shelf-row" data-element={item.element.name}>
+        <li key={item.id} className={watching ? 'ui-card' : 'ui-card is-pressed'} role={watching ? undefined : 'button'} tabIndex={watching ? undefined : 0} onClick={() => !watching && useApp.getState().editElement(item.id)} onKeyDown={(e) => e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && !watching && useApp.getState().editElement(item.id)} data-testid="shelf-row" data-element={item.element.name}>
           <div className="ui-card-text">
             <strong>{item.element.name}</strong>
             <div className="ui-meta">
@@ -112,6 +115,7 @@ export function WorkflowsScreen() {
               </div>
             )}
           </div>
+          {!watching && (
           <span className="ui-card-actions" onClick={(e) => e.stopPropagation()}>
             <button type="button" onClick={() => runHere({ elementId: item.id })} disabled={item.state === 'retired'} title={item.state === 'retired' ? 'A retired step is not run by itself' : undefined} data-testid="shelf-run">
               Run…
@@ -126,6 +130,7 @@ export function WorkflowsScreen() {
               <MenuItem onClick={() => setRemovingElement(item.id)}>Remove…</MenuItem>
             </MenuButton>
           </span>
+          )}
         </li>
       ))}
     </ul>
@@ -139,11 +144,13 @@ export function WorkflowsScreen() {
             <div className="ui-meta">{template.description}</div>
             <div className="ui-steps">{template.content.elements.map((e) => e.name).join(' → ')}</div>
           </div>
+          {!watching && (
           <span className="ui-card-actions">
             <button type="button" disabled={busy} onClick={() => void make(() => api.workflowFromTemplate(template.name))} data-testid="template-use" data-template={template.name}>
               Use
             </button>
           </span>
+          )}
         </li>
       ))}
     </ul>
@@ -176,7 +183,7 @@ export function WorkflowsScreen() {
         />
       }
       actions={
-        part === 'workflows' ? (
+        watching ? undefined : part === 'workflows' ? (
           <MenuButton kind="primary" label="New workflow" testid="workflow-new" menuTestid="workflow-new-menu">
             <MenuItem hint="Say what it should do; an agent writes it and you read it first." onClick={() => runCommand('workflow.describe')} data-testid="describe-workflow">
               Describe one in words…
@@ -198,13 +205,13 @@ export function WorkflowsScreen() {
       }
     >
         {error && <p className="dialog-error">{error}</p>}
-        {(drafts ?? []).length > 0 && waiting > 0 && (
+        {(drafts ?? []).length > 0 && waiting > 0 && may('drafts.review') && (
           <Banner action="Review" onAction={() => runCommand('drafts.review')} actionTestid="open-review">
             {toReadWords({ agentDrafts: (drafts ?? []).filter((d) => d.status === 'waiting' && d.sessionId !== null).length, programDrafts: (drafts ?? []).filter((d) => d.status === 'waiting' && d.sessionId === null).length, installs: 0, files: 0 })}
             {(drafts ?? []).length > waiting ? ` ${(drafts ?? []).length - waiting} more ${(drafts ?? []).length - waiting === 1 ? 'is' : 'are'} with an agent.` : ''}
           </Banner>
         )}
-        {(drafts ?? []).length > 0 && waiting === 0 && (
+        {(drafts ?? []).length > 0 && waiting === 0 && may('drafts.review') && (
           <p className="ui-meta">
             {(drafts ?? []).length} asked of an agent, not handed in yet.{' '}
             <button type="button" className="quiet" onClick={() => runCommand('drafts.review')} data-testid="open-review">
@@ -225,7 +232,7 @@ export function WorkflowsScreen() {
                   title="A workflow is a recipe an agent follows, one step at a time."
                   steps={['Make one: from a recipe below, or empty.', 'Start it on a terminal that runs an agent: that is a run.', 'The agent reports each step done and is given the next; watch it on the Board.']}
                   action={
-                    templates.some((t) => t.name === 'fix-a-bug') && (
+                    templates.some((t) => t.name === 'fix-a-bug') && !watching && (
                       <button type="button" disabled={busy} onClick={() => void make(() => api.workflowFromTemplate('fix-a-bug'))} data-testid="workflows-empty-try">
                         Try “Fix a bug”
                       </button>
@@ -242,7 +249,7 @@ export function WorkflowsScreen() {
                     const version = latestVersion(workflow);
                     const live = liveOf(workflow);
                     return (
-                      <li key={workflow.id} className="ui-card is-pressed" role="button" tabIndex={0} onClick={() => useApp.getState().editWorkflow(workflow.id)} onKeyDown={(e) => e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && useApp.getState().editWorkflow(workflow.id)} data-testid="workflow-row" data-workflow={workflow.name}>
+                      <li key={workflow.id} className={watching ? 'ui-card' : 'ui-card is-pressed'} role={watching ? undefined : 'button'} tabIndex={watching ? undefined : 0} onClick={() => !watching && useApp.getState().editWorkflow(workflow.id)} onKeyDown={(e) => e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ') && !watching && useApp.getState().editWorkflow(workflow.id)} data-testid="workflow-row" data-workflow={workflow.name}>
                         <div className="ui-card-text">
                           <strong>{workflow.name}</strong>
                           <div className="ui-steps">{version.elements.map((e) => e.name).join(' → ')}</div>
@@ -274,6 +281,7 @@ export function WorkflowsScreen() {
                             </div>
                           )}
                         </div>
+                        {!watching && (
                         <span className="ui-card-actions" onClick={(e) => e.stopPropagation()}>
                           <button type="button" onClick={() => runHere({ workflowId: workflow.id })} data-testid="workflow-run">
                             Run…
@@ -290,6 +298,7 @@ export function WorkflowsScreen() {
                             </MenuItem>
                           </MenuButton>
                         </span>
+                        )}
                       </li>
                     );
                   })}
@@ -308,9 +317,11 @@ export function WorkflowsScreen() {
             {current.length === 0 && retired.length === 0 ? (
               <EmptyState
                 action={
+                  watching ? undefined : (
                   <button type="button" onClick={() => useApp.getState().editElement('new')} data-testid="steps-empty-new">
                     New step
                   </button>
+                  )
                 }
               >
                 Steps you save for reuse will be listed here.

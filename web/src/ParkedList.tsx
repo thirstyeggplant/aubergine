@@ -3,13 +3,15 @@ import { useEffect, useRef } from 'react';
 import { runCommand } from './commands';
 import { hint } from './shortcuts';
 import { recapTitle } from './Recap';
-import { useApp } from './store';
+import { useApp, useWatching } from './store';
 import { parkedAt } from './terminal-rows';
 
 /** Sessions taken off this canvas whose shells are still running, and the ones whose canvas is gone. */
 export function ParkedList() {
   const sessions = useApp((s) => s.app?.sessions);
   const askToClose = useApp((s) => s.askToClose);
+  // Bringing one back and ending one change something: a watcher reads the list.
+  const watching = useWatching();
   const open = useApp((s) => s.panel === 'parked');
   const setOpen = (next: boolean): void => {
     if (next !== (useApp.getState().panel === 'parked')) useApp.getState().togglePanel('parked');
@@ -39,7 +41,7 @@ export function ParkedList() {
 
   // Showing a parked session restores it onto the canvas being looked at.
   const restore = (sessionId: string): void => {
-    useApp.getState().showSession(sessionId);
+    useApp.getState().goToTerminal(sessionId);
     if (parked.length === 1) setOpen(false);
   };
 
@@ -66,12 +68,16 @@ export function ParkedList() {
                   {[fromCanvas(session.parkedFrom?.canvasId), session.command ? shortCommand(session.command) : null, shortFolder(session.cwd)].filter(Boolean).join(' · ') || 'running'}
                 </div>
               </div>
-              <button type="button" onClick={() => restore(session.id)}>
-                Restore
-              </button>
+              {!watching && (
+                <button type="button" onClick={() => restore(session.id)}>
+                  Restore
+                </button>
+              )}
+              {!watching && (
               <button type="button" className="quiet" title="End: ends its shell and what runs in it, which frees its memory. Asks first." onClick={() => askToClose(session.id)}>
                 End
               </button>
+              )}
             </div>
           ))}
         </div>

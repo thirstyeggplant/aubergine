@@ -2,12 +2,13 @@ import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from 
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { DOCUMENTS_MAX, DOCUMENT_TEXT_MAX, newId, type ChangeEvent, type DocumentDetail, type Scope, type Session } from '@aubergine/shared';
+import { DOCUMENTS_MAX, DOCUMENT_EXCERPT_MAX, DOCUMENT_TEXT_MAX, newId, type ChangeEvent, type DocumentDetail, type DocumentListed, type Scope, type Session } from '@aubergine/shared';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MemoryActivityLog } from './activity';
 import { sessionToken } from './auth';
 import { DOCUMENTS_FOLDER, FolderDocumentStore } from './document-store';
+import { Documents } from './documents';
 import { FileRunArchive } from './run-archive';
 import type { RuntimeSession, SessionRuntime } from './runtime/runtime';
 import { buildServer, cookieName } from './server';
@@ -272,5 +273,96 @@ describe('where documents are kept', () => {
     const kept = await new FolderDocumentStore(dir, (message) => problems.push(message)).all();
     expect(kept.map((document) => document.title)).toEqual(['Good']);
     expect(problems).toHaveLength(4);
+  });
+});
+
+describe('searching documents', () => {
+  const q = (text: string, more = ''): string => `/v1/documents?q=${encodeURIComponent(text)}${more}`;
+
+  it('finds a text in a title, in a terminal name and in what a document says, whatever the capitals, with a line around the first match', async () => {
+    const session = await make({ name: 'profiler' });
+    const mine = sessionToken(ownerToken, session.id);
+    await call(mine, 'POST', `/v1/sessions/${session.id}/documents`, { title: 'Plan for the Parser', text: 'Nothing of note.' });
+    await call(mine, 'POST', `/v1/sessions/${session.id}/documents`, { title: 'Findings', text: `${'Before. '.repeat(40)}\nThe tokenizer\u0007 is called\ntwice for every row.\n${'After. '.repeat(40)}` });
+
+    // In a title: the row, and no excerpt, since its text does not hold it.
+    const byTitle = await asOwner('GET', q('parser'));
+    expect(byTitle.status, JSON.stringify(byTitle.body)).toBe(200);
+    expect(byTitle.body.items.map((d: DocumentListed) => [d.title, d.excerpt, d.notRead])).toEqual([['Plan for the Parser', undefined, undefined]]);
+    expect(Object.keys(byTitle.body)).toEqual(['items', 'nextCursor']);
+
+    // In the text: one line around it, with breaks and control characters as spaces, cut at both ends, and never the text itself.
+    const byText = await asOwner('GET', q('TOKENIZER'));
+    expect(byText.body.items).toHaveLength(1);
+    const [found] = byText.body.items as (DocumentListed & { text?: string })[];
+    expect(found?.title).toBe('Findings');
+    expect(found?.text).toBeUndefined();
+    expect(found?.excerpt).toContain('The tokenizer is called twice for every row.');
+    expect(found?.excerpt).toMatch(/^….*…$/);
+    expect(found?.excerpt).not.toMatch(/\p{Cc}/u);
+    expect((found?.excerpt ?? '').length).toBeLessThanOrEqual(DOCUMENT_EXCERPT_MAX);
+
+    // In the terminal's name: both of its documents, the newest first.
+    expect((await asOwner('GET', q('profil'))).body.items.map((d: DocumentListed) => d.title)).toEqual(['Findings', 'Plan for the Parser']);
+    // Nothing matches; and it is a plain comparison, not a pattern.
+    expect((await asOwner('GET', q('no such words'))).body.items).toEqual([]);
+    expect((await asOwner('GET', q('.*'))).body.items).toEqual([]);
+    // The list without a search is as it was: no excerpt, nothing said of a search.
+    const plain = await asOwner('GET', '/v1/documents');
+    expect(plain.body.items).toHaveLength(2);
+    expect(plain.body.items.every((d: DocumentListed) => d.excerpt === undefined)).toBe(true);
+    // A search is paged like the list.
+    const page = await asOwner('GET', q('profil', '&limit=1'));
+    expect(page.body.items.map((d: DocumentListed) => d.title)).toEqual(['Findings']);
+    expect((await asOwner('GET', q('profil', `&limit=1&cursor=${encodeURIComponent(page.body.nextCursor as string)}`))).body.items.map((d: DocumentListed) => d.title)).toEqual(['Plan for the Parser']);
+  });
+
+  it('refuses a search that is empty, too long or more than a line', async () => {
+    for (const text of ['', '   ', 'x'.repeat(101), 'two\nlines']) expect((await asOwner('GET', q(text))).status, JSON.stringify(text).slice(0, 20)).toBe(400);
+  });
+
+  it('is the owner alone: no session and no token, whatever its scopes', async () => {
+    const session = await make();
+    const mine = sessionToken(ownerToken, session.id);
+    await call(mine, 'POST', `/v1/sessions/${session.id}/documents`, { title: 'Findings', text: TEXT });
+    const all = await makeToken('everything', ['read', 'canvases:write', 'sessions:write', 'notes:write', 'workflows:write', 'runs:write', 'terminal:read', 'terminal:input', 'messages:read', 'messages:write', 'tasks:write']);
+    for (const secret of [mine, all]) {
+      const refused = await call(secret, 'GET', q('parser'));
+      expect(refused.status).toBe(403);
+      expect(JSON.stringify(refused.body)).not.toContain('Findings');
+    }
+  });
+
+  it('reads a bounded amount of text, the newest first, and says of each document it did not read that it did not', async () => {
+    const session = await make({ name: 'writer' });
+    const documents = new Documents(sessions);
+    const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 5));
+    await documents.add(session.id, { title: 'Older, with the needle in its title', text: `A needle. ${'x'.repeat(90)}` }, 'agent');
+    await pause();
+    await documents.add(session.id, { title: 'Old', text: `A needle. ${'x'.repeat(90)}` }, 'agent');
+    await pause();
+    await documents.add(session.id, { title: 'New', text: `A needle. ${'x'.repeat(90)}` }, 'agent');
+
+    const whole = documents.search(null, 'needle');
+    expect(whole.map((row) => [row.title, row.excerpt !== undefined, row.notRead])).toEqual([
+      ['New', true, undefined],
+      ['Old', true, undefined],
+      ['Older, with the needle in its title', true, undefined],
+    ]);
+    // Room for the text of one document: the others are not read, and are listed as not read, whatever they are called.
+    const cut = documents.search(null, 'needle', 150);
+    expect(cut.map((row) => [row.title, row.excerpt !== undefined, row.notRead])).toEqual([
+      ['New', true, undefined],
+      ['Old', false, true],
+      ['Older, with the needle in its title', false, true],
+    ]);
+    // So with nothing found in what was read, what was not read is still there to be seen.
+    expect(documents.search(null, 'no such words', 150).map((row) => [row.title, row.notRead])).toEqual([
+      ['Old', true],
+      ['Older, with the needle in its title', true],
+    ]);
+    expect(documents.search(null, 'no such words')).toEqual([]);
+    // Nothing of a search is kept: the list is as it was.
+    expect(JSON.stringify(documents.list(null))).not.toContain('excerpt');
   });
 });

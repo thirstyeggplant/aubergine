@@ -9,6 +9,7 @@ import { NOTHING_VISITED, stepVisited, visit, type Visited } from './visited';
 import { nextWaiting } from './attention';
 import { canvasActions } from './canvas-actions';
 import { neighbour, type Box, type Direction } from './spatial';
+import { arrangeTerminals, orderAfterStep, placeTab, tabOrderAfterStep } from './arrange';
 import { atThisComputer, currentCanvas, currentLayout, useApp, type AppStore } from './store';
 import { SCOPE_FILTER } from './list-filters';
 import { listModel, listSource } from './list-model';
@@ -54,6 +55,7 @@ export const WATCHER_COMMANDS: ReadonlySet<string> = new Set([
   'queue.open',
   'board.open',
   'workflows.open',
+  'library.open',
   'terminal.details',
   'terminal.openInNewTab',
   'terminal.enter',
@@ -104,6 +106,19 @@ export const notOffered = (command: Pick<Command, 'id' | 'atThisComputerOnly'>, 
 /** Whether a command is offered at all where the page is: everything at that computer, all but what acts on its desktop elsewhere, and to a watcher only what looks. */
 export const offeredHere = (command: Pick<Command, 'id' | 'atThisComputerOnly'>, state: Pick<AppStore, 'here' | 'watching'>): boolean => notOffered(command, state) === null;
 
+/**
+ * Whether the command of that name is offered where the page is. Whatever draws a button or a menu's line that runs
+ * a command asks this (a component through `useOffered`), so that a watcher is shown no line that would be refused.
+ */
+export const offered = (id: CommandId, state: Pick<AppStore, 'here' | 'watching'> = useApp.getState()): boolean => offeredHere(commandById(id), state);
+
+/** `offered` for a component: drawn again when the page starts or stops watching, or is found to be elsewhere. */
+export function useOffered(): (id: CommandId) => boolean {
+  const here = useApp((s) => s.here);
+  const watching = useApp((s) => s.watching);
+  return (id) => offered(id, { here, watching });
+}
+
 /** Runs something that talks to the server, and shows why if it fails. */
 function attempt(work: Promise<unknown>, what: string): void {
   useApp.getState().setNotice(null);
@@ -119,6 +134,31 @@ export function targetSession(state: AppStore): Session | null {
   const id = state.focus?.sessionId ?? state.selected;
   if (!onCanvas(state, id)) return null;
   return state.app?.sessions.find((session) => session.id === id) ?? null;
+}
+
+/** Where the terminal a command acts on would stand in its canvas's list after one step, or null where it cannot go. */
+function stepOfTerminal(state: AppStore, by: 1 | -1): { canvasId: string; order: string[] } | null {
+  const session = targetSession(state);
+  const canvas = currentCanvas(state);
+  if (!session || !canvas) return null;
+  const order = orderAfterStep(canvas.layout, canvas.terminalOrder, session.id, by);
+  return order ? { canvasId: canvas.id, order } : null;
+}
+function moveTerminal(state: AppStore, by: 1 | -1): void {
+  const step = stepOfTerminal(state, by);
+  if (step) arrangeTerminals(step.canvasId, step.order);
+}
+
+/** The place the canvas looked at would take among the tabs after one step, or null where it cannot go. */
+function stepOfTab(state: AppStore, by: 1 | -1): { canvasId: string; order: number } | null {
+  const canvas = currentCanvas(state);
+  if (!canvas || !state.app) return null;
+  const order = tabOrderAfterStep(sortedCanvases(state.app), canvas.id, by);
+  return order === null ? null : { canvasId: canvas.id, order };
+}
+function moveTab(state: AppStore, by: 1 | -1): void {
+  const step = stepOfTab(state, by);
+  if (step) placeTab(step.canvasId, step.order);
 }
 
 /** The terminal that ending acts on: the one a command acts on, else the selected one where it is parked (a parked terminal is on no canvas). */
@@ -244,7 +284,7 @@ const focusCommands = DIRECTIONS.map((direction): Command => ({
   available: hasTerminals,
   run: (state) => {
     const id = nextTo(state, direction);
-    if (id) state.showSession(id);
+    if (id) state.goToTerminal(id);
   },
 }));
 
@@ -612,7 +652,7 @@ export const COMMANDS: readonly Command[] = [
     group: 'Terminals',
     available: (state) => onCanvas(state, state.selected) && state.focus === null,
     run: (state) => {
-      if (state.selected) state.showSession(state.selected);
+      if (state.selected) state.goToTerminal(state.selected);
     },
   },
   {
@@ -658,7 +698,7 @@ export const COMMANDS: readonly Command[] = [
       const all = parked(state);
       const recent = [...state.parkedHere].reverse().find((id) => all.some((s) => s.id === id));
       const id = recent ?? all.at(-1)?.id;
-      if (id) state.showSession(id);
+      if (id) state.goToTerminal(id);
     },
   },
   {
@@ -805,7 +845,7 @@ export const COMMANDS: readonly Command[] = [
     available: (state) => rankedOf(state.app?.sessions ?? []).some((session) => session.state === 'open'),
     run: (state) => {
       const first = rankedOf(state.app?.sessions ?? []).find((session) => session.state === 'open');
-      if (first) state.showSession(first.id);
+      if (first) state.goToTerminal(first.id);
     },
   },
   {
@@ -825,7 +865,7 @@ export const COMMANDS: readonly Command[] = [
     run: (state) => {
       // In whichever project it is: the page goes there.
       const next = nextWaiting(state.whole?.sessions ?? [], state.focus?.sessionId ?? null, state.whole?.runs ?? []);
-      if (next) state.showSession(next.id);
+      if (next) state.goToTerminal(next.id);
     },
   },
   {
@@ -881,6 +921,38 @@ export const COMMANDS: readonly Command[] = [
       const canvas = currentCanvas(state);
       if (canvas) setCanvasPinned(canvas.id, !canvas.pinned);
     },
+  },
+  {
+    id: 'terminal.moveUp',
+    title: 'Move the terminal up in the list',
+    description: 'Moves the terminal one place up among the terminals under its heading in the list, as dragging its row does. The canvas is not changed.',
+    group: 'Terminals',
+    available: (state) => stepOfTerminal(state, -1) !== null,
+    run: (state) => moveTerminal(state, -1),
+  },
+  {
+    id: 'terminal.moveDown',
+    title: 'Move the terminal down in the list',
+    description: 'Moves the terminal one place down among the terminals under its heading in the list, as dragging its row does. The canvas is not changed.',
+    group: 'Terminals',
+    available: (state) => stepOfTerminal(state, 1) !== null,
+    run: (state) => moveTerminal(state, 1),
+  },
+  {
+    id: 'canvas.moveLeft',
+    title: 'Move the canvas one tab earlier',
+    description: 'Moves this canvas one place toward the first tab, among the pinned tabs or among the others, as dragging its tab does.',
+    group: 'Canvases',
+    available: (state) => stepOfTab(state, -1) !== null,
+    run: (state) => moveTab(state, -1),
+  },
+  {
+    id: 'canvas.moveRight',
+    title: 'Move the canvas one tab later',
+    description: 'Moves this canvas one place toward the last tab, among the pinned tabs or among the others, as dragging its tab does.',
+    group: 'Canvases',
+    available: (state) => stepOfTab(state, 1) !== null,
+    run: (state) => moveTab(state, 1),
   },
   {
     id: 'canvas.openInNewTab',

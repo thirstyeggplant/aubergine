@@ -379,6 +379,8 @@ export const api = guardAll({
   listEnvironments: () => v1.listEnvironments({ query: { ...here(), limit: 200 } }),
   /** The documents handed in from terminals, in the project looked at: the newest first, without their text. The owner's alone. */
   listDocuments: () => v1.listDocuments({ query: { ...here(), limit: 200 } }),
+  /** The documents of the project looked at whose title, terminal name or text holds `q`: read by the server when asked, bounded, and said when cut short. */
+  searchDocuments: (q: string) => v1.listDocuments({ query: { ...here(), limit: 200, q } }),
   getDocument: (documentId: string) => v1.getDocument({ documentId }),
   removeDocument: (documentId: string) => v1.removeDocument({ documentId }),
   addTask: (body: Parameters<typeof v1.addTask>[0]['body']) => v1.addTask({ body: { ...here(), ...body } }),

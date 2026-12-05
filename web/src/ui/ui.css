@@ -4429,3 +4429,193 @@ div.note-summary-read {
 .list-row button.copy-chip.changes-badge.is-row:hover {
   text-decoration: underline;
 }
+
+/* ---------- A phone's width ---------- */
+
+/*
+ * A window narrower than NARROW_PAGE (web/src/narrow.ts, the same number) is one column: nothing is wider than the
+ * window, and what stands beside something at a desk lies over it here, the whole width, one at a time. No control is
+ * smaller than it is elsewhere. Everything about this width is in this one block.
+ */
+@media (width < 640px) {
+  /* The top bar is one row: the project, what needs the owner, and one menu for everything else. */
+  .appbar .brand {
+    display: none;
+  }
+  .appbar {
+    flex-wrap: nowrap;
+    column-gap: var(--space-2);
+  }
+  .appbar .appbar-status {
+    flex: none;
+    margin-left: auto;
+    padding-left: 0;
+  }
+  .appbar .project-switcher {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 50vw;
+  }
+  /* The word before the project's name is said, not shown: the name has the room. */
+  .appbar .project-switcher .ui-switcher-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* The side panel is the screen: it takes the whole width, over the canvas, and does not fold. */
+  .side-panel > button.panel-fold {
+    display: none;
+  }
+  .workspace > .side-panel:not(.collapsed) {
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-panel);
+    min-width: 100%;
+    max-width: 100%;
+    border-right: 0;
+  }
+  /* Nothing is resized by its edge: there is one width. */
+  .side-panel > .list-resize,
+  .drawer-resize {
+    display: none;
+  }
+  /* No pointer rests on a row here: its menu is always there to be pressed. */
+  .list-row > .list-more {
+    opacity: 1;
+  }
+
+  /* The details take the whole width, over the panel; their × leads back to it. */
+  .workspace > .panel-drawer {
+    position: absolute;
+    inset: 0;
+    z-index: calc(var(--z-panel) + 1);
+    min-width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+  }
+
+  /* The bar of canvas tabs is on the panel's gutter: the screen's is too wide for a phone. */
+  .tabbar:not(.is-column) {
+    padding-left: var(--gutter-panel);
+    padding-right: var(--gutter-panel);
+  }
+
+  /* The focus view's head is one row: the way back, the name, and what opens over the terminal. An open column takes the whole width. */
+  .terminal-page-head {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+  .terminal-page-head > .brand {
+    display: none;
+  }
+  .terminal-page-name {
+    flex: 1 1 0;
+  }
+  /* What the title's template says after the name is in the details here: the name has the row. */
+  .terminal-page-says {
+    display: none;
+  }
+  .terminal-page-actions {
+    flex: none;
+  }
+  .terminal-page-columns {
+    position: relative;
+  }
+  .terminal-page-columns > .focus-canvases,
+  .terminal-page-columns > .focus-details,
+  .terminal-page-columns > .focus-note {
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-panel);
+    box-sizing: border-box;
+    width: auto;
+    min-width: 100%;
+    max-width: 100%;
+  }
+
+  /* A phone's browser hides and shows its own bars: the terminal's page is as tall as what is seen now. */
+  .terminal-page {
+    height: 100dvh;
+  }
+  /* Under the terminal: what it asks, the keys a phone lacks in one row, and a line to type. */
+  .phone-keys {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--gutter-panel);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .phone-asks {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--font-body);
+    color: var(--text);
+  }
+  .phone-asks-words {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .phone-keys-row {
+    display: flex;
+    gap: var(--space-1);
+  }
+  .phone-keys-row > .ui-button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .phone-line {
+    display: flex;
+    gap: var(--space-2);
+  }
+  .phone-line > .ui-field {
+    flex: 1;
+    min-width: 0;
+  }
+  /* The card of an empty canvas has the room beside the rail, and no more. */
+  .empty-canvas {
+    width: calc(100vw - var(--space-8) * 3);
+  }
+
+  /* A page: the panel's gutter, a head as tall as what it holds, and its columns one under another. */
+  .ui-page-column {
+    padding: 0 var(--gutter-panel);
+  }
+  .ui-page-head-row {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    height: auto;
+    min-height: var(--page-head);
+    padding-top: var(--space-3);
+    padding-bottom: var(--space-3);
+  }
+  .ui-page-head .ui-head-actions,
+  .ui-page-head .queue-bar {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+  }
+  .runs-lanes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* A page says its name and has its buttons: what it is for and where it stands among the others are a desk's. */
+  .ui-page-head .ui-page-name > .ui-meta,
+  .ui-page-flow {
+    display: none;
+  }
+
+  /* A dialog is as wide as the window less its gutter; a path or a command too long for it breaks where it must. */
+  .dialog {
+    overflow-wrap: anywhere;
+  }
+}

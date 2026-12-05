@@ -7,9 +7,10 @@ import { ProjectSwitcher } from './projects/ProjectSwitcher';
 import { itemsOfListing, useRepositoryListing } from './review/repository-source';
 import { hint } from './shortcuts';
 import { lookersWords } from './devices/words';
-import { useApp } from './store';
+import { useApp, useWatching } from './store';
 import { useEndedRuns } from './workflows/ended-runs';
-import { Badge, Button } from './ui';
+import { Badge, Button, MenuButton, MenuItem } from './ui';
+import { useNarrowPage } from './narrow';
 
 /**
  * The one thing in the bar for what waits on the owner: a count, in the colour of waiting while it is not zero.
@@ -44,14 +45,25 @@ function ForYou() {
  * about the whole project, and at the right what waits for you. The canvases have
  * the row below to themselves, and the bar over a canvas holds only what acts on that canvas.
  */
+/** The lines of the top bar's menu at a phone's width: the list of terminals first, then the pages, then what is the page's own. */
+const PLACES: readonly (readonly [Parameters<typeof runCommand>[0], string, string, (PageName | null)?])[] = [
+  ['canvas.show', 'Terminals', 'toolbar-canvas', null],
+  ['queue.open', 'Runs', 'toolbar-runs', 'runs'],
+  ['workflows.open', 'Workflows', 'toolbar-workflows', 'workflows'],
+  ['library.open', 'Library', 'toolbar-library', 'library'],
+  ['settings.show', 'Settings', 'toolbar-settings'],
+  ['help.show', 'Help', 'toolbar-help'],
+];
+
 export function AppBar() {
   const live = useApp((s) => s.live);
-  const watching = useApp((s) => s.watching);
+  const watching = useWatching();
   const lookers = useApp((s) => s.lookers);
   const canvasId = useApp((s) => s.canvasId);
   const here = useMemo(() => lookersWords(lookers, canvasId), [lookers, canvasId]);
   useApp((s) => s.settings.shortcuts);
   const page = useApp((s) => s.page);
+  const narrow = useNarrowPage();
   // A place in the app: the one being looked at is marked, and pressing it again leads back to the canvas.
   const screen = (command: Parameters<typeof runCommand>[0], words: string, title: string, testid: string, place?: PageName | null): React.ReactElement => (
     <Button kind="quiet" className={place !== undefined ? 'appbar-place' : undefined} aria-current={place !== undefined && place === page ? 'page' : undefined} onClick={() => runCommand(command)} title={hint(command, title)} data-testid={testid}>
@@ -65,6 +77,7 @@ export function AppBar() {
       </span>
       <ProjectSwitcher />
       {/* One line under all of the places, from the first to the last; the stretch under the one being looked at is the accent. */}
+      {!narrow && (
       <nav className="appbar-group appbar-places" aria-label="Places of this project">
         {screen('canvas.show', 'Canvas', 'The canvas, as you left it', 'toolbar-canvas', null)}
         {/* In the order work goes through them, as the strip under each page's name says. */}
@@ -72,6 +85,7 @@ export function AppBar() {
         {screen('workflows.open', 'Workflows', 'Make, change and run workflows', 'toolbar-workflows', 'workflows')}
         {screen('queue.open', 'Runs', 'Work for agents, from waiting to done, and everything that waits on you', 'toolbar-runs', 'runs')}
       </nav>
+      )}
       <span className="appbar-group appbar-status" role="group" aria-label="What needs you">
         {!live && <span className="warning">Reconnecting…</span>}
         {watching && (
@@ -85,8 +99,21 @@ export function AppBar() {
           </Badge>
         )}
         <ForYou />
-        {screen('settings.show', 'Settings', 'How the page looks, and notifications', 'toolbar-settings')}
-        {screen('help.show', 'Help', 'What you can do here, and the keyboard shortcuts', 'toolbar-help')}
+        {narrow ? (
+          // At a phone's width the top bar is one row: the places and what is used seldom are the lines of one menu.
+          <MenuButton label="Menu" kind="quiet" againstWindow title="The places of this project, Settings and Help" testid="appbar-menu" menuTestid="appbar-menu-list">
+            {PLACES.map(([command, words, testid, place]) => (
+              <MenuItem key={command} aria-current={place !== undefined && place === page ? 'page' : undefined} onClick={() => runCommand(command)} data-testid={testid}>
+                {words}
+              </MenuItem>
+            ))}
+          </MenuButton>
+        ) : (
+          <>
+            {screen('settings.show', 'Settings', 'How the page looks, and notifications', 'toolbar-settings')}
+            {screen('help.show', 'Help', 'What you can do here, and the keyboard shortcuts', 'toolbar-help')}
+          </>
+        )}
       </span>
     </header>
   );

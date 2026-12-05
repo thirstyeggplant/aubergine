@@ -137,7 +137,8 @@ const STORAGE_KEY = 'aubergine.panel';
 
 export function loadPanelPrefs(): PanelPrefs {
   try {
-    return parsePanelPrefs(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null'));
+    const kept = localStorage.getItem(STORAGE_KEY);
+    return parsePanelPrefs(JSON.parse(kept ?? 'null'));
   } catch {
     return DEFAULT_PANEL;
   }

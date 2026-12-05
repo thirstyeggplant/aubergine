@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { WEEKDAYS, daysWords, type ScheduleRow, type ScheduleWhat, type ScheduleWhere, type Weekday } from '@aubergine/shared';
 import { api } from '../api';
-import { useApp } from '../store';
+import { useApp, useWatching } from '../store';
 
 /**
  * Schedules, beside the rules: at these times, run this there. The rows are
@@ -46,6 +46,8 @@ export function Schedules() {
   const canvases = useApp((s) => s.app?.canvases);
   const [rows, setRows] = useState<ScheduleRow[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
+  // A watcher reads the schedules: switching, running now, changing, removing and adding are left out.
+  const watching = useWatching();
   const [error, setError] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   useEffect(() => {
@@ -93,6 +95,8 @@ export function Schedules() {
                 </>
               )}
             </span>
+            {!watching && (
+            <>
             <label>
               <input type="checkbox" checked={row.on} aria-label={`“${row.name}” is switched on`} onChange={(e) => doing(api.changeSchedule(row.id, { on: e.target.checked }))} data-testid="schedule-on" /> On
             </label>
@@ -105,6 +109,8 @@ export function Schedules() {
             <button type="button" className="quiet" aria-label={`Remove the schedule “${row.name}”`} onClick={() => doing(api.removeSchedule(row.id))} data-testid="schedule-remove">
               ×
             </button>
+            </>
+            )}
           </li>
         ))}
       </ul>
@@ -113,7 +119,7 @@ export function Schedules() {
           {said}
         </p>
       )}
-      {draft === null ? (
+      {watching ? null : draft === null ? (
         <button type="button" className="primary" onClick={() => setDraft(BLANK)} data-testid="schedule-add">
           Add a schedule…
         </button>

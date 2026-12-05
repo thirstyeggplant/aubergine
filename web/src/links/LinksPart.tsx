@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { GROUP_LINKS_OVER, KIND_WORDS, LINK_KINDS, LINK_LABEL_MAX, addressProblem, ago, groupedLinks, showControl, sortedLinks, tellLink, type LinkKind, type SeenLink, type SessionLink } from '@aubergine/shared';
 import { api } from '../api';
-import { useApp } from '../store';
+import { useApp, useWatching } from '../store';
 import { FoldHeading, MenuButton, MenuItem } from '../ui';
 import { LinkChip } from './LinkChip';
 
@@ -26,20 +26,21 @@ export function LinksPart({ sessionId, typing, onTyping, folded = false, onFold 
   const [problem, setProblem] = useState<string | null>(null);
   const [seen, setSeen] = useState<SeenLink[]>([]);
   const now = Date.now();
+  // A watcher reads the links and copies an address: adding, changing, keeping and removing are left out.
+  const watching = useWatching();
   // When the details open on a terminal: the server looks at its folder and its screen again, and says what was seen.
   useEffect(() => {
     let live = true;
     setMode(null);
     setProblem(null);
-    void api
-      .lookAgain(sessionId)
-      .catch(() => null)
+    // Looking again is asked of the server by whoever may ask it; a watcher reads what was seen.
+    void (watching ? Promise.resolve(null) : api.lookAgain(sessionId).catch(() => null))
       .then(() => api.seenLinks(sessionId))
       .then((answer) => live && setSeen(answer.seen), () => live && setSeen([]));
     return () => {
       live = false;
     };
-  }, [sessionId]);
+  }, [sessionId, watching]);
   // Another part of the details took the text box, or the part was folded: this one puts its field away.
   useEffect(() => {
     if (!typing) setMode(null);
@@ -89,17 +90,21 @@ export function LinksPart({ sessionId, typing, onTyping, folded = false, onFold 
         >
           Copy address
         </MenuItem>
-        <MenuItem onClick={() => startEdit(link)} data-testid="link-edit">
-          Edit…
-        </MenuItem>
-        {link.suggested && (
+        {!watching && (
+          <MenuItem onClick={() => startEdit(link)} data-testid="link-edit">
+            Edit…
+          </MenuItem>
+        )}
+        {link.suggested && !watching && (
           <MenuItem hint={`The agent calls it “${showControl(link.suggested.label)}” (${KIND_WORDS[link.suggested.kind].name.toLowerCase()}).`} onClick={() => doing(api.useSuggestion(sessionId, { what: 'link', linkId: link.id }))} data-testid="link-use">
             Use the agent’s words
           </MenuItem>
         )}
+        {!watching && (
         <MenuItem onClick={() => doing(api.removeLink(sessionId, link.id), () => useApp.getState().say(`Removed the link “${showControl(link.label)}”.`, { label: 'Undo', run: () => void api.addLink(sessionId, { url: link.url, label: link.label, kind: link.kind }).catch(() => {}) }))} data-testid="link-remove">
           Remove
         </MenuItem>
+        )}
       </MenuButton>
     </span>
   );
@@ -166,7 +171,7 @@ export function LinksPart({ sessionId, typing, onTyping, folded = false, onFold 
           </button>
         </form>
       ) : (
-        !editing && (
+        !editing && !watching && (
           <button
             type="button"
             className="quiet ui-start links-add"
@@ -193,9 +198,11 @@ export function LinksPart({ sessionId, typing, onTyping, folded = false, onFold 
             {unkept.map((one) => (
               <span className="links-item" key={one.url} data-testid="seen-item">
                 <LinkChip url={one.url} kind={one.kind} label={one.label} about="Seen in this terminal, not kept" testid="seen-chip" />
+                {!watching && (
                 <button type="button" className="quiet" title="Keep it among this terminal’s links" onClick={() => doing(api.keepSeen(sessionId, one.url), () => setSeen((all) => all.filter((other) => other.url !== one.url)))} data-testid="seen-keep">
                   Keep
                 </button>
+                )}
               </span>
             ))}
           </span>

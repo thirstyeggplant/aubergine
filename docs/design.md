@@ -152,6 +152,19 @@ The places in the top bar (Canvas, Queue, Board, Workflows, Library) are a row o
 
 Folded, the side panel is a rail (40px) with the same edge: the button that opens it, and what a section puts there (the terminals' section puts "New terminal" as a plus, which opens out to the whole button over what is beside the rail while pointed at, and the mark of each terminal on this canvas). With nothing remembered, the panel is folded.
 
+## A phone's width
+
+A window narrower than 640px (`NARROW_PAGE` in `web/src/narrow.ts`) is laid out as one column. Everything about that width is one block at the end of `ui.css`, under the one media query `(width < 640px)`; a test holds the number in the stylesheet to the constant, and the little that a stylesheet cannot say asks `narrowPage`. A wider window is untouched by it. The number is not a token, since a media query cannot read one; it is the same number the bar over the canvas folds its seldom-used things at.
+
+- **Nothing is wider than the window.** The page never scrolls sideways. Where something has more columns than fit, it scrolls inside itself (the Board's columns by step, a row of canvas tabs).
+- **A phone has two screens: the list of terminals, and one terminal.** The side panel is the whole screen and does not fold: there is no rail, and the canvas, its tabs and the bar over it are behind it and not reached. With nothing remembered the list is of every canvas of the project, since there are no tabs to choose by, and that is its default there (nothing is counted on Filter for it). A terminal that is pressed in the list, in a row of what waits or in the picker opens by itself in the same tab (`goToTerminal` in the store), and its head's first button leads back.
+- **What stands beside something at a desk lies over it here, the whole width, one at a time.** The details lie over the list, and their × leads back; in a terminal's own page Details and Note lie over the terminal, and opening one closes the other. Nothing is resized by its edge.
+- **The top bar is one row:** the project, **For you**, and **Menu**, whose lines are Terminals, Runs, Workflows, Library, Settings and Help (the same commands and test ids as the buttons at a desk). The app's name is not drawn, and the word before the project's name is said to a screen reader and not shown.
+- **A terminal's own page has a head of one row:** the way back to the list, the state's dot and the name, Details and Note. The canvases' column and what the title's template says after the name are not drawn there.
+- **Under the terminal are the keys a phone lacks** (`PhoneKeys.tsx`): what the terminal asks, when it waits; one row of six keys (Esc, Tab, Ctrl+C, up, down, Enter); and one line that is typed with Enter after it. All go by the input route as the owner, keys from `NAMED_KEYS` and text checked by `inputProblem`; none is drawn for a watcher. The page is as tall as what is seen (`100dvh`), and the viewport is told to shrink for the phone's keyboard.
+- **A page is on the panel's gutter** (`--gutter-panel`, not the screen's), its head is its name and its buttons (the line of what it is for and the strip of where it stands are a desk's), and the columns of Runs stand one under another.
+- **No control is smaller.** The two heights hold. A row's menu is always drawn, since no pointer rests on a row.
+
 ## Chips and badges
 
 One height (`--chip`, 20px), `--font-meta`, a pill. A count and a status are the same piece in different colors (`Badge` with a tone). A chip that can be pressed (a tag, a filter) is the same pill with a line round it.

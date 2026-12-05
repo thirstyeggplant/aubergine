@@ -1,4 +1,4 @@
-import { DOCUMENTS_MAX, documentNote, newId, type AddDocumentRequest, type DocumentDetail, type DocumentRow, type ProjectScope } from '@aubergine/shared';
+import { DOCUMENTS_MAX, DOCUMENT_SEARCH_CHARS_MAX, documentExcerpt, documentNote, documentRowMatches, newId, type AddDocumentRequest, type DocumentDetail, type DocumentListed, type DocumentRow, type ProjectScope } from '@aubergine/shared';
 import { MemoryDocumentStore, type DocumentStore } from './document-store';
 import { ConflictError, NotFoundError, type Sessions } from './sessions';
 
@@ -41,6 +41,29 @@ export class Documents {
       .filter((document) => scope === null || document.projectId === scope)
       .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.id < b.id ? 1 : -1))
       .map(Documents.row);
+  }
+
+  /**
+   * The documents of a project whose title, terminal name or text holds `search`, whatever the capitals, the newest
+   * first: a plain comparison of what is kept, made when asked, with no index and nothing remembered of it. A row
+   * whose text matched carries one line around the first match. At most `maxChars` characters of text are read, the
+   * newest documents first. A document past that is not read: whether it matches cannot be told, so it is listed all
+   * the same and its row says that it was not read. Nothing is left out without a word.
+   */
+  search(scope: ProjectScope, search: string, maxChars: number = DOCUMENT_SEARCH_CHARS_MAX): DocumentListed[] {
+    const rows: DocumentListed[] = [];
+    let read = 0;
+    for (const row of this.list(scope)) {
+      if (read + row.chars > maxChars) {
+        rows.push({ ...row, notRead: true });
+        continue;
+      }
+      read += row.chars;
+      const excerpt = documentExcerpt(this.kept.get(row.id)?.text ?? '', search);
+      if (excerpt !== null) rows.push({ ...row, excerpt });
+      else if (documentRowMatches(row, search)) rows.push(row);
+    }
+    return rows;
   }
 
   get(id: string): DocumentDetail {

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { placeOfSession, rankedOf, RANKED_MAX, type AppState, type Session } from '@aubergine/shared';
 import { addToPriority, moveRank, setRank } from '../../priority-actions';
-import { useApp } from '../../store';
+import { useApp, useWatching } from '../../store';
 import { rowFacts, rowState } from '../../terminal-rows';
 import { MenuButton, MenuItem } from '../../ui';
 import { registerSection } from '../registry';
@@ -19,6 +19,8 @@ function whereWords(app: AppState, session: Session, now: number): string {
  * the server keeps without gaps, so every change here is the ordinary change of one terminal.
  */
 function PrioritySection() {
+  // A watcher reads the list and goes to a terminal: adding, moving and taking off are left out.
+  const watching = useWatching();
   const app = useApp((s) => s.app);
   const ranked = useMemo(() => (app ? rankedOf(app.sessions) : []), [app]);
   const others = useMemo(() => (app ? app.sessions.filter((session) => session.rank === null && session.state !== 'exited').sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })) : []), [app]);
@@ -28,6 +30,7 @@ function PrioritySection() {
   return (
     <div className="runs-section" data-testid="priority-section">
       {/* The way to add one comes first, so that it keeps its place however long the list is; its menu scrolls. */}
+      {!watching && (
       <div className="runs-foot priority-add">
         {full ? (
           <p className="ui-meta">The list holds {RANKED_MAX} terminals at most: take one off to add another.</p>
@@ -43,19 +46,21 @@ function PrioritySection() {
           ranked.length === 0 && <p className="ui-meta">Start a terminal first: there is none to put on the list.</p>
         )}
       </div>
+      )}
       {ranked.length === 0 ? (
         <p className="list-empty">The terminals you put here stand in the order you give them: what to look at first, first.</p>
       ) : (
         <ol className="priority-list" data-testid="priority-list">
           {ranked.map((session, index) => (
             <li key={session.id} className="priority-item" data-testid="priority-item" data-session={session.id}>
-              <button type="button" className="runs-row" title={`Go to ${session.name}`} onClick={() => useApp.getState().showSession(session.id)} data-testid="priority-row">
+              <button type="button" className="runs-row" title={`Go to ${session.name}`} onClick={() => useApp.getState().goToTerminal(session.id)} data-testid="priority-row">
                 <span className="priority-place" aria-label={`Place ${index + 1}`}>
                   {index + 1}
                 </span>
                 <span className="runs-name">{session.name}</span>
                 <span className="runs-where">{whereWords(app, session, now)}</span>
               </button>
+              {!watching && (
               <MenuButton more label={`Place of ${session.name} on the priority list`} testid="priority-more" menuTestid="priority-menu" againstWindow>
                 <MenuItem disabled={index === 0} onClick={() => moveRank(session.id, -1)} data-testid="priority-up">
                   Move up
@@ -70,6 +75,7 @@ function PrioritySection() {
                   Take off the list
                 </MenuItem>
               </MenuButton>
+              )}
             </li>
           ))}
         </ol>

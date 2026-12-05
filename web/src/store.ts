@@ -25,8 +25,9 @@ import {
 import { ApiError, NotUnderstood, api, askAbout, isRefusal, isSuperseded, lookAt, ownApi, showTarget, subscribeToEvents, whenRefused } from './api';
 import { findServer, loadServers, withPageSettings, type LinkedServer } from './servers';
 import { NOT_FOLLOWING, behind, takeChange, takeWhole, type Following } from './following';
-import { canvasIdFromPath, chooseCanvas, linkFromPath, openedHere, pageFromPath, rememberCanvas, rememberedCanvas, sessionFromAddress, shownPage, terminalFromPath, writeAddress, writeAddressesFor, type RunsTab } from './address';
+import { canvasIdFromPath, chooseCanvas, linkFromPath, openedHere, pageFromPath, rememberCanvas, rememberedCanvas, sessionFromAddress, shownPage, terminalFromPath, terminalHref, writeAddress, writeAddressesFor, type RunsTab } from './address';
 import { announcement, notificationsWanted } from './attention';
+import { narrowPage } from './narrow';
 import { clampDrawerWidth, clampPanelWidth, loadPanelPrefs, savePanelPrefs, type PanelPrefs } from './panel/registry';
 import { loadView, saveView, type ListView } from './terminal-rows';
 import { tellChange } from './change-listeners';
@@ -249,6 +250,8 @@ export interface AppStore {
   /** Opens a section's drawer for a row; `null` closes whatever is open. */
   openDrawer: (drawer: { section: string; kind: string; id: string; part?: string } | null) => void;
   showSession: (sessionId: string) => void;
+  /** Goes to a terminal because it was pressed: on its canvas, or at a phone's width by itself in this tab. */
+  goToTerminal: (sessionId: string) => void;
   /** A terminal has the keyboard: nothing is on its way any more. */
   settled: () => void;
   /** A request to show a session is used once: forget it, unless a newer one has replaced it. */
@@ -323,7 +326,8 @@ export const useApp = create<AppStore>((set, get) => ({
   notice: null,
   parkedHere: [],
   side: loadPanelPrefs(),
-  listView: loadView(),
+  // At a phone's width there are no canvas tabs to choose by: the list begins with the terminals of every canvas.
+  listView: narrowPage() ? { ...loadView(), filters: loadView().filters.filter((id) => id !== 'scope') } : loadView(),
   drawer: null,
   show: null,
   settleUntil: 0,
@@ -572,7 +576,19 @@ export const useApp = create<AppStore>((set, get) => ({
     rememberCanvas(canvasId, projectId ?? undefined);
     sayViewing(canvasId);
   },
-  showSession: (sessionId) => set((state) => ({ show: { sessionId, tick: (state.show?.tick ?? 0) + 1 }, settleUntil: Date.now() + SETTLE_MS })),
+  goToTerminal: (sessionId) => {
+    // At a phone's width a terminal on the canvas is wider than the window: one that is pressed is opened by itself,
+    // in this tab, where it has the whole window and the keys a phone lacks. One that is parked or ended has no such page to be useful in.
+    const session = get().whole?.sessions.find((one) => one.id === sessionId);
+    if (narrowPage() && session?.state === 'open') {
+      location.assign(terminalHref(sessionId));
+      return;
+    }
+    get().showSession(sessionId);
+  },
+  showSession: (sessionId) => {
+    set((state) => ({ show: { sessionId, tick: (state.show?.tick ?? 0) + 1 }, settleUntil: Date.now() + SETTLE_MS }));
+  },
   settled: () => set({ settleUntil: 0 }),
   shown: (tick) => set((state) => (state.show?.tick === tick ? { show: null } : {})),
 }));
@@ -704,6 +720,13 @@ let events: ReturnType<typeof subscribeToEvents> | null = null;
  * another device. The server refuses them from there anyway; this only keeps the page from offering them.
  */
 export const atThisComputer = (state: Pick<AppStore, 'here'>): boolean => state.here;
+
+/**
+ * Whether this page only looks at the server shown (its device is a watcher there). The one question a control that
+ * writes something asks before it is drawn; one that runs a command asks `useOffered` in `commands.ts` instead.
+ * Leaving a control out is for the page's clarity: the server is what refuses.
+ */
+export const useWatching = (): boolean => useApp((s) => s.watching);
 
 /** What `startSync` does at its start, done again at once: after this browser was signed in with a code. */
 let syncNow: (() => Promise<void>) | null = null;

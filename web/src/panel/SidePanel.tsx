@@ -2,6 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { runCommand } from '../commands';
 import { hint } from '../shortcuts';
 import { useApp } from '../store';
+import { useNarrowPage } from '../narrow';
 import { DRAWER_MAX_WIDTH, DRAWER_MIN_WIDTH, PANEL_STRIP_WIDTH, panelSections, sectionById, subscribeToSections, type PanelSection } from './registry';
 import { IconButton, StateDot, Switcher } from '../ui';
 import './sections';
@@ -16,7 +17,9 @@ export function SidePanel() {
   const sections = useSyncExternalStore(subscribeToSections, panelSections);
   useApp((s) => s.settings.shortcuts);
 
-  if (!prefs.open) {
+  // At a phone's width the panel is the screen: there is no rail to fold to, and nothing beside it.
+  const narrow = useNarrowPage();
+  if (!prefs.open && !narrow) {
     return (
       <aside className="side-panel collapsed" style={{ width: PANEL_STRIP_WIDTH }} aria-label="Side panel" data-part="side-panel" data-testid="side-panel">
         <IconButton className="rail-open" label="Show the side panel" aria-expanded={false} title={hint('panel.toggle', 'Show the side panel')} onClick={() => runCommand('panel.toggle')} data-testid="panel-fold">

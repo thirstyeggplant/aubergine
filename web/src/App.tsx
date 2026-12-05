@@ -8,7 +8,7 @@ import { startShortcuts } from './shortcuts';
 import { startSync, terminalPage, useApp } from './store';
 import { TerminalPage } from './TerminalPage';
 import { TabBar } from './TabBar';
-import { useCanvasView } from './canvas-view';
+import { useCanvasViewShown } from './canvas-view';
 import { SidePanel } from './panel/SidePanel';
 import { Away } from './Away';
 import { TagDialog } from './TagDialog';
@@ -28,7 +28,7 @@ export function App() {
   const runtime = useApp((s) => s.runtime);
   const canvasId = useApp((s) => s.canvasId);
   const page = useApp((s) => s.page);
-  const canvasView = useCanvasView();
+  const canvasView = useCanvasViewShown();
   // Everything drawn is of the server shown: drawn afresh for another, so that nothing of the one before is left.
   const server = useApp((s) => s.server);
 

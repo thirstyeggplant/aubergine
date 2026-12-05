@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { MAX_FIELDS, fieldFromLine, lineOfField, showControl, type FieldInput, type TerminalField } from '@aubergine/shared';
 import { api, isSuperseded } from '../api';
 import { WithLinks } from '../links/LinkChip';
-import { useApp } from '../store';
+import { useApp, useWatching } from '../store';
 import { FoldHeading, MenuButton, MenuItem } from '../ui';
 import { fieldsAfter, moved } from './fields-model';
 
@@ -36,6 +36,8 @@ export function FieldsPart({ sessionId, typing, onTyping, folded = false, onFold
       setProblem(null);
     }
   }, [folded]);
+  // A watcher reads the fields: the menu of each, a suggestion's Use this and Add a field are left out.
+  const watching = useWatching();
   const close = (): void => {
     setMode(null);
     setProblem(null);
@@ -94,6 +96,7 @@ export function FieldsPart({ sessionId, typing, onTyping, folded = false, onFold
             </>
           )}
         </span>
+        {!watching && (
         <MenuButton more label={`More for ${showControl(field.label)}`} testid="field-more" menuTestid="field-menu" className="link-menu" againstWindow>
           <MenuItem onClick={() => open({ kind: 'edit', label: field.label }, lineOfField(field))} data-testid="field-edit">
             Edit…
@@ -121,7 +124,8 @@ export function FieldsPart({ sessionId, typing, onTyping, folded = false, onFold
             Remove
           </MenuItem>
         </MenuButton>
-        {field.suggested && (
+        )}
+        {field.suggested && !watching && (
           <p className="fields-suggested" data-testid="field-suggested">
             <span>
               The agent would set it to <strong>{showControl(field.suggested.value)}</strong>.
@@ -143,7 +147,7 @@ export function FieldsPart({ sessionId, typing, onTyping, folded = false, onFold
         <div className="fields-body" id={`fields-${sessionId}`}>
           {fields.length === 0 ? (
             <p className="fields-none" data-testid="fields-none">
-              No fields yet: a ticket, an owner, an environment, whatever you track about this terminal.
+              {watching ? 'No fields.' : 'No fields yet: a ticket, an owner, an environment, whatever you track about this terminal.'}
             </p>
           ) : (
             <dl className="ui-facts" data-testid="fields-list">
@@ -187,7 +191,7 @@ export function FieldsPart({ sessionId, typing, onTyping, folded = false, onFold
                 Cancel
               </button>
             </form>
-          ) : full ? (
+          ) : watching ? null : full ? (
             <p className="fields-full" data-testid="fields-full">
               A terminal has at most {MAX_FIELDS} fields: remove one to add another.
             </p>
