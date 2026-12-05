@@ -2054,8 +2054,8 @@ test('the side panel shows one section at a time with all of its height, says ho
     ['layout-flat-typed', 'menuitemradio', 'Flat, last typed in'],
     ['layout-flat-name', 'menuitemradio', 'Flat, by name'],
   ]);
-  // "One line per terminal" comes after them.
-  expect((await menuLines()).slice(-7)).toEqual([...layoutLines, 'list-density']);
+  // "One line per terminal" comes after them, and then the line that puts a canvas's terminals back in its own order.
+  expect((await menuLines()).slice(-8)).toEqual([...layoutLines, 'list-density', 'list-order-reset']);
   await expect(checkedLayout).toHaveCount(1);
   await expect(checkedLayout).toHaveAttribute('data-testid', 'layout-canvas');
   const linesBefore = await menuLines();
@@ -8715,4 +8715,68 @@ test('a watcher: a page linked with a look-only code shows the server, says it i
   await expect(page.getByText('its device there is revoked')).toBeVisible();
   await expect(page.getByTestId('watching')).toHaveCount(0);
   expect(atSecond('device', 'list')).toMatch(/Board +Ada +page \S+, watcher +revoked/);
+});
+
+test('dragging arranges: a terminal dropped on another in the list stands before or after it and stays there, the Filter menu puts the canvas\'s order back, and a canvas tab dropped on a tab lands on the side it was dropped on', async ({ page }) => {
+  const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+  await page.goto(`/auth?token=${token}`);
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+  const selectedTab = page.locator('[data-testid="tab"][aria-selected="true"]');
+  const before = (await selectedTab.getAttribute('data-canvas')) ?? '';
+  await page.getByRole('button', { name: 'New canvas' }).click();
+  await expect(selectedTab).not.toHaveAttribute('data-canvas', before);
+  const made = (await selectedTab.getAttribute('data-canvas')) ?? '';
+  const rows = page.getByTestId('list-row');
+  for (let count = 1; count <= 3; count += 1) {
+    await page.getByTestId('toolbar-new-terminal').click();
+    await expect(rows).toHaveCount(count);
+  }
+  const listed = (): Promise<(string | null)[]> => rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-session')));
+  const [a, b, c] = await listed();
+  const rowOf = (id: string | null | undefined) => page.locator(`[data-testid="list-row"][data-session="${id}"]`);
+  const height = (await rowOf(a).boundingBox())?.height ?? 0;
+
+  // The last onto the upper half of the first: it stands before it.
+  await rowOf(c).dragTo(rowOf(a), { sourcePosition: { x: 60, y: 10 }, targetPosition: { x: 60, y: 6 } });
+  await expect.poll(listed).toEqual([c, a, b]);
+  // The first onto the lower half of the last: it stands after it.
+  await rowOf(c).dragTo(rowOf(b), { sourcePosition: { x: 60, y: 10 }, targetPosition: { x: 60, y: height - 6 } });
+  await expect.poll(listed).toEqual([a, b, c]);
+  await rowOf(b).dragTo(rowOf(a), { sourcePosition: { x: 60, y: 10 }, targetPosition: { x: 60, y: 6 } });
+  await expect.poll(listed).toEqual([b, a, c]);
+
+  // It is the server's: the same after the page is loaded again.
+  await page.reload();
+  await expect(rows).toHaveCount(3);
+  await expect.poll(listed).toEqual([b, a, c]);
+
+  // The Filter menu puts them back as they stand on the canvas, and then has nothing to put back.
+  await page.getByTestId('list-more').click();
+  await page.getByTestId('list-order-reset').click();
+  await expect.poll(listed).toEqual([a, b, c]);
+  if (!(await page.getByTestId('list-order-reset').isVisible())) await page.getByTestId('list-more').click();
+  await expect(page.getByTestId('list-order-reset')).toBeDisabled();
+  await page.keyboard.press('Escape');
+
+  // A canvas tab: the new one, last in the row, onto the left half of the tab before it, and back onto its right half.
+  const tabs = page.getByTestId('tab');
+  const tabOrder = (): Promise<(string | null)[]> => tabs.evaluateAll((els) => els.map((el) => el.getAttribute('data-canvas')));
+  const start = await tabOrder();
+  expect(start.at(-1)).toBe(made);
+  const neighbour = start.at(-2) ?? '';
+  const tabOf = (id: string) => page.locator(`[data-testid="tab"][data-canvas="${id}"]`);
+  await tabOf(made).dragTo(tabOf(neighbour), { targetPosition: { x: 4, y: 8 } });
+  await expect.poll(tabOrder).toEqual([...start.slice(0, -2), made, neighbour]);
+  // A tab's width changes with what it shows, so the far half is found once the dragged tab is over it.
+  const boxOf = async (id: string) => (await tabOf(id).boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  const from = await boxOf(made);
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  let to = await boxOf(neighbour);
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 });
+  to = await boxOf(neighbour);
+  await page.mouse.move(to.x + to.width - 4, to.y + to.height / 2, { steps: 3 });
+  await expect(tabOf(neighbour)).toHaveClass(/drop-after/);
+  await page.mouse.up();
+  await expect.poll(tabOrder).toEqual(start);
 });

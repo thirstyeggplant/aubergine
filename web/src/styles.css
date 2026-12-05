@@ -107,6 +107,19 @@ code {
 .tab.dragging {
   opacity: 0.5;
 }
+/* Where a dragged tab would land: a line of the accent on that side of the tab it is over. */
+.tab.drop-before {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.tab.drop-after {
+  box-shadow: inset -2px 0 0 var(--accent);
+}
+.tabbar.is-column .tab.drop-before {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+.tabbar.is-column .tab.drop-after {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
 .tab-name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1700,6 +1713,16 @@ kbd.kept {
 .list-row {
   cursor: pointer;
   overflow: visible;
+}
+/* A row dragged to another place among its canvas's terminals, and the line where it would land. */
+.list-row.drop-dragging {
+  opacity: 0.5;
+}
+.list-row.drop-before {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+.list-row.drop-after {
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 .list-main,
 .list-detail {

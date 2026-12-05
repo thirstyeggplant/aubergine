@@ -30,6 +30,7 @@ import {
   type AppState,
   type Layout,
   GroupColor,
+  TerminalOrder,
 } from './entities';
 import { ApiToken } from './tokens';
 import { Device } from './devices';
@@ -50,7 +51,13 @@ import { Run, Workflow } from './workflows';
  */
 /** What can be changed about a canvas itself. */
 export const CanvasChanges = z
-  .object({ name: CanvasName, color: NodeColor, order: z.number().finite(), labels: Labels })
+  .object({
+    name: CanvasName,
+    color: NodeColor,
+    order: z.number().finite().describe('Its place among the tabs; lower comes first.'),
+    terminalOrder: TerminalOrder.describe('Its terminals in the order the list shows them. One left out follows these, in reading order; an empty list is reading order again.'),
+    labels: Labels,
+  })
   .partial();
 export type CanvasChanges = z.infer<typeof CanvasChanges>;
 
