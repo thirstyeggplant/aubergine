@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DOCUMENT_EXCERPT_MAX, documentExcerpt, documentNote, documentNotes, documentRowMatches, type DocumentListed } from '@aubergine/shared';
-import { documentWhen, lengthWords, shownDocuments } from './documents';
+import { cutShort, documentWhen, lengthWords, shownDocuments } from './documents';
 
 describe('what a row says of a document', () => {
   it('says its length in words', () => {
@@ -48,7 +48,11 @@ describe('searching the documents', () => {
     expect(shownDocuments(rows, 'plan', null).map((r) => r.title)).toEqual(['A plan']);
     // The server also found a document by what it says.
     const found = [row('A plan', 'planner'), row('Notes', 'reviewer', '…the plan was kept…')];
-    expect(shownDocuments(rows, 'plan', { rows: found, cutShort: false })).toBe(found);
+    expect(shownDocuments(rows, 'plan', { rows: found })).toBe(found);
+    expect(cutShort({ rows: found })).toBe(false);
+    // A document the server did not read is listed, and that is said.
+    expect(cutShort({ rows: [...found, { ...row('Old', 'archivist'), notRead: true }] })).toBe(true);
+    expect(cutShort(null) || cutShort('failed')).toBe(false);
     // Where it could not be asked, the rows that match stay.
     expect(shownDocuments(rows, 'plan', 'failed').map((r) => r.title)).toEqual(['A plan']);
   });

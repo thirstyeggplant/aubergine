@@ -557,7 +557,7 @@ export const ROUTES = {
     tag: 'Documents',
     summary: 'List the documents that were handed in',
     description:
-      'For the owner only: no token and no session can do this, whatever its scopes. The newest first, without their text. One whose session was ended is still listed. With `q`, only the documents whose title, terminal name or text holds that text, whatever the capitals: a plain comparison, not a pattern. A row whose text matched has an `excerpt` around the first match. The search reads a bounded amount of text, the newest documents first, and the answer says `cutShort` when it did not read every document; nothing is indexed.',
+      'For the owner only: no token and no session can do this, whatever its scopes. The newest first, without their text. One whose session was ended is still listed. With `q`, only the documents whose title, terminal name or text holds that text, whatever the capitals: a plain comparison, not a pattern. A row whose text matched has an `excerpt` around the first match. One search reads a bounded amount of text, the newest documents first: a document it did not read is listed all the same, with `notRead`, since whether it matches cannot be told. Nothing is indexed.',
     action: 'documents.read',
     query: PageQuery.extend({ q: DocumentSearch.optional().describe('Only documents whose title, terminal name or text holds this, whatever the capitals. At most 100 characters.') }),
     response: DocumentList,

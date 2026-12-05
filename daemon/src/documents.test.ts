@@ -288,8 +288,8 @@ describe('searching documents', () => {
     // In a title: the row, and no excerpt, since its text does not hold it.
     const byTitle = await asOwner('GET', q('parser'));
     expect(byTitle.status, JSON.stringify(byTitle.body)).toBe(200);
-    expect(byTitle.body.items.map((d: DocumentListed) => [d.title, d.excerpt])).toEqual([['Plan for the Parser', undefined]]);
-    expect(byTitle.body.cutShort).toBe(false);
+    expect(byTitle.body.items.map((d: DocumentListed) => [d.title, d.excerpt, d.notRead])).toEqual([['Plan for the Parser', undefined, undefined]]);
+    expect(Object.keys(byTitle.body)).toEqual(['items', 'nextCursor']);
 
     // In the text: one line around it, with breaks and control characters as spaces, cut at both ends, and never the text itself.
     const byText = await asOwner('GET', q('TOKENIZER'));
@@ -310,7 +310,6 @@ describe('searching documents', () => {
     // The list without a search is as it was: no excerpt, nothing said of a search.
     const plain = await asOwner('GET', '/v1/documents');
     expect(plain.body.items).toHaveLength(2);
-    expect(plain.body.cutShort).toBeUndefined();
     expect(plain.body.items.every((d: DocumentListed) => d.excerpt === undefined)).toBe(true);
     // A search is paged like the list.
     const page = await asOwner('GET', q('profil', '&limit=1'));
@@ -334,7 +333,7 @@ describe('searching documents', () => {
     }
   });
 
-  it('reads a bounded amount of text, the newest first, and says when it was cut short', async () => {
+  it('reads a bounded amount of text, the newest first, and says of each document it did not read that it did not', async () => {
     const session = await make({ name: 'writer' });
     const documents = new Documents(sessions);
     const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 5));
@@ -345,19 +344,24 @@ describe('searching documents', () => {
     await documents.add(session.id, { title: 'New', text: `A needle. ${'x'.repeat(90)}` }, 'agent');
 
     const whole = documents.search(null, 'needle');
-    expect(whole.cutShort).toBe(false);
-    expect(whole.rows.map((row) => [row.title, row.excerpt !== undefined])).toEqual([
-      ['New', true],
+    expect(whole.map((row) => [row.title, row.excerpt !== undefined, row.notRead])).toEqual([
+      ['New', true, undefined],
+      ['Old', true, undefined],
+      ['Older, with the needle in its title', true, undefined],
+    ]);
+    // Room for the text of one document: the others are not read, and are listed as not read, whatever they are called.
+    const cut = documents.search(null, 'needle', 150);
+    expect(cut.map((row) => [row.title, row.excerpt !== undefined, row.notRead])).toEqual([
+      ['New', true, undefined],
+      ['Old', false, true],
+      ['Older, with the needle in its title', false, true],
+    ]);
+    // So with nothing found in what was read, what was not read is still there to be seen.
+    expect(documents.search(null, 'no such words', 150).map((row) => [row.title, row.notRead])).toEqual([
       ['Old', true],
       ['Older, with the needle in its title', true],
     ]);
-    // Room for the text of one document: the others are matched by what a row holds alone.
-    const cut = documents.search(null, 'needle', 150);
-    expect(cut.cutShort).toBe(true);
-    expect(cut.rows.map((row) => [row.title, row.excerpt !== undefined])).toEqual([
-      ['New', true],
-      ['Older, with the needle in its title', false],
-    ]);
+    expect(documents.search(null, 'no such words')).toEqual([]);
     // Nothing of a search is kept: the list is as it was.
     expect(JSON.stringify(documents.list(null))).not.toContain('excerpt');
   });

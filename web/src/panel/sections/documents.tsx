@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { DOCUMENT_SEARCH_MAX, documentNotes, showControl, type DocumentDetail } from '@aubergine/shared';
 import { api, isSuperseded } from '../../api';
-import { documentWhen, lengthWords, shownDocuments, useDocuments } from '../../documents';
+import { cutShort, documentWhen, lengthWords, shownDocuments, useDocuments } from '../../documents';
 import { Markdown } from '../../markdown/Markdown';
 import { Segmented } from '../../ui';
 import { currentProjectId, useApp } from '../../store';
@@ -57,9 +57,9 @@ function DocumentsSection() {
               What the documents say could not be searched. These match by title or terminal.
             </p>
           )}
-          {searching && found !== null && found !== 'failed' && found.cutShort && (
+          {searching && cutShort(found) && (
             <p className="documents-search-says" data-testid="documents-search-cut">
-              Not every document was read through: a search reads a bounded amount, the newest first. The older ones match by title or terminal only.
+              Not every document was read through: a search reads a bounded amount, the newest first. The ones it did not read are listed too, and say so.
             </p>
           )}
         </div>
@@ -91,7 +91,13 @@ function DocumentsSection() {
                   ▤
                 </span>
                 <span className="runs-name">{document.title}</span>
-                {document.excerpt !== undefined ? (
+                {document.notRead === true ? (
+                  <span className="runs-where" data-testid="documents-not-read">
+                    {document.sessionName}
+                    {' · '}
+                    Not read through
+                  </span>
+                ) : document.excerpt !== undefined ? (
                   <span className="runs-where" title={`${document.sessionName} · ${documentWhen(document.at, now)}`} data-testid="documents-excerpt">
                     {showControl(document.excerpt)}
                   </span>

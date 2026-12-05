@@ -16,7 +16,10 @@ import { api, forgetOnSwitch } from './api';
 export const SEARCH_WAIT_MS = 250;
 
 /** What a search of the server came to: nothing yet, what it found, or that it could not be asked. */
-export type Found = { rows: DocumentListed[]; cutShort: boolean } | 'failed' | null;
+export type Found = { rows: DocumentListed[] } | 'failed' | null;
+
+/** Whether the server left some documents unread: it reads a bounded amount, and lists what it did not read. */
+export const cutShort = (found: Found): boolean => found !== null && found !== 'failed' && found.rows.some((row) => row.notRead === true);
 
 /**
  * The rows to draw: all of them without a search; with one, what the server found for it, and until that is here
@@ -53,7 +56,7 @@ function askServer(): void {
   api.searchDocuments(q).then(
     (page) => {
       // An answer to a search that is not the one typed any more is dropped.
-      if (mine === searched) useDocuments.setState({ found: { rows: page.items, cutShort: page.cutShort === true } });
+      if (mine === searched) useDocuments.setState({ found: { rows: page.items } });
     },
     () => {
       if (mine === searched) useDocuments.setState({ found: 'failed' });
