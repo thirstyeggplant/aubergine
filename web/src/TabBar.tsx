@@ -7,7 +7,7 @@ import { colorClass, colorStyle } from './color';
 import { runCommand } from './commands';
 import { hint } from './shortcuts';
 import { useApp } from './store';
-import { CANVAS_VIEWS, setCanvasView, useCanvasColumnFolded, useCanvasView, type CanvasView } from './canvas-view';
+import { CANVAS_VIEWS, setCanvasView, useCanvasColumnFolded, useCanvasViewShown, type CanvasView } from './canvas-view';
 import { IconButton, Switcher } from './ui';
 
 /**
@@ -58,7 +58,7 @@ export function TabBar() {
   const setCanvas = useApp((s) => s.setCanvas);
   useApp((s) => s.settings.shortcuts);
   const askToCloseCanvas = useApp((s) => s.askToCloseCanvas);
-  const view = useCanvasView();
+  const view = useCanvasViewShown();
   const columnFolded = useCanvasColumnFolded();
   const [renaming, setRenaming] = useState<{ id: string; text: string } | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
