@@ -492,7 +492,9 @@ export interface TerminalAction {
  */
 export function terminalActions(session: Row['session'], where: { here: boolean; parked: boolean; canMove: boolean; hasNotes: boolean; desktop: boolean }): TerminalAction[] {
   const exited = session.state === 'exited';
-  if (!where.here) return [{ key: 'details', label: 'Details' }, { key: 'go', label: where.parked ? 'Restore to this canvas' : 'Go to it', testid: 'row-restore' }];
+  // Ending is offered where the terminal is at hand: on this canvas, or parked. One on another canvas is gone to first.
+  const end: TerminalAction[] = exited ? [] : [{ key: 'end', label: 'End terminal…', testid: 'row-end', command: 'terminal.end' }];
+  if (!where.here) return [{ key: 'details', label: 'Details' }, { key: 'go', label: where.parked ? 'Restore to this canvas' : 'Go to it', testid: 'row-restore' }, ...(where.parked ? end : [])];
   return [
     { key: 'details', label: 'Details' },
     { key: 'rename', label: 'Rename', command: 'terminal.rename' },
@@ -503,6 +505,7 @@ export function terminalActions(session: Row['session'], where: { here: boolean;
     ...(exited ? [] : [{ key: 'tab', label: 'Open in new browser tab', testid: 'row-open-tab', command: 'terminal.openInNewTab' as const }]),
     ...(where.canMove ? [{ key: 'move', label: 'Move to canvas…', command: 'terminal.moveToCanvas' as const }] : []),
     { key: 'park', label: exited ? 'Remove' : 'Park', command: 'terminal.park' },
+    ...end,
   ];
 }
 

@@ -550,7 +550,8 @@ export class Queue {
         // Made for a task nobody was there for: unheard from the start, before its run is on record.
         if (task.unattended) this.unheard.add(sessionId);
       }
-      task = await this.apply(task, { type: 'take', sessionId });
+      // Asked for again: making a terminal takes a while, and the task may have been changed or taken away meanwhile.
+      task = await this.apply(this.find(taskId), { type: 'take', sessionId });
       const by = { kind: 'person' as const };
       // A new agent is told in its first prompt; one that is there already by the fixed sentence, where an agent is seen in front.
       const input = { sessionId, inputs: { task: taskText(task) }, replace: false, typeKickoff: !onNew };

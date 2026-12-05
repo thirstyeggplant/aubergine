@@ -270,7 +270,7 @@ export function applyEvent(state: AppState, event: ChangeEvent): AppState {
     case 'session.parked':
       return state.sessions.some((s) => s.id === event.sessionId && s.state === 'parked') ? state : park(state, event.sessionId);
     case 'session.restored':
-      return patchSession(placeNode(state, event.canvasId, event.node), event.sessionId, { state: 'open', parkedFrom: null, peopleOnly: false, typedBy: null, recap: null });
+      return patchSession(placeNode(state, event.canvasId, event.node), event.sessionId, { state: 'open', parkedFrom: null });
     case 'session.moved':
       return placeNode(state, event.canvasId, event.node);
     case 'session.restarted':

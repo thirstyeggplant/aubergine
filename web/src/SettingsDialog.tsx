@@ -3,6 +3,7 @@ import { AppearancePart } from './appearance/AppearancePart';
 import { NotifySwitch } from './AttentionQueue';
 import { api, isSuperseded } from './api';
 import { keepBarOpen, useBarKeptOpen } from './bar-open';
+import { useSoundWanted, wantSound } from './sound';
 import { BAR_PLACES, BAR_PLACE_WORDS, placeBar, placeFrom, useBarPlace } from './bar-place';
 import { setOpenNew } from './desktop';
 import { DevicesPart } from './devices/Devices';
@@ -24,6 +25,7 @@ export function SettingsDialog() {
   const openNew = useApp((s) => s.settings.desktop.openNew);
   const remind = useApp((s) => s.settings.describe.remind);
   const barOpen = useBarKeptOpen();
+  const sound = useSoundWanted();
   const barAt = useBarPlace();
   const here = useApp(atThisComputer);
   const at = useApp((s) => s.settingsAt);
@@ -66,6 +68,16 @@ export function SettingsDialog() {
           </p>
         )}
         <AppearancePart />
+        <section>
+          <h3>When a terminal needs you</h3>
+          <p className="help-setting">
+            <label className="ui-check">
+              <input type="checkbox" checked={sound} onChange={(e) => wantSound(e.target.checked)} data-testid="settings-sound" />
+              <span>Play a short sound</span>
+            </label>
+          </p>
+          <p className="ui-meta">Two notes when a terminal starts waiting for you, one when its agent has finished, unless you are typing in that terminal. Only while this page is open. This browser remembers it.</p>
+        </section>
         <section>
           <h3>Canvas</h3>
           <p className="help-setting">

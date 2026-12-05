@@ -63,6 +63,8 @@ main() {
         say "$config was left as it is, and does not name $address. Add it by hand under \"access\": { \"addresses\": [...] }, then restart."
       fi
     else
+      # Only this file and its folder are made private: the server and its shells keep the umask they were given.
+      before=$(umask)
       umask 077
       if [ ! -d "$data" ]; then
         mkdir -p "$(dirname "$data")"
@@ -77,6 +79,7 @@ main() {
         say "$config appeared while it was being written; it was left as it is."
       fi
       rm -f "$tmp"
+      umask "$before"
     fi
   fi
 

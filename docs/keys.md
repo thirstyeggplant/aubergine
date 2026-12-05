@@ -20,7 +20,7 @@ This file records what is known about the first, how it was found out, and what 
 The default keys were therefore chosen from what browsers document, and every one of them can be changed or removed in `config.json`. They come in two kinds:
 
 - **Keys of Aubergine's own** (⌃⌘ chords on macOS, Ctrl+Shift chords elsewhere), chosen so that no browser is known to use them.
-- **The keys browsers use for their own tabs** (Ctrl+Tab, ⌘1 and so on), bound to canvases as well. Status: *bound; delivered only where the browser allows; not measured.* In an installed app window there are no browser tabs and they are expected to arrive. In a browser tab the browser usually takes them first, and then the page never knows. Binding them costs nothing either way.
+- **The keys browsers use for their own tabs** (Ctrl+Tab, ⌘1, ⌘T and so on), bound to canvases as well. Status: *bound; delivered only where the browser allows; not measured.* In an installed app window there are no browser tabs and they are expected to arrive. In a browser tab the browser usually takes them first, and then the page never knows. Binding them costs nothing either way.
 
 Anything is also reachable from the palette (⌘K, or Ctrl+Shift+K), which needs only keys that every browser delivers: with it open and nothing typed, `1` to `9` go to a canvas and `[` and `]` to the previous and next one.
 
@@ -79,6 +79,7 @@ Linux and Windows (**entirely untested**):
 | Ctrl+Tab, Ctrl+Shift+Tab | next, previous canvas | yes |
 | ⇧⌘] and ⇧⌘[, ⌥⌘→ and ⌥⌘← (macOS) | next, previous canvas | yes |
 | ⌘1 to ⌘9 (macOS) | canvas by number | yes |
+| ⌘T (macOS), Ctrl+Shift+T (Linux, Windows) | new canvas | yes |
 | Ctrl+PageDown, Ctrl+PageUp | next, previous canvas | no: Ctrl with a key may mean something to a program |
 | Ctrl+1 to Ctrl+9 (Linux, Windows) | canvas by number | no, for the same reason |
 
@@ -95,6 +96,7 @@ macOS: all hold Control and Command together, except the palette.
 | ⌘K | palette | a terminal never passes ⌘ chords to its program; not a browser shortcut in the browsers looked at |
 | ⌃⌘← ⌃⌘→ ⌃⌘↑ ⌃⌘↓ | terminal to the left, right, above, below | no documented browser or system use; plain ⌃ with an arrow belongs to the system, and ⌥⌘ with an arrow to browser tabs |
 | ⌃⌘[ and ⌃⌘] | previous and next canvas | plain ⌘[ and ⌘] are back and forward, ⇧⌘[ and ⇧⌘] are browser tabs |
+| ⌃⌘T | new canvas | no documented use; plain ⌘T is the browser's new tab, and ⌃T belongs to the shell |
 | ⌃⌘. | leave the terminal | no documented use |
 | ⌃⌘J | next waiting session | no documented use |
 
@@ -108,6 +110,7 @@ Linux and Windows: all hold Ctrl and Shift together, the pair terminals have lon
 | Ctrl+Shift+arrows | terminal to the left, right, above, below |
 | Ctrl+Shift+[ and Ctrl+Shift+] | previous and next canvas |
 | Ctrl+Shift+. | leave the terminal |
+| (none) | new canvas: Ctrl+Shift+T is bound, but a browser tab keeps it to reopen a closed tab, so it is in the table of the browser's tab keys above |
 | (none) | next waiting session: nothing free is known, so it is left to the palette |
 
 Status of every row: **untested.** Known risks to check first: desktop environments that use Ctrl+Shift with arrows or with punctuation for input methods or window management.

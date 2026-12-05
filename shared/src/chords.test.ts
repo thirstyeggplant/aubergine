@@ -12,6 +12,13 @@ const press = (key: string, code: string, modifiers: Partial<KeyPress> = {}): Ke
 });
 
 describe('parseChord', () => {
+  it('takes no name every object has for a modifier or a key', () => {
+    for (const word of ['constructor', '__proto__', 'toString']) {
+      expect(() => parseChord(`${word}+k`)).toThrow(ChordError);
+      expect(() => parseChord(`ctrl+${word}`)).toThrow(ChordError);
+    }
+  });
+
   it('reads modifiers in any order and under their other names', () => {
     expect(chordId(parseChord('cmd+ctrl+left'))).toBe('Ctrl+Meta+ArrowLeft');
     expect(chordId(parseChord('Option+Shift+k'))).toBe('Alt+Shift+K');

@@ -56,6 +56,7 @@ describe('announcement', () => {
     const waiting = { state: 'waiting' as const, message: 'Allow the edit?', at: '2026-01-01T11:00:00.000Z' };
     expect(announcement({ type: 'session.attention', sessionId: b.id, attention: waiting }, all)).toEqual({
       sessionId: b.id,
+      kind: 'waiting',
       title: 'b is waiting for you',
       body: 'Allow the edit?',
     });

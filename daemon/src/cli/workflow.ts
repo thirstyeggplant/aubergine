@@ -617,7 +617,7 @@ async function runInSession(command: Extract<WorkflowCommand, { action: 'brief' 
         const now = await client.getSessionRun({ sessionId });
         const elementId = command.element !== null ? resolveElement(now.elements, command.element) : now.run.currentElementId;
         if (elementId === null) {
-          print(now.text);
+          print(showControl(now.text));
           return 1;
         }
         const output = command.output !== null ? jsonOf(await deps.readText(command.output), 'The output') : undefined;
@@ -633,7 +633,7 @@ async function runInSession(command: Extract<WorkflowCommand, { action: 'brief' 
       }
       case 'goto': {
         const now = await client.getSessionRun({ sessionId });
-        print((await client.reportSessionRun({ sessionId, body: { type: 'goto', elementId: resolveElement(now.elements, command.element) } })).text);
+        print(showControl((await client.reportSessionRun({ sessionId, body: { type: 'goto', elementId: resolveElement(now.elements, command.element) } })).text));
         return 0;
       }
       case 'pause':
@@ -647,7 +647,7 @@ async function runInSession(command: Extract<WorkflowCommand, { action: 'brief' 
   } catch (error) {
     if (!(error instanceof AubergineError)) throw error;
     // Said plainly, for whoever typed it: an agent reads this and acts on it.
-    print(error.code === 'network' ? `The Aubergine server is not answering on ${deps.env[SESSION_ENV.url]}.` : error.message);
+    print(error.code === 'network' ? `The Aubergine server is not answering on ${deps.env[SESSION_ENV.url]}.` : showControl(error.message));
     return 1;
   }
 }

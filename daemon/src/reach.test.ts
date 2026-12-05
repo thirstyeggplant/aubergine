@@ -675,8 +675,11 @@ describe('a stranger from outside', () => {
       expect(routes.map((r) => `${r.method} ${r.url}`)).toContain(wanted);
     }
     const answered: string[] = [];
-    for (const route of routes) {
-      const url = filled(route.url);
+    // The same address written another way: the router decodes it, so it is answered by the same route and must be refused the same.
+    const encoded = (url: string): string => url.replace(/^\/([a-z])/, (_, letter: string) => `/%${letter.charCodeAt(0).toString(16)}`);
+    expect(encoded('/api/v1/state')).toBe('/%61pi/v1/state');
+    for (const route of routes.flatMap((r) => [{ ...r, as: filled(r.url) }, { ...r, as: encoded(filled(r.url)) }])) {
+      const url = route.as;
       for (const headers of [{ origin: OUTSIDE }, { origin: undefined }, { origin: OUTSIDE, cookie: masterCookie() }, { origin: OUTSIDE, cookie: `${deviceCookieName(port)}=${DEVICE_PREFIX}made-up` }]) {
         const answer = await fromOutside(route.method, url, headers, route.method === 'GET' || route.method === 'DELETE' ? undefined : {});
         expect(answer.status, `${route.method} ${route.url}`).not.toBe(500);

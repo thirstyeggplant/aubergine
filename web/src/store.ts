@@ -1,4 +1,5 @@
 import { showNotification } from './attention';
+import { chime } from './sound';
 import { create } from 'zustand';
 import {
   type ThemeSetting,
@@ -436,13 +437,16 @@ export const useApp = create<AppStore>((set, get) => ({
     // A session has just started waiting: say so on the desktop, if the user asked for that
     // and is not already looking at it.
     const news = announcement(event, app.sessions);
-    if (news && notificationsWanted() && (document.hidden || get().focus?.sessionId !== news.sessionId)) {
+    const elsewhere = news !== null && (document.hidden || get().focus?.sessionId !== news.sessionId);
+    if (news && elsewhere && notificationsWanted()) {
       try {
         new Notification(news.title, { body: news.body, tag: news.sessionId });
       } catch {
         // Notifications are a nicety; never let one break an update.
       }
     }
+    // And with a sound, where this browser was asked for one: the same moment, by the same test.
+    if (news && elsewhere) chime(news.kind);
     const whole = after.whole;
     const next: Partial<AppStore> = { following: after, whole, app: viewOf(whole, get().canvasId, get().app) };
     if (event.type === 'session.closed') {
