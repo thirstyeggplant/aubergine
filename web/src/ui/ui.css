@@ -2410,6 +2410,16 @@ label:is(.wf-inline, .ui-check, .schedule-days label):has(> input:is([type='chec
   box-sizing: border-box;
   width: 100%;
 }
+/* Under the box that adds to the log: whether the entry is a decision. Quiet, on the box's own left edge. */
+.note-add-decision {
+  align-self: flex-start;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-meta);
+  color: var(--text-muted);
+}
+.note-panel.embedded .note-add-decision {
+  padding-left: 0;
+}
 button.note-add-open {
   align-self: flex-start;
   margin-left: calc(-1 * var(--space-3));

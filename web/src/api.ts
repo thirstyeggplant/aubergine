@@ -260,8 +260,9 @@ export const api = guardAll({
     call(SearchResponse, 'GET', `${paths.search}?q=${encodeURIComponent(query)}`),
   revealInSession: (sessionId: string, text: string) =>
     call<void>(null, 'POST', paths.revealInSession(sessionId), { text }),
-  appendNote: (sessionId: string, text: string) =>
-    call(AppendNoteResponse, 'POST', paths.sessionNotes(sessionId), { text }),
+  /** `decision`: the entry is something that was decided, and why; the log of every terminal can list those alone. */
+  appendNote: (sessionId: string, text: string, decision = false) =>
+    call(AppendNoteResponse, 'POST', paths.sessionNotes(sessionId), decision ? { text, kind: 'decision' } : { text }),
   /** Past conversations of the agent in a folder. Read by the server when asked; nothing is kept. */
   history: (folder: string) => call(HistoryList, 'GET', `${paths.history}?folder=${encodeURIComponent(folder)}`),
   historyTranscript: (folder: string, id: string) => call(Transcript, 'GET', `${paths.historyTranscript}?folder=${encodeURIComponent(folder)}&id=${encodeURIComponent(id)}`),

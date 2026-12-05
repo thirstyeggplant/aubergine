@@ -9210,6 +9210,18 @@ test('the log of every terminal: entries from two terminals in one list, the dec
   // The name on an entry opens that terminal's details.
   await section.getByTestId('log-entry').filter({ hasText: 'Kept the old parser' }).getByTestId('log-terminal').click();
   await expect(page.getByTestId('note-drawer').or(page.getByTestId('details-summary')).first()).toBeVisible();
+  // The owner writes a decision there: ticked for that entry alone, the box keeps the keyboard, and it is listed with the others.
+  const inDetails = page.getByTestId('details');
+  await inDetails.getByTestId('details-tab-note').click();
+  await inDetails.getByTestId('note-add-open').click();
+  await inDetails.getByTestId('note-add-decision').check();
+  await expect(inDetails.getByTestId('note-add')).toBeFocused();
+  await page.keyboard.type('Ship the parser as it is.');
+  await page.keyboard.press('Enter');
+  await expect(inDetails.getByTestId('note-entry').last()).toContainText('Ship the parser as it is.');
+  await expect(inDetails.getByTestId('note-entry').last().locator('header')).toContainText('you decided');
+  await expect(inDetails.getByTestId('note-add-decision')).not.toBeChecked();
+  await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   for (const id of made) await page.request.delete(`/v1/sessions/${id}`, { headers: { origin } });
 });

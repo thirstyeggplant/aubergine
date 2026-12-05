@@ -23,7 +23,7 @@ function LogSection() {
       <Segmented label="What is listed" value={choice} options={CHOICES} onChange={setChoice} />
       {lines.length === 0 && (
         <p className="list-empty" data-testid="log-empty">
-          {choice === 'decisions' ? 'What agents decide, and why, will be listed here. An agent marks one with: aubergine note --decision "…"' : 'What you and the agents add to each terminal’s log will be listed here, newest first.'}
+          {choice === 'decisions' ? 'What is decided, and why, will be listed here. You tick “A decision” when you add to a terminal’s log; an agent marks one with: aubergine note --decision "…"' : 'What you and the agents add to each terminal’s log will be listed here, newest first.'}
         </p>
       )}
       {days.map((day, index) => (

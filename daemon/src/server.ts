@@ -1381,7 +1381,8 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
   app.post(paths.sessionNotes(':sessionId'), async (request, reply): Promise<AppendNoteResponse> => {
     const body = parse(AppendNoteRequest, request.body);
     reply.code(201);
-    return { entry: sessions.appendNote(idParam(request, 'sessionId'), { author: 'user', text: body.text }) };
+    // The owner may mark an entry as a decision. The other kinds say what happened or what was asked of an agent, and are not the page's to write.
+    return { entry: sessions.appendNote(idParam(request, 'sessionId'), { author: 'user', text: body.text, ...(body.kind === 'decision' ? { kind: 'decision' as const } : {}) }) };
   });
 
   /* ---------- The public API, under /v1: declared in shared/src/routes.ts, handled in v1.ts ---------- */

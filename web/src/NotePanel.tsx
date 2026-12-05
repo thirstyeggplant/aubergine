@@ -80,6 +80,8 @@ export function NotePanel({
 
   const log = useApp((s) => s.app?.sessions.find((x) => x.id === sessionId)?.noteLog ?? noEntries);
   const [draft, setDraft] = useState('');
+  // Whether the entry being written is a decision: asked for each entry, never remembered.
+  const [deciding, setDeciding] = useState(false);
   const logBox = useRef<HTMLDivElement>(null);
   const logEnd = useRef<HTMLDivElement>(null);
   // Whether the entry that arrives next is one written here just now.
@@ -103,9 +105,12 @@ export function NotePanel({
     if (!entry) return;
     setDraft('');
     wroteOne.current = true;
-    void api.appendNote(sessionId, entry).catch(() => {
+    const decision = deciding;
+    setDeciding(false);
+    void api.appendNote(sessionId, entry, decision).catch(() => {
       wroteOne.current = false;
       setDraft(entry);
+      setDeciding(decision);
     });
   };
 
@@ -273,11 +278,12 @@ export function NotePanel({
         {!watching && (
         <div className="note-add-row">
         {adding ? (
+          <>
           <input
             ref={entryBox}
             className="note-add"
             aria-label="Add to the log"
-            placeholder="Write an entry and press Enter"
+            placeholder={deciding ? 'What was decided, and why. Then press Enter' : 'Write an entry and press Enter'}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
@@ -290,6 +296,11 @@ export function NotePanel({
             }}
             data-testid="note-add"
           />
+          <label className="ui-check note-add-decision" title="Marked as a decision, it is also listed among the decisions in the log of every terminal.">
+            <input type="checkbox" checked={deciding} onChange={(e) => (setDeciding(e.target.checked), entryBox.current?.focus())} data-testid="note-add-decision" />
+            A decision
+          </label>
+          </>
         ) : (
           <button
             type="button"
