@@ -5342,20 +5342,21 @@ test('a terminal\'s own theme: a default for terminals in Settings, one terminal
     await expect(nodes.nth(0).getByTestId('node-menu')).toBeVisible();
     await nodes.nth(0).getByTestId('terminal-theme').focus();
     await page.keyboard.press('Enter');
-    const menu = nodes.nth(0).getByTestId('terminal-theme-menu');
+    const menu = page.getByTestId('terminal-theme-menu');
     await expect(menu).toBeVisible();
     await expect(menu.getByRole('menuitemradio')).toHaveText(['Same as the defaultNow Solarized light', 'Light', 'High contrast light', 'Solarized light', 'Gruvbox light', 'Dark', 'High contrast dark', 'Solarized dark', 'Gruvbox dark', 'Nord', 'Dracula']);
     await expect(menu.getByTestId('terminal-theme-none')).toHaveAttribute('aria-checked', 'true');
     await expect(menu.getByTestId('terminal-theme-none')).toBeFocused();
-    // What hangs from the title is not cut off by the terminal's box: its corners are what is under them.
-    // Where it is and what is under its corners are read in one turn, and waited for: the canvas may still be gliding to
-    // the terminal just made, and the menu moves with it.
+    // It is placed against the window, not inside the terminal: nothing cuts it off or lies over it, the bar over the
+    // canvas included, and it is inside the window. Read in one turn, and waited for: the canvas may still be gliding
+    // to the terminal just made, and the menu moves with it.
     await expect
       .poll(() =>
         menu.evaluate((el) => {
           const box = el.getBoundingClientRect();
           const corners = [[box.x + 4, box.y + 4], [box.x + box.width - 4, box.y + box.height - 4]] as const;
-          return corners.every(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="terminal-theme-menu"]') !== null);
+          const inside = box.x >= 0 && box.y >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+          return inside && el.parentElement === document.body && corners.every(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="terminal-theme-menu"]') !== null);
         }),
       )
       .toBe(true);
@@ -5386,7 +5387,7 @@ test('a terminal\'s own theme: a default for terminals in Settings, one terminal
     await expect(details.getByTestId('details-theme')).toHaveCount(0);
     await page.getByTestId('details-more').click();
     await page.getByTestId('details-menu').getByRole('menuitem', { name: 'Theme…' }).click();
-    const secondMenu = nodes.nth(1).getByTestId('terminal-theme-menu');
+    const secondMenu = page.getByTestId('terminal-theme-menu');
     await expect(secondMenu).toBeVisible();
     await secondMenu.getByTestId('terminal-theme-gruvbox-dark').click();
     await expect.poll(ground(1)).toBe(rgb('#282828'));
@@ -5557,11 +5558,10 @@ test('a theme of your own: a file in the data folder, read again from Settings, 
     await page.keyboard.press('Enter');
     await nodes.first().getByTestId('terminal-theme').focus();
     await page.keyboard.press('Enter');
-    const menu = nodes.first().getByTestId('terminal-theme-menu');
+    const menu = page.getByTestId('terminal-theme-menu');
     await expect(menu.getByTestId('terminal-theme-harbor')).toHaveText('Harbor · yours');
-    // Chosen with the keyboard: the menu is long, and on a machine with terminals open elsewhere the bar over the canvas is wide enough to lie over its last lines.
-    await menu.getByTestId('terminal-theme-harbor').focus();
-    await page.keyboard.press('Enter');
+    // Its last line, pressed: the menu is over the bar over the canvas, however wide that is on a machine with terminals open elsewhere.
+    await menu.getByTestId('terminal-theme-harbor').click();
     await expect(menu).toHaveCount(0);
     await expect(nodes.first().getByTestId('node-body')).toHaveAttribute('data-theme-preview', 'nord');
     await expect(nodes.first().getByTestId('node-body')).toHaveAttribute('data-theme-id', 'harbor');
@@ -5815,7 +5815,7 @@ test('looks by condition: a project draws the page in its own theme only while i
     await page.keyboard.press('Enter');
     await node.getByTestId('terminal-theme').focus();
     await page.keyboard.press('Enter');
-    const menu = node.getByTestId('terminal-theme-menu');
+    const menu = page.getByTestId('terminal-theme-menu');
     await expect(menu.getByTestId('terminal-theme-none')).toHaveText('Same as the defaultNow Solarized light, by the tag looks-prod');
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
