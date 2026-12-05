@@ -54,12 +54,14 @@ import { guideText } from './cli/guide';
 import { parseLibraryCommand, runLibraryCommand } from './cli/library';
 import { parseCopiesCommand, runCopiesCommand } from './cli/copies';
 import { parseDeviceCommand, runDeviceCommand } from './cli/device';
+import { parseDirectoryCommand, runDirectoryCommand } from './cli/directory';
+import { FetchDirectoryJoiner } from './directory-join';
 import { parseSettingsCommand, runSettingsCommand } from './cli/settings';
 import { parseThemeCommand, runThemeCommand } from './cli/theme';
 import { parseCssCommand, runCssCommand } from './cli/css';
 import { parsePluginCommand, runPluginCommand } from './cli/plugin';
 import { parseAskCommand, parseRuleCommand, parseTaskCommand, parseTodoCommand, runQueueCommand } from './cli/queue';
-import { expandHome } from './settings';
+import { accessReport, expandHome } from './settings';
 import { INSIDE_ITS_OWN, TAKES_PROJECT, parseProjectCommand, pickProject, runProjectCommand, takeProject } from './cli/project';
 import { parseScheduleCommand, runScheduleCommand } from './cli/schedule';
 
@@ -776,6 +778,14 @@ async function main(): Promise<number> {
         print: (text) => console.log(text),
         ask,
         interactive: process.stdin.isTTY === true && process.stdout.isTTY === true,
+      });
+
+    case 'directory':
+      return runDirectoryCommand(parseDirectoryCommand(command.words), {
+        joiner: new FetchDirectoryJoiner(),
+        addresses: async () => (await accessReport(config.dataDir)).addresses,
+        computerName: () => os.hostname().replace(/\.local$/, ''),
+        print: (text) => console.log(text),
       });
 
     case 'settings':
