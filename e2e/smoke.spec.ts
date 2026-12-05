@@ -8891,3 +8891,29 @@ test('a watcher: a page linked with a look-only code shows the server, says it i
   await expect(page.getByTestId('watching')).toHaveCount(0);
   expect(atSecond('device', 'list')).toMatch(/Board +Ada +page \S+, watcher +revoked/);
 });
+
+test('who else is here: a second tab on the same canvas is said in the first tab’s top bar, another canvas is not, and a closed tab is gone', async ({ page, context }) => {
+  const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+  await page.goto(`/auth?token=${token}`);
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+  const here = page.getByTestId('lookers');
+  await expect(here).toHaveCount(0);
+
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expect(here).toHaveText('A tab at the server’s computer is here');
+  await expect(here).toHaveAttribute('title', /Also showing this canvas: A tab at the server’s computer\./);
+  await expect(other.getByTestId('lookers')).toHaveText('A tab at the server’s computer is here');
+  expect(await measureLook(page)).toEqual([]);
+
+  // The other tab goes to a canvas of its own: nobody else is on either.
+  await other.getByRole('button', { name: 'New canvas' }).click();
+  await expect(other).not.toHaveURL(page.url());
+  await expect(here).toHaveCount(0);
+  await expect(other.getByTestId('lookers')).toHaveCount(0);
+  // Back on the first canvas, and then closed.
+  await other.goto(page.url());
+  await expect(here).toBeVisible();
+  await other.close();
+  await expect(here).toHaveCount(0);
+});

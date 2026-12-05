@@ -1531,7 +1531,7 @@ aubergine device revoke "Phone"  # signed out at once; what it has open is close
 
 A device that is not used for 90 days stops working. More in [Pairing a browser](docs/remote.md#pairing-a-browser).
 
-Where several people use one server, `aubergine device add --name "Laptop" --person "Ada"` (or "Who it is for" in **Add a device**) says whose device it is: the list of devices and **Activity** then say so. **The name limits nothing: every device is the whole owner**, unless it was made with `--watch` (**Look only** in the dialog): a watcher sees every canvas and what every terminal shows, except a terminal that is people only, and can type nothing, start nothing and change nothing. See [Several people on one server](docs/remote.md#several-people-on-one-server).
+Where several people use one server, `aubergine device add --name "Laptop" --person "Ada"` (or "Who it is for" in **Add a device**) says whose device it is: the list of devices and **Activity** then say so. **The name limits nothing: every device is the whole owner**, unless it was made with `--watch` (**Look only** in the dialog): a watcher sees every canvas and what every terminal shows, except a terminal that is people only, and can type nothing, start nothing and change nothing. See [Several people on one server](docs/remote.md#several-people-on-one-server). While another signed-in tab shows the canvas you are looking at, the top bar says who ("Ada is here"): which tabs are open, by the names their devices were given, kept nowhere.
 
 ### Letting another Aubergine's page show this server
 

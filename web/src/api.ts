@@ -1,4 +1,4 @@
-import { CLOSE_DEVICE_REVOKED, PROJECT_HEADER, readSignInOffer, readVouched, vouchAsk, type LinkKind, type ThemeSetting, type ChangeAppearanceRequest, type ChangePluginRequest } from '@aubergine/shared';
+import { CLOSE_DEVICE_REVOKED, PROJECT_HEADER, readSignInOffer, readVouched, vouchAsk, type LinkKind, type ThemeSetting, type ChangeAppearanceRequest, type ChangePluginRequest, type Looker } from '@aubergine/shared';
 import { z, type ZodType } from 'zod';
 import { createClient } from '@aubergine/client';
 import {
@@ -645,6 +645,8 @@ export function subscribeToEvents(handlers: {
   onShowCanvas: (canvasId: string) => void;
   /** A rule of the owner's asks this page to notify them. */
   onNotify?: (title: string, body: string) => void;
+  /** Which signed-in tabs show which canvas now, this one among them. */
+  onLooking?: (lookers: Looker[]) => void;
   onDown: () => void;
   /** The server closed the stream because this page's device was revoked: it is not opened again. */
   onRevoked?: () => void;
@@ -681,6 +683,7 @@ export function subscribeToEvents(handlers: {
           } else if (parsed.data.type === 'show') handlers.onShow(parsed.data.sessionId);
           else if (parsed.data.type === 'show-canvas') handlers.onShowCanvas(parsed.data.canvasId);
           else if (parsed.data.type === 'notify') handlers.onNotify?.(parsed.data.title, parsed.data.body);
+          else if (parsed.data.type === 'looking') handlers.onLooking?.(parsed.data.lookers);
           else handlers.onEvent(parsed.data.event, parsed.data.revision);
         };
         opened.onclose = (closed?: { code?: number }) => {

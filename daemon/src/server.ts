@@ -99,6 +99,7 @@ import { TokenNotFoundError, Tokens } from './tokens';
 import { BadCursorError } from './public-api';
 import { registerPublicRoutes } from './v1';
 import { Viewers } from './viewers';
+import { Lookers } from './lookers';
 import type { StateHub } from './state-hub';
 import type { Outside } from './migrate/outside';
 import { SessionNotFoundError, type Attachment, type SessionRuntime } from './runtime/runtime';
@@ -437,6 +438,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
   const principals = new WeakMap<FastifyRequest, Principal>();
   /** The browser tabs that are connected, and which canvas each is showing. */
   const viewers = options.viewers ?? new Viewers();
+  const lookers = new Lookers();
 
   /** Refuses the request unless its principal may do `action` on the session. */
   const allowOn = (request: FastifyRequest, action: Action, resource: Resource): Principal => {
@@ -1513,11 +1515,21 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     );
     // A watcher's tab is never asked to show anything, and what it looks at decides nothing for anyone.
     const viewer = watching ? null : viewers.add(send);
+    // Who else shows a canvas: every signed-in tab is counted, and only the owner's are told.
+    const lookingAs = watching ? watching.deviceId : (deviceOf.get(request) ?? null);
+    const looker = lookers.add(
+      () => {
+        const device = lookingAs === null ? undefined : hub.state.devices.find((one) => one.id === lookingAs);
+        return { device: device?.name ?? null, person: device?.person ?? null, watching: watching !== null };
+      },
+      watching ? null : (list) => send({ type: 'looking', lookers: list }),
+    );
     // Closed at once if the device it was opened with is revoked.
     const release = holdOpen(request, () => closeAtOnce(socket));
     const leave = (): void => {
       unsubscribe();
       if (viewer !== null) viewers.remove(viewer);
+      lookers.remove(looker);
       release();
     };
     socket.on('close', leave);
@@ -1530,7 +1542,12 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
       } catch {
         return; // Not something this version understands; a newer page may send more.
       }
-      if (viewer !== null && hub.state.canvases.some((c) => c.id === message.canvasId)) viewers.viewing(viewer, message.canvasId);
+      const canvas = hub.state.canvases.find((c) => c.id === message.canvasId);
+      if (canvas === undefined) return;
+      if (viewer !== null) viewers.viewing(viewer, canvas.id);
+      // A watcher limited to some projects is at a canvas only where it sees that canvas.
+      const limit = watching ? watcherLimit(watching.principal) : null;
+      if (limit === null || limit.kind === 'all' || limit.projectIds.includes(canvas.projectId)) lookers.looking(looker, canvas.id);
     });
     send({ type: 'hello', protocolVersion: PROTOCOL_VERSION });
   });
