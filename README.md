@@ -206,7 +206,9 @@ Every command is listed under [Command line](#command-line). These are the every
 | `N` / `C` | New terminal / new Claude Code terminal |
 | `⌘K` | Palette: go to anything, run any command |
 | `W` | Next terminal that is waiting for you |
-| `,` / `.` | Back to the terminal you were at before / forward again |
+| `,` / `.` | Back to the terminal you were at before / forward again (from inside a terminal: `⌃⌘,` and `⌃⌘/`, or `Ctrl+Shift+,` and `Ctrl+Shift+/`; whether a browser lets those through was not measured) |
+| `Shift+K` / `Shift+J` | Move the selected terminal one place up / down in the list |
+| `{` / `}` | Move this canvas one tab earlier / later |
 | `B` | Show or hide the side panel |
 | `Q` | The queue and "For you" |
 | `P` / `U` | Park the selected terminal / bring back the last parked one |
@@ -886,6 +888,8 @@ A program sets the same with `group` and `groupColor` on `PATCH /v1/sessions/<id
 
 **Pin a canvas** and its tab stands before the tabs that are not pinned, with a small pin before its name, as tabs, as a list and as a column alike. **Pinned** in the tab's options, or *Pin or unpin the canvas* in the palette. Pinned canvases keep their own order among themselves, and so do the others.
 
+**In a title or a row.** The placeholders `{pinned}`, `{priority}` and `{group}` say that a terminal is pinned, its place on the priority list and the group it is in, wherever you put them in Settings → Appearance → Titles and rows; neither default has them.
+
 **The priority list** is the list you keep of what to look at first: **Priority** in the side panel's menu of sections (*Show the priority list* in the palette).
 
 - **Add a terminal** over the list puts one at its end; so does **On the priority list** in a terminal's title menu and **Add to the priority list** in its row's menu.
@@ -956,6 +960,8 @@ How it works: a terminal starts zsh with `ZDOTDIR` pointing at a small folder in
 - when you submit a prompt, the prompt is added to the terminal's note log and the node shows **working**;
 - when the agent needs you (a permission question, or it is idle waiting for input), its line turns to the color of waiting and its title and its row say **waiting for you**; the count beside **For you** at the top is the one thing on the page filled with that color;
 - when the agent stops, the node shows **finished** and a line is added to the log.
+
+**An agent that never begins is said too.** An agent reports when its conversation begins. One that asks something before that, most often whether a folder it has not seen is trusted, never gets there by itself, and neither does one whose command was not found. So a terminal whose agent Aubergine started and that has not reported within 45 seconds starts **waiting for you**, once, with a sentence that says which of the two it looks like (a program is in front, or a shell is). It is on your list, counted, and heard by a rule and a notification like any waiting terminal, and it is taken back when the agent reports after all. Aubergine tells this from which program is in front and from the missing report, not from what the terminal shows.
 
 The toolbar shows **N waiting**; click it to go to the next waiting terminal. Looking at a node clears its state, and so does the agent starting to work again. **Notify** turns on desktop notifications for terminals that start waiting. **Settings → When a terminal needs you → Play a short sound** adds two notes when a terminal starts waiting for you and one when its agent has finished, unless you are typing in that terminal; it is off at first, this browser remembers it, and like the notifications it plays only while an Aubergine page is open (a browser plays sound only for a page you have pressed something in).
 
@@ -1173,7 +1179,7 @@ A terminal whose folder is in a Git repository carries a small badge once anythi
 - **Against where it started.** The first place is told against the commit that was checked out when the terminal was made; a branch the terminal moved to later, against where that branch began. A terminal in a working copy of its own is told against the commit the copy started from.
 - **Pull requests** come from your own `gh` tool, where it is installed and signed in, asked when you open the panel and at most once a minute for a branch. Aubergine itself asks nothing of a network. Switch it off with `describe.pullRequests`.
 - **It is told from the files, not from who wrote them.** Two terminals in the same folder show the same, and what you pulled or changed there yourself after the start is counted too. For work that is kept apart, start the terminal in a working copy (below).
-- **A whole branch in one column.** Where a branch has more than one file that differs, **Read all N files** puts every difference under its file's name in one column, as a pull request's page does (the first 40 files; the rest are read one at a time from the list). **Next change** and **Previous change** step through it, and **Copy** copies what is drawn (for a file Git does not know yet that is its lines, not a patch Git would take).
+- **A whole branch in one column.** Where a branch has more than one file that differs, **Read all N files** puts every difference under its file's name in one column, as a pull request's page does (40 files at a time: **Read the next 40** under the column adds the following ones to what was read). **Next change** and **Previous change** step through it, and **Copy** copies what is drawn (for a file Git does not know yet that is its lines, not a patch Git would take).
 - **It only reads.** No checkout is switched, nothing is stashed, committed or fetched.
 
 The badge is the placeholder `{changes}` in the templates of titles and rows (Settings → Appearance → Titles and rows), so it can be moved or left out. For programs: `GET /v1/sessions/<id>/changes` (names and counts) and `GET /v1/sessions/<id>/changes/difference` (content: it needs the scope for reading terminals).
