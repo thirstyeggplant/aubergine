@@ -244,6 +244,28 @@ export function untoldWords(untold: Untold): string {
 /** The names a shell goes by as the program in front of a terminal. */
 export const SHELL_NAMES: readonly string[] = ['zsh', 'bash', 'fish', 'sh', 'dash', 'ksh', 'tcsh', 'csh'];
 
+/**
+ * How long an agent that was started in a new terminal is given to report for the first time, before the owner is
+ * told that it has not. An agent reports when its conversation begins; one that asks something before that (whether
+ * a folder it has not seen is trusted, to sign in) never gets there by itself.
+ */
+export const AGENT_START_GRACE_MS = 45_000;
+/** Said on a terminal whose agent was started, is in front, and has not reported: it is most likely asking something. */
+export const AGENT_SILENT_WORDS = 'Its agent was started and has not begun. It may be asking something in its terminal first, such as whether to trust this folder.';
+/** Said on a terminal whose agent was started and where a shell is in front again: the agent did not start, or ended. */
+export const AGENT_ABSENT_WORDS = 'Its agent was started and is not running: a shell is in front. Its terminal may say why.';
+/** Whether an attention message is one of the two the server says about an agent that has not begun. */
+export const saysAgentNotBegun = (message: string | null): boolean => message === AGENT_SILENT_WORDS || message === AGENT_ABSENT_WORDS;
+
+/**
+ * What to say of an agent that was started `startedAt` and has not reported, or null while there is nothing to say
+ * yet. `front` is the program in front of its terminal now, null where that is not known: nothing is said then.
+ */
+export function agentNotBegun(startedAt: number, now: number, front: string | null, graceMs: number = AGENT_START_GRACE_MS): string | null {
+  if (now - startedAt < graceMs || front === null) return null;
+  return SHELL_NAMES.includes(front.replace(/^-/, '')) ? AGENT_ABSENT_WORDS : AGENT_SILENT_WORDS;
+}
+
 /** A terminal session. The running shell itself is owned by the session runtime. */
 export const Session = z.object({
   id: Id,

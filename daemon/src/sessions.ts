@@ -11,6 +11,8 @@ import {
   canvasOfNode,
   findFreeRect,
   needsUser,
+  agentNotBegun,
+  saysAgentNotBegun,
   newCanvas,
   newId,
   nodesInside,
@@ -84,6 +86,8 @@ export interface SessionsOptions {
   logPrompts?: () => boolean;
   /** Whether a new session starts out "people only": for every session, and for those that start an agent. */
   protectByDefault?: () => { all: boolean; agents: boolean };
+  /** How long a started agent is given to report before the owner is told it has not. Left out: `AGENT_START_GRACE_MS`. */
+  agentStartGraceMs?: () => number;
   /** The line that starts an agent in a new session, with its reporting set up. */
   agentLaunchLine?: (agent: AgentKind, args: readonly string[], sessionId: string) => Promise<string>;
   /**
@@ -114,6 +118,8 @@ export class Sessions {
   private readonly integration: ShellIntegration;
   /** When the user last looked at each session; not saved. */
   private readonly seenAt = new Map<string, number>();
+  /** Agents started in a new terminal by this server since it began, which have not reported yet: when each was started. Memory. */
+  private readonly agentsStarted = new Map<string, number>();
   private readonly inputNotedAt = new Map<string, number>();
   private readonly startedAt = Date.now();
   private places: SessionPlaces | null = null;
@@ -226,6 +232,7 @@ export class Sessions {
     }
     if (input.agent && launch) {
       this.hub.emit({ type: 'session.agent', sessionId: id, agent: { kind: input.agent, conversationId: null, program: null } });
+      this.agentsStarted.set(id, Date.now());
     }
 
     // Typed once the shell is ready; the new node does not wait for that.
@@ -537,7 +544,27 @@ export class Sessions {
         this.hub.emit({ type: 'session.status', sessionId: session.id, status });
       }
       this.noteTimes(session, live.activityAt, status.startedAt);
+      this.sayAgentNotBegun(session, live.command);
     }
+    for (const id of this.agentsStarted.keys()) if (!running.has(id)) this.agentsStarted.delete(id);
+  }
+
+  /**
+   * An agent this server started in a new terminal and that has not reported since: after a while the owner is told,
+   * once, as a terminal that waits for them, so that it is on their list, counted, and heard by a rule. Most often
+   * the agent asks something before its conversation begins (whether a folder it has not seen is trusted), and
+   * until that is answered nothing else would say so: its run and its task go on saying that it works. Looked at
+   * on the refresh there already is; which terminals are meant is memory, of this start of the server only.
+   */
+  private sayAgentNotBegun(session: Session, front: string | null): void {
+    const startedAt = this.agentsStarted.get(session.id);
+    if (startedAt === undefined) return;
+    const words = agentNotBegun(startedAt, Date.now(), front, this.options.agentStartGraceMs?.());
+    if (words === null) return;
+    this.agentsStarted.delete(session.id);
+    // Something else already asks for the owner there: that is said, and this is not said over it.
+    if (needsUser(session.attention)) return;
+    this.setAttention(session.id, 'waiting', words);
   }
 
   updateNode(nodeId: string, changes: UpdateNodeRequest, inCanvas?: string): LayoutNode {
@@ -630,6 +657,10 @@ export class Sessions {
     if (session.agent?.kind !== next.kind || session.agent.conversationId !== next.conversationId || session.agent.program !== next.program) {
       this.hub.emit({ type: 'session.agent', sessionId, agent: next });
     }
+    // It has begun: what was said of an agent that had not is taken back.
+    this.agentsStarted.delete(sessionId);
+    const attention = this.hub.state.sessions.find((s) => s.id === sessionId)?.attention;
+    if (attention?.state === 'waiting' && saysAgentNotBegun(attention.message)) this.setAttention(sessionId, 'none');
     // Something was waiting to be said to this agent: now that it is seen, it is said.
     void this.tellAgain(sessionId);
     return next;
