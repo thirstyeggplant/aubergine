@@ -29,9 +29,9 @@ import { api, isSuperseded } from './api';
 import { OutsidePanel } from './OutsidePanel';
 import { ParkedList } from './ParkedList';
 import { parkedAt } from './terminal-rows';
-import { atThisComputer, currentLayout, useApp } from './store';
+import { atThisComputer, currentLayout, useApp, useWatching } from './store';
 import { canvasActions } from './canvas-actions';
-import { runCommand } from './commands';
+import { runCommand, useOffered, WATCHING_ONLY } from './commands';
 import { afterOpening } from './desktop';
 import { hint } from './shortcuts';
 import { setAdding } from './NewTerminal';
@@ -103,7 +103,8 @@ const NARROW_CANVAS = 640;
  */
 function NarrowMenu() {
   const parked = useApp((s) => parkedAt(s.app, s.canvasId).length);
-  const here = useApp(atThisComputer);
+  // The terminals open elsewhere are the owner's to bring in, at that computer.
+  const here = useOffered()('outside.open');
   if (!here && parked === 0) return null;
   return (
     <MenuButton label="More" more testid="toolbar-more" menuTestid="toolbar-more-menu" className="toolbar-more">
@@ -380,7 +381,9 @@ export function Canvas() {
   // The canvas is narrow (the details are open beside the panel, say): the bar keeps to one row, and what is used seldom is in its menu.
   const narrow = useStore((s) => s.width > 0 && s.width < NARROW_CANVAS);
   // The terminals open outside the canvas are on the computer Aubergine runs on: not offered from another device.
-  const here = useApp(atThisComputer);
+  const here = useOffered()('outside.open');
+  // A watcher moves nothing: a dragged terminal would be a change the server refuses.
+  const watching = useWatching();
   const barOpen = useBarKeptOpen();
   const barAt = useBarPlace();
   const [fullSizeHint, setFullSizeHint] = useState<{ x: number; y: number } | null>(null);
@@ -521,6 +524,11 @@ export function Canvas() {
       const session = (store.whole ?? store.app)?.sessions.find((x) => x.id === show.sessionId);
       if (!session) return done();
       if (session.state === 'parked') {
+        // Bringing one back changes the canvas: a watcher is told why it is not shown, and nothing is asked of the server.
+        if (store.watching) {
+          store.setNotice(WATCHING_ONLY);
+          return done();
+        }
         // A parked session comes back onto the canvas being looked at.
         const restored = await api.restoreSession(session.id, canvasId).catch(() => null);
         if (cancelled) return;
@@ -554,6 +562,7 @@ export function Canvas() {
         nodes={drawn}
         nodeTypes={nodeTypes}
         onNodesChange={onNodesChange}
+        nodesDraggable={!watching}
         onNodeDragStart={onNodeDragStart}
         onNodeDrag={onNodeDrag}
         onNodeDragStop={onNodeDragStop}

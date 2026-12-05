@@ -12,10 +12,11 @@ import { TerminalInput } from '../../TerminalInput';
 import { ThemeSelect, chooseTerminalTheme, themeFromWords } from '../../TerminalTheme';
 import { useTerminalThemeFrom } from '../../theme';
 import { markNotesSeen, useUnseenNotes } from '../../notes-seen';
-import { atThisComputer, useApp } from '../../store';
+import { atThisComputer, useApp, useWatching } from '../../store';
 import { DOT_WORD, dotTone, rowState } from '../../terminal-rows';
 import { FoldHeading, IconButton, MenuButton, MenuItem, SectionTitle, StateDot, Tabs } from '../../ui';
 import { actOnTerminal, chipOf, terminalActions } from './terminals';
+import { useOffered } from '../../commands';
 
 /**
  * The details of one terminal, beside the list. In this order: what the terminal is (its mark, its name, its state)
@@ -32,7 +33,9 @@ const session = (id: string) => (s: ReturnType<typeof useApp.getState>) => s.app
 function DetailsTheme({ sessionId, theme }: { sessionId: string; theme: string | null }) {
   const themes = useApp((s) => s.themes.themes);
   const without = useTerminalThemeFrom(sessionId, true);
-  return <ThemeSelect value={theme} onChange={(next) => chooseTerminalTheme(sessionId, next)} none={`Same as the default (${themeFromWords(without, themes)})`} aria-label="Theme of this terminal" data-testid="details-theme" />;
+  // A watcher is told the theme; choosing one is a change of the terminal.
+  const watching = useWatching();
+  return <ThemeSelect disabled={watching} value={theme} onChange={(next) => chooseTerminalTheme(sessionId, next)} none={`Same as the default (${themeFromWords(without, themes)})`} aria-label="Theme of this terminal" data-testid="details-theme" />;
 }
 
 /** The theme a tag gives a terminal without one of its own, and the tag: said beside what else is known. */
@@ -85,6 +88,7 @@ export function DetailsHead({ id, onClose }: { id: string; onClose: () => void }
   const here = useApp((s) => (s.app ? s.app.canvases.find((c) => c.id === s.canvasId)?.layout.nodes.some((n) => n.sessionId === id) === true : false));
   const canMove = useApp((s) => (s.app?.canvases.length ?? 0) > 1);
   const desktop = useApp(atThisComputer);
+  const may = useOffered();
   if (!found) return null;
   const tone = dotTone(found, parked);
   const chip = chipOf({ session: found, state: rowState(found) });
@@ -107,7 +111,7 @@ export function DetailsHead({ id, onClose }: { id: string; onClose: () => void }
         )}
         {/* Against the window: under the button inside the drawer, the menu would lie under the side panel beside it. */}
         <MenuButton more againstWindow label={`More for ${found.name}`} testid="details-more" menuTestid="details-menu">
-          {terminalActions(found, { here, parked, canMove, hasNotes: true, desktop })
+          {terminalActions(found, { here, parked, canMove, hasNotes: true, desktop, may })
             .filter((action) => action.command !== undefined)
             .map((action) => (
               <MenuItem key={action.key} onClick={() => action.command && actOnTerminal(id, action.command)}>
@@ -133,6 +137,8 @@ function Asks({ waiting, onMessages, standalone }: { waiting: WaitingSession; on
   const { session: found, run, why } = waiting;
   const go = (): void => (standalone ? useApp.getState().focusSession(found.id) : useApp.getState().showSession(found.id));
   const said = found.attention.message;
+  // How to answer is said to whoever can: a watcher reads what is asked, and no more.
+  const watching = useWatching();
   const [words, how]: [string, React.ReactNode] =
     why === 'question'
       ? [said ?? 'It waits for your answer.', <>Go to the terminal and type your answer there.</>]
@@ -146,7 +152,7 @@ function Asks({ waiting, onMessages, standalone }: { waiting: WaitingSession; on
   return (
     <section className={`details-asks is-${why === 'finished' ? 'ok' : 'attention'}`} aria-label="What it asks of you" data-testid="details-asks" data-why={why} onDoubleClick={go}>
       <p className="details-asks-words">{words}</p>
-      {how && <p className="details-asks-how">{how}</p>}
+      {how && !watching && <p className="details-asks-how">{how}</p>}
     </section>
   );
 }
@@ -169,13 +175,13 @@ export function Details({ id, onClose, standalone = false, noteElsewhere = false
   // On its messages where those were asked for, or are what it waits with; on its log otherwise.
   const asked = useApp((s) => (s.drawer?.id === id ? s.drawer.part : undefined));
   const [chosen, setChosen] = useState<'note' | 'messages' | 'type'>(asked === 'messages' ? 'messages' : 'note');
-  // A watcher types nothing: the tab is left out.
-  const watching = useApp((s) => s.watching);
+  // A watcher types nothing and is not given the messages: both tabs are left out, and so is what uses a suggestion.
+  const watching = useWatching();
   useEffect(() => {
     if (asked === 'messages') setChosen('messages');
   }, [asked]);
   // With the note beside these details, Messages is the one part left.
-  const tab = noteElsewhere ? 'messages' : chosen;
+  const tab = noteElsewhere ? 'messages' : watching ? 'note' : chosen;
   // The details have one text box in view at a time: the part that asked for it last has it, and the others give way.
   const [box, setBox] = useState<TextBox>(null);
   const takes = (part: Exclude<TextBox, null>) => (on: boolean): void => setBox((now) => (on ? part : now === part ? null : now));
@@ -205,7 +211,7 @@ export function Details({ id, onClose, standalone = false, noteElsewhere = false
       {/* What it is for: read under what it asks, and pressed to change it. */}
       {!noteElsewhere && <NotePanel sessionId={id} onClose={onClose} embedded parts="summary" reading={box !== null && box !== 'summary'} onTyping={takes('summary')} />}
       {/* What its agent would have written where your own words stand: yours stay until you say otherwise. */}
-      {(found.suggested.name || found.suggested.summary) && (
+      {(found.suggested.name || found.suggested.summary) && !watching && (
         <div className="details-suggested" data-testid="details-suggested">
           {found.suggested.name && (
             <p>
@@ -228,7 +234,7 @@ export function Details({ id, onClose, standalone = false, noteElsewhere = false
         </div>
       )}
       {/* Quietly: its agent has not described it. Nothing is wrong; the name and the summary can be filled in by hand. */}
-      {found.agent != null && missing.length > 0 && (
+      {found.agent != null && missing.length > 0 && !watching && (
         <p className="details-undescribed" data-testid="details-undescribed">
           Not described by its agent yet: {missing.map((what) => (what === 'name' ? 'it has the name it was made with' : 'it has no summary, or an old one')).join(', and ')}. You can fill these in yourself.
         </p>
@@ -245,7 +251,7 @@ export function Details({ id, onClose, standalone = false, noteElsewhere = false
       </section>
       <FieldsPart sessionId={id} typing={box === 'field'} onTyping={takes('field')} folded={folds.fields} onFold={() => setDetailsFolds({ fields: !folds.fields })} />
       <LinksPart sessionId={id} typing={box === 'link'} onTyping={takes('link')} folded={folds.links} onFold={() => setDetailsFolds({ links: !folds.links })} />
-      {found.agent != null && !standalone && (
+      {found.agent != null && !standalone && !watching && (
         <div className="details-links" data-testid="drawer-switched-on">
           <button type="button" className="quiet" onClick={() => useApp.getState().openHistory({ folder: found.cwd ?? null, query: '' })} data-testid="drawer-history">
             Past conversations in this folder…
@@ -271,7 +277,7 @@ export function Details({ id, onClose, standalone = false, noteElsewhere = false
             onChange={setTab}
             tabs={[
               { value: 'note', label: `Log${tab !== 'note' && unseen > 0 ? ` ${unseen}` : ''}`, testid: 'details-tab-note' },
-              { value: 'messages', label: `Messages${forOwner > 0 ? ` ${forOwner}` : ''}`, testid: 'details-tab-messages' },
+              ...(watching ? [] : [{ value: 'messages' as const, label: `Messages${forOwner > 0 ? ` ${forOwner}` : ''}`, testid: 'details-tab-messages' }]),
               ...(standalone || watching ? [] : [{ value: 'type' as const, label: 'Type', testid: 'details-tab-type' }]),
             ]}
           />

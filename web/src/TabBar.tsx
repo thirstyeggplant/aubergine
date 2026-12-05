@@ -6,7 +6,7 @@ import { ColorButton } from './ColorButton';
 import { colorClass, colorStyle } from './color';
 import { runCommand } from './commands';
 import { hint } from './shortcuts';
-import { useApp } from './store';
+import { useApp, useWatching } from './store';
 import { CANVAS_VIEWS, setCanvasView, useCanvasColumnFolded, useCanvasView, type CanvasView } from './canvas-view';
 import { IconButton, Switcher } from './ui';
 
@@ -58,6 +58,8 @@ export function TabBar() {
   const setCanvas = useApp((s) => s.setCanvas);
   useApp((s) => s.settings.shortcuts);
   const askToCloseCanvas = useApp((s) => s.askToCloseCanvas);
+  // A watcher goes from canvas to canvas and opens one in a browser tab: renaming, pinning, coloring, reordering, moving and closing are left out.
+  const watching = useWatching();
   const view = useCanvasView();
   const columnFolded = useCanvasColumnFolded();
   const [renaming, setRenaming] = useState<{ id: string; text: string } | null>(null);
@@ -147,7 +149,7 @@ export function TabBar() {
               aria-haspopup="menu"
               aria-expanded={menu?.id === canvas.id}
               aria-label={`Options for the canvas ${canvas.name}`}
-              title="Options for this canvas: rename, pin, color, messages between its terminals, move to another project"
+              title={watching ? 'Options for this canvas' : 'Options for this canvas: rename, pin, color, messages between its terminals, move to another project'}
               onClick={(e) => {
                 // The bar of tabs scrolls sideways and cuts off what hangs below it: the menu is placed against the window.
                 const box = e.currentTarget.getBoundingClientRect();
@@ -159,6 +161,7 @@ export function TabBar() {
             </button>
             {menu?.id === canvas.id && (
               <span className="toolbar-menu tab-menu" role="menu" data-part="menu" style={{ left: menu.left, top: menu.top }} ref={menuRoot} data-testid="tab-menu">
+                {!watching && (
                 <button
                   type="button"
                   role="menuitem"
@@ -171,6 +174,7 @@ export function TabBar() {
                   Rename…
                   <small>Double-clicking the name does the same.</small>
                 </button>
+                )}
                 <button
                   type="button"
                   role="menuitem"
@@ -183,6 +187,8 @@ export function TabBar() {
                   Open in new browser tab
                   <small>This canvas in a browser tab of its own, beside this one.</small>
                 </button>
+                {!watching && (
+                <>
                 <button
                   type="button"
                   role="menuitemcheckbox"
@@ -216,7 +222,9 @@ export function TabBar() {
                   <span>Color</span>
                   <ColorButton value={canvas.color} onChange={(color) => run(api.updateCanvas(canvas.id, { color }))} againstWindow title="Pick a color for this tab" />
                 </span>
-                {canvas.labels[DEMO_LABEL] !== undefined && (
+                </>
+                )}
+                {canvas.labels[DEMO_LABEL] !== undefined && !watching && (
                   <button
                     type="button"
                     role="menuitem"
@@ -230,7 +238,7 @@ export function TabBar() {
                     <small>Take away everything the demo made. Nothing else is touched.</small>
                   </button>
                 )}
-                {others.length > 0 && (
+                {others.length > 0 && !watching && (
                   <label className="tab-menu-line">
                     <span>Move to another project</span>
                     <select
@@ -256,7 +264,7 @@ export function TabBar() {
                 )}
               </span>
             )}
-            {canvases.length > 1 && (
+            {canvases.length > 1 && !watching && (
               <button
                 type="button"
                 className="node-close"
@@ -318,7 +326,7 @@ export function TabBar() {
             data-testid="tab"
             data-canvas={canvas.id}
             data-current={active ? 'true' : undefined}
-            draggable={renaming?.id !== canvas.id}
+            draggable={!watching && renaming?.id !== canvas.id}
             onDragStart={(e) => {
               setDragging(canvas.id);
               e.dataTransfer.effectAllowed = 'move';
@@ -367,7 +375,7 @@ export function TabBar() {
             onAuxClick={(e) => {
               if (e.button === 1) openInNewTab(canvasHref(canvas.id, canvas.projectId));
             }}
-            onDoubleClick={() => setRenaming({ id: canvas.id, text: canvas.name })}
+            onDoubleClick={() => !watching && setRenaming({ id: canvas.id, text: canvas.name })}
           >
             {column && <span className={`tabbar-list-color ${colorClass(canvas.color, 'swatch')}`} style={colorStyle(canvas.color)} aria-hidden="true" />}
             {canvas.pinned && <PinMark />}
@@ -418,7 +426,7 @@ export function TabBar() {
  */
 function NewCanvas() {
   // A watcher makes no canvas.
-  const watching = useApp((s) => s.watching);
+  const watching = useWatching();
   return watching ? null : <NewCanvasButton />;
 }
 
@@ -699,7 +707,7 @@ function CanvasList({
  * by the accent line), and a plus for a new canvas.
  */
 function FoldedColumn({ canvases, current, setCanvas }: { canvases: readonly Canvas[]; current: string | null; setCanvas: (id: string) => void }) {
-  const watching = useApp((s) => s.watching);
+  const watching = useWatching();
   const app = useApp((s) => s.app);
   if (!app) return null;
   return (

@@ -6,7 +6,7 @@ import { colorClass, colorStyle } from './color';
 import { runCommand } from './commands';
 import { colorGroup, gatherGroup, renameGroup, toggleGroupFold, ungroup } from './group-actions';
 import { elsewhereOf, shownGroupColor } from './groups';
-import { useApp } from './store';
+import { useApp, useWatching } from './store';
 import { MenuButton } from './ui';
 
 export type GroupFlowNode = Node<{ name: string; folded: boolean; here: number }, 'terminal-group'>;
@@ -23,6 +23,8 @@ export const GroupNode = memo(function GroupNode({ data }: NodeProps<GroupFlowNo
   const sessions = useApp((s) => s.app?.sessions);
   const canvases = useApp((s) => s.app?.canvases);
   const [draft, setDraft] = useState<string | null>(null);
+  // Renaming, gathering, ungrouping and dragging the label change terminals: a watcher folds and goes, no more.
+  const watching = useWatching();
   const color = useMemo(() => shownGroupColor(sessions ?? [], name), [sessions, name]);
   const elsewhere = useMemo(
     () => elsewhereOf((sessions ?? []).filter((session) => session.group === name), canvases ?? [], canvasId),
@@ -53,7 +55,7 @@ export const GroupNode = memo(function GroupNode({ data }: NodeProps<GroupFlowNo
         </button>
         <ColorButton value={color} onChange={(next) => colorGroup(name, next === 'none' ? null : next)} title={`Pick a color for the group ${name}`} />
         {draft === null ? (
-          <span className="group-name" title="Drag to move its terminals together" onDoubleClick={() => setDraft(name)} data-testid="group-label">
+          <span className="group-name" title={watching ? undefined : 'Drag to move its terminals together'} onDoubleClick={() => !watching && setDraft(name)} data-testid="group-label">
             {name}
           </span>
         ) : (
@@ -81,9 +83,11 @@ export const GroupNode = memo(function GroupNode({ data }: NodeProps<GroupFlowNo
           <button type="button" role="menuitem" onClick={() => toggleGroupFold(name)}>
             {folded ? 'Show its terminals' : 'Fold its terminals away'}
           </button>
-          <button type="button" role="menuitem" onClick={() => setDraft(name)} data-testid="group-menu-rename">
-            Rename the group
-          </button>
+          {!watching && (
+            <button type="button" role="menuitem" onClick={() => setDraft(name)} data-testid="group-menu-rename">
+              Rename the group
+            </button>
+          )}
           {elsewhere.canvases.map((canvas) => (
             <button key={canvas.id} type="button" role="menuitem" onClick={() => useApp.getState().showSession(canvas.sessionIds[0] as string)} data-testid="group-menu-go">
               Go to {canvas.name}
@@ -92,7 +96,7 @@ export const GroupNode = memo(function GroupNode({ data }: NodeProps<GroupFlowNo
               </small>
             </button>
           ))}
-          {away > 0 && canvasId && (
+          {away > 0 && canvasId && !watching && (
             <button type="button" role="menuitem" onClick={() => gatherGroup(name, canvasId)} data-testid="group-menu-gather">
               Bring them all here
               <small>Moves the {away} that {away === 1 ? 'is' : 'are'} elsewhere onto this canvas. Nothing is ended.</small>
@@ -102,10 +106,12 @@ export const GroupNode = memo(function GroupNode({ data }: NodeProps<GroupFlowNo
             List by group
             <small>Every group whole in the list, whatever canvas its terminals are on.</small>
           </button>
-          <button type="button" role="menuitem" onClick={() => ungroup(name)} data-testid="group-menu-ungroup">
-            Ungroup
-            <small>The terminals stay where they are.</small>
-          </button>
+          {!watching && (
+            <button type="button" role="menuitem" onClick={() => ungroup(name)} data-testid="group-menu-ungroup">
+              Ungroup
+              <small>The terminals stay where they are.</small>
+            </button>
+          )}
         </MenuButton>
       </header>
     </div>

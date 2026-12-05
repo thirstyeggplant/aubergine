@@ -3,7 +3,7 @@ import { WithLinks } from '../links/LinkChip';
 import type { ForYouItem, Run } from '@aubergine/shared';
 import { api, isSuperseded } from '../api';
 import { timeAgo } from '../StatusBadges';
-import { useApp } from '../store';
+import { useApp, useWatching } from '../store';
 import { Badge } from '../ui';
 import { useEndedRuns } from '../workflows/ended-runs';
 import { goTo } from './go-to';
@@ -26,13 +26,15 @@ function tickedLines(run: Run | undefined, elementId: string | null): { item: nu
  * `onSend` is given where there is room for what sets an item aside or sends it on (the Queue page); without it
  * the row is only its two lines and its one action.
  */
-export function ForYouRow({ item, named = false, onSend, testid = 'foryou-row' }: { item: ForYouItem; named?: boolean; onSend?: (draft: TaskDraft) => void; testid?: string }) {
+export function ForYouRow({ item, named = false, onSend: send, testid = 'foryou-row' }: { item: ForYouItem; named?: boolean; onSend?: (draft: TaskDraft) => void; testid?: string }) {
   // Looked up among everything: in the view of every project a row may be about another project's task or run.
   const task = useApp((s) => (item.taskId ? s.whole?.queue.tasks.find((t) => t.id === item.taskId) : undefined));
   const liveRun = useApp((s) => (item.runId ? s.whole?.runs.find((r) => r.id === item.runId) : undefined));
   const project = useApp((s) => (named && item.projectId ? s.whole?.projects.find((p) => p.id === item.projectId)?.name : undefined));
   const endedRun = useEndedRuns((e) => (item.runId ? e.items.find((entry) => entry.run.id === item.runId)?.run : undefined));
   const [busy, setBusy] = useState(false);
+  // What ticks an item off, accepts, declines or sends it on is the owner's: a watcher's row is its two lines and where it leads.
+  const onSend = useWatching() ? undefined : send;
   const act = async (work: () => Promise<unknown>): Promise<void> => {
     setBusy(true);
     try {

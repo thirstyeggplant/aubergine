@@ -3,7 +3,7 @@ import { NodeResizer, type Node, type NodeProps } from '@xyflow/react';
 import { FRAME_MIN_HEIGHT, FRAME_MIN_WIDTH } from '@aubergine/shared';
 import { api } from './api';
 import { ColorButton } from './ColorButton';
-import { currentLayout, useApp } from './store';
+import { currentLayout, useApp, useWatching } from './store';
 import { colorClass, colorStyle } from './color';
 
 export type FrameFlowNode = Node<{ frameId: string }, 'frame'>;
@@ -12,6 +12,7 @@ export type FrameFlowNode = Node<{ frameId: string }, 'frame'>;
 export const FrameNode = memo(function FrameNode({ id, selected }: NodeProps<FrameFlowNode>) {
   const frame = useApp((s) => currentLayout(s).frames.find((f) => f.id === id));
   const [draft, setDraft] = useState<string | null>(null);
+  const watching = useWatching();
   if (!frame) return null;
 
   const rect = { x: frame.x, y: frame.y, width: frame.width, height: frame.height };
@@ -24,6 +25,7 @@ export const FrameNode = memo(function FrameNode({ id, selected }: NodeProps<Fra
   return (
     <div style={colorStyle(frame.color)} className={`frame ${colorClass(frame.color)}${selected ? ' selected' : ''}`} data-part="frame" data-testid="frame">
       <NodeResizer
+        isVisible={!watching}
         minWidth={FRAME_MIN_WIDTH}
         minHeight={FRAME_MIN_HEIGHT}
         lineClassName="resize-line"
@@ -32,9 +34,9 @@ export const FrameNode = memo(function FrameNode({ id, selected }: NodeProps<Fra
           void api.updateFrame(id, { x: r.x, y: r.y, width: r.width, height: r.height })
         }
       />
-      <header className="frame-title" onDoubleClick={() => setDraft(frame.label)}>
+      <header className="frame-title" onDoubleClick={() => !watching && setDraft(frame.label)}>
         {draft === null ? (
-          <span className="frame-label" title="Double-click to rename" data-testid="frame-label">
+          <span className="frame-label" title={watching ? undefined : 'Double-click to rename'} data-testid="frame-label">
             {frame.label || 'Untitled frame'}
           </span>
         ) : (
@@ -54,6 +56,7 @@ export const FrameNode = memo(function FrameNode({ id, selected }: NodeProps<Fra
           />
         )}
         <ColorButton value={frame.color} onChange={(color) => void api.updateFrame(id, { ...rect, color })} />
+        {!watching && (
         <button
           type="button"
           className="node-close nodrag"
@@ -63,6 +66,7 @@ export const FrameNode = memo(function FrameNode({ id, selected }: NodeProps<Fra
         >
           ×
         </button>
+        )}
       </header>
     </div>
   );

@@ -2,26 +2,36 @@ import { useEffect, useState } from 'react';
 import { documentNotes, showControl, type DocumentDetail } from '@aubergine/shared';
 import { api, isSuperseded } from '../../api';
 import { documentWhen, lengthWords, useDocuments } from '../../documents';
-import { currentProjectId, useApp } from '../../store';
+import { currentProjectId, useApp, useWatching } from '../../store';
+import { WatchingNote } from '../../Watching';
 import { registerSection } from '../registry';
 
 /** Reads the list when the section or a document is shown, and again when a terminal's log says one more was handed in. Never on a timer. */
-function useFreshDocuments(): void {
+function useFreshDocuments(): boolean {
   const project = useApp(currentProjectId);
   const handedIn = useApp((s) => documentNotes(s.app?.sessions ?? []));
   const server = useApp((s) => s.server);
+  // The documents are the owner's to read: nothing is asked for a watcher.
+  const watching = useWatching();
   useEffect(() => {
-    void useDocuments.getState().refresh();
-  }, [project, handedIn, server]);
+    if (!watching) void useDocuments.getState().refresh();
+  }, [project, handedIn, server, watching]);
+  return watching;
 }
 
 /** Every document handed in from a terminal of the project, the newest first: what it is called, where it came from and when. */
 function DocumentsSection() {
-  useFreshDocuments();
+  const watching = useFreshDocuments();
   const items = useDocuments((s) => s.items);
   const status = useDocuments((s) => s.status);
   const open = useApp((s) => (s.drawer?.section === 'documents' ? s.drawer.id : null));
   const now = new Date();
+  if (watching)
+    return (
+      <div className="runs-section" data-testid="documents-section">
+        <WatchingNote what="reading and removing the documents handed in" testid="documents-watching" />
+      </div>
+    );
   return (
     <div className="runs-section" data-testid="documents-section">
       {items.length === 0 ? (

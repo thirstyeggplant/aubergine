@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { useApp } from './store';
+import { useWatching } from './store';
 import { runCommand } from './commands';
 import { hint, keysOf } from './shortcuts';
 
@@ -32,7 +32,7 @@ function useAdding(): boolean {
  */
 export function NewTerminal(props: { compact?: boolean }) {
   // A watcher makes nothing: the button is left out, since the server would refuse it.
-  const watching = useApp((s) => s.watching);
+  const watching = useWatching();
   return watching ? null : <NewTerminalButton {...props} />;
 }
 

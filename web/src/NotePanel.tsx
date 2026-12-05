@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { NoteEntry } from '@aubergine/shared';
 import { api } from './api';
-import { useApp } from './store';
+import { useApp, useWatching } from './store';
 import { WithLinks, hasAddress } from './links/LinkChip';
 import { logDays, whoWords } from './note-log';
 
@@ -38,7 +38,7 @@ export function NotePanel({
   const withLog = parts !== 'summary';
   const saved = useApp((s) => s.app?.sessions.find((x) => x.id === sessionId)?.note ?? '');
   // A watcher reads the note and adds nothing to its log.
-  const watching = useApp((s) => s.watching);
+  const watching = useWatching();
   const [text, setText] = useState(saved);
   // Nothing is said until the summary was changed here: then whether that change is saved.
   const [status, setStatus] = useState<'saved' | 'unsaved' | 'failed' | null>(null);
@@ -154,7 +154,8 @@ export function NotePanel({
   };
   // Beside a terminal the summary is a box unless something else is typed into or it has an address to be read as a
   // chip; in the details it is read until it is pressed.
-  const read = embedded ? !editing || reading : adding || reading || (asChips && !editing);
+  // A watcher reads it, whatever else: the summary is the owner's and the agent's to change.
+  const read = watching || (embedded ? !editing || reading : adding || reading || (asChips && !editing));
 
   return (
     <aside
@@ -190,23 +191,23 @@ export function NotePanel({
           // to it. A summary with an address in it is read too, the address as a chip, until it is pressed to change it.
           <div
             ref={readBox}
-            role="button"
-            tabIndex={0}
+            role={watching ? undefined : 'button'}
+            tabIndex={watching ? undefined : 0}
             className={`note-summary-read${text.trim() === '' ? ' is-empty' : ''}`}
-            title="Change the summary"
+            title={watching ? undefined : 'Change the summary'}
             onClick={(event) => {
               // A chip in it is pressed for itself.
-              if ((event.target as HTMLElement).closest('a')) return;
+              if (watching || (event.target as HTMLElement).closest('a')) return;
               change();
             }}
             onKeyDown={(event) => {
-              if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
+              if (watching || event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
               event.preventDefault();
               change();
             }}
             data-testid="note-summary-read"
           >
-            {text.trim() === '' ? (embedded ? 'No summary yet. Press to write what this terminal is for.' : 'No summary yet.') : <WithLinks text={text} />}
+            {text.trim() === '' ? (embedded && !watching ? 'No summary yet. Press to write what this terminal is for.' : 'No summary yet.') : <WithLinks text={text} />}
           </div>
         ) : (
           <textarea

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { NAMED_COLORS, isNamedColor, type NodeColor } from '@aubergine/shared';
 import { colorClass, colorStyle } from './color';
+import { useWatching } from './store';
 
 /** A dot that opens a small palette: the named colors, and one of your own. */
 export function ColorButton({
@@ -16,6 +17,8 @@ export function ColorButton({
   title?: string;
 }) {
   const [open, setOpen] = useState(false);
+  // A color is the owner's to pick: a watcher sees it where it is drawn, and no dot to change it.
+  const watching = useWatching();
   const dot = useRef<HTMLButtonElement>(null);
   const [at, setAt] = useState<{ left: number; top: number } | null>(null);
   const root = useRef<HTMLSpanElement>(null);
@@ -46,6 +49,7 @@ export function ColorButton({
     return () => input.removeEventListener('change', take);
   }, [open]);
 
+  if (watching) return null;
   return (
     <span className="color-button nodrag" ref={root}>
       <button

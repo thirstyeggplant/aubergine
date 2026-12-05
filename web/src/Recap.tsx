@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { RECAP_FACT_GROUPS, ago, recapFacts, recapLines, recapOf, recordOfRun, showControl, type AppState, type Recap, type RecapFactGroup, type RecapRun, type RunRecord, untoldWords } from '@aubergine/shared';
 import { api } from './api';
-import { useApp } from './store';
+import { useApp, useWatching } from './store';
 import { useEndedRuns } from './workflows/ended-runs';
 
 /**
@@ -57,6 +57,8 @@ export function RecapBlock({ sessionId, canAsk = true, omit = [], more = [] }: {
   const app = useApp.getState().app;
   const [asking, setAsking] = useState<'idle' | 'asked' | 'failed'>('idle');
   const [why, setWhy] = useState('');
+  // Asking its agent for a recap types a sentence into the terminal: not a watcher's to ask.
+  const watching = useWatching();
   if (!app || !session) return null;
   void runs;
   const recap = recapFor(app, sessionId, ended);
@@ -124,7 +126,7 @@ export function RecapBlock({ sessionId, canAsk = true, omit = [], more = [] }: {
           <p className="recap-text">{showControl(recap.written.text)}</p>
         </div>
       )}
-      {canAsk && recap.agent && recap.state !== 'exited' && (
+      {canAsk && !watching && recap.agent && recap.state !== 'exited' && (
         <div className="recap-ask">
           <button type="button" className="quiet" onClick={ask} title="Types one fixed sentence into the terminal, asking its agent to write a recap. Nothing of yours is in the sentence." data-testid="recap-ask">
             {recap.written ? 'Ask its agent for a new recap' : 'Ask its agent for a recap'}

@@ -31,7 +31,7 @@ import { MessageMark, messageMark } from '../Messages';
 import { recapTitle } from '../Recap';
 import { hint } from '../shortcuts';
 import { describeStatus } from '../StatusBadges';
-import { useApp } from '../store';
+import { useApp, useWatching } from '../store';
 import { rowFacts, type Row } from '../terminal-rows';
 import { useTerminalTheme, useUserThemes } from '../theme';
 import { useEndedRuns } from '../workflows/ended-runs';
@@ -86,6 +86,8 @@ export interface SaysContext {
   /** In a title: a token typed into it in the last half minute. */
   typedLately: boolean;
   onTag: (tag: string) => void;
+  /** The page only looks: what a placeholder draws to change something (Resume agent) is left out. */
+  watching?: boolean;
 }
 
 /** How each kind is drawn where it stands: the class of plain words in a title and on a row. */
@@ -237,8 +239,8 @@ const DRAW: Record<string, Draw> = {
         also on desktop
       </span>
     ),
-  resume: ({ session }) =>
-    !canResumeAgent(session) ? null : (
+  resume: ({ session, watching }) =>
+    !canResumeAgent(session) || watching ? null : (
       <button
         type="button"
         className="node-tool resume-agent nodrag"
@@ -447,7 +449,8 @@ function useBeside(session: Session, canvasOfRow: string | null | undefined, tem
   const hasList = useApp((s) => (uses.has('list') && s.app ? handedInBy(s.app, id, ended) !== null : false));
   const canvas = useApp((s) => (!uses.has('canvas') ? null : canvasOfRow !== undefined ? canvasOfRow : (s.whole?.canvases.find((c) => c.layout.nodes.some((n) => n.sessionId === id))?.name ?? null)));
   const project = useApp((s) => (uses.has('project') && s.whole ? projectName(s.whole, session.projectId) : null));
-  return { hasRun, hasCopy, hasList, canvas, project };
+  const watching = useWatching();
+  return { hasRun, hasCopy, hasList, canvas, project, watching };
 }
 
 const used = new WeakMap<ParsedTemplate, Set<string>>();

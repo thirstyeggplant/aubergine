@@ -7,7 +7,7 @@ import { ProjectSwitcher } from './projects/ProjectSwitcher';
 import { itemsOfListing, useRepositoryListing } from './review/repository-source';
 import { hint } from './shortcuts';
 import { lookersWords } from './devices/words';
-import { useApp } from './store';
+import { useApp, useWatching } from './store';
 import { useEndedRuns } from './workflows/ended-runs';
 import { Badge, Button } from './ui';
 
@@ -46,7 +46,7 @@ function ForYou() {
  */
 export function AppBar() {
   const live = useApp((s) => s.live);
-  const watching = useApp((s) => s.watching);
+  const watching = useWatching();
   const lookers = useApp((s) => s.lookers);
   const canvasId = useApp((s) => s.canvasId);
   const here = useMemo(() => lookersWords(lookers, canvasId), [lookers, canvasId]);

@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { BUSY_STATES, RULE_EVENT_WORDS, RuleEvent, TASK_STATE_WORDS, addedByWords, sourceWords, type RuleAction, type RuleList, type Task } from '@aubergine/shared';
 import { api, isSuperseded } from '../api';
 import { notificationsWanted, setNotificationsWanted } from '../attention';
-import { useApp } from '../store';
+import { useApp, useWatching } from '../store';
+import { WatchingNote } from '../Watching';
 import { actionView } from './action-views';
 import { Banner } from '../ui';
 import { goTo } from './go-to';
 import { putAway, terminalOnCanvas } from './put-away';
 import { itemsOfListing, useRepositoryListing } from '../review/repository-source';
-import { runCommand } from '../commands';
+import { runCommand, useOffered } from '../commands';
 import { toReadWords } from '../review/to-read';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -19,10 +20,13 @@ import { useShallow } from 'zustand/react/shallow';
  * offers what its item allows.
  */
 
-export function TaskRow({ task, waiting, onMove, onDropOn }: { task: Task; waiting: boolean; onMove?: (by: -1 | 1) => void; onDropOn?: (draggedId: string) => void }) {
+export function TaskRow({ task, waiting: waits, onMove, onDropOn }: { task: Task; waiting: boolean; onMove?: (by: -1 | 1) => void; onDropOn?: (draggedId: string) => void }) {
   const session = useApp((s) => (task.sessionId ? s.app?.sessions.find((x) => x.id === task.sessionId) : undefined));
   // A task that is done and still in the queue, whose terminal is still on a canvas: both can be put away at once.
-  const withTerminal = useApp((s) => task.state === 'done' && s.whole !== null && s.whole.queue.tasks.some((one) => one.id === task.id) && terminalOnCanvas(s.whole, task) !== null);
+  // Reordering, starting, withdrawing and putting away are the owner's: a watcher's row is read, and leads to its run and its terminal.
+  const watching = useWatching();
+  const waiting = waits && !watching;
+  const withTerminal = useApp((s) => task.state === 'done' && s.whole !== null && s.whole.queue.tasks.some((one) => one.id === task.id) && terminalOnCanvas(s.whole, task) !== null) && !watching;
   const [busy, setBusy] = useState(false);
   const act = async (work: () => Promise<unknown>): Promise<void> => {
     setBusy(true);
@@ -118,7 +122,18 @@ export function TaskRow({ task, waiting, onMove, onDropOn }: { task: Task; waiti
   );
 }
 
+/** The rules are the owner's to read and to change: a watcher is told so, and nothing is asked of the server. */
 export function Rules() {
+  return useWatching() ? (
+    <section className="queue-part queue-rules" data-testid="queue-rules">
+      <WatchingNote what="reading and changing the rules" testid="rules-watching" />
+    </section>
+  ) : (
+    <OwnersRules />
+  );
+}
+
+function OwnersRules() {
   // How many rules there are, and what each says is wrong with it: either changes what the list says.
   const count = useApp((s) => (s.app?.queue.rules ?? []).map((rule) => `${rule.id} ${rule.problem ?? ''}`).join('\n'));
   const [list, setList] = useState<RuleList | null>(null);
@@ -212,8 +227,10 @@ export function ReviewLine() {
   const files = itemsOfListing(useRepositoryListing()).length;
   // Color themes proposed by agents and programs: the page's own, of no project.
   const themes = useApp((s) => s.whole?.themeProposals.waiting.length ?? 0);
+  const may = useOffered();
   const words = toReadWords({ agentDrafts: waiting.filter(Boolean).length, programDrafts: waiting.filter((byAgent) => !byAgent).length, installs, files, themes });
-  if (words === '') return null;
+  // The review is opened by its command: where that is not offered (a watcher), the banner is not drawn.
+  if (words === '' || !may('drafts.review')) return null;
   return (
     <Banner action="Review" onAction={() => runCommand('drafts.review')} testid="drafts-waiting" actionTestid="review-open">
       {words}

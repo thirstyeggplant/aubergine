@@ -2,11 +2,14 @@ import { useState, useSyncExternalStore } from 'react';
 import { reportRun, tickItem } from './actions';
 import { elementView, outputView, registerRunView, subscribeToViews, viewsVersion, type RunViewProps } from './registries';
 import { STATE_MARK, actorWord, took } from './run-model';
+import { useWatching } from '../store';
 
 /** The run from top to bottom: every element with its state, how long it took, who moved it and the note; the current one open. */
 function Pipeline({ picture, elements, live, now }: RunViewProps) {
   const { run } = picture;
   const [open, setOpen] = useState<string | null>(null);
+  // A watcher reads the steps: no jump to one, and a list's boxes are not ticked.
+  const watching = useWatching();
   useSyncExternalStore(subscribeToViews, viewsVersion, viewsVersion);
   return (
     <ol className="run-pipeline" data-testid="run-pipeline">
@@ -32,7 +35,7 @@ function Pipeline({ picture, elements, live, now }: RunViewProps) {
                 {time && segment.state !== 'pending' ? ` · ${time}` : ''}
                 {entry?.by ? ` · by ${actorWord(entry.by)}` : ''}
               </span>
-              {live && !current && (
+              {live && !current && !watching && (
                 <button type="button" className="quiet" title={`Jump to "${segment.name}"`} onClick={() => void reportRun(run.id, { type: 'goto', elementId: segment.id })} data-testid="run-goto">
                   Go to this step
                 </button>
@@ -46,7 +49,7 @@ function Pipeline({ picture, elements, live, now }: RunViewProps) {
             {entry?.note && <p className="run-step-note">{entry.note}</p>}
             {Output && entry && entry.output !== null && entry.output !== undefined && (
               <div className="run-step-output">
-                <Output value={entry.output} ticks={entry.ticks} onTick={(item, ticked) => void tickItem(run.id, segment.id, item, ticked)} />
+                <Output value={entry.output} ticks={entry.ticks} {...(watching ? {} : { onTick: (item: number, ticked: boolean) => void tickItem(run.id, segment.id, item, ticked) })} />
               </div>
             )}
             {shown && element && (Detail ? <Detail element={element} inputs={run.inputs} /> : <p className="sheet-note">This step is of a kind this version cannot show: {element.kind}.</p>)}
