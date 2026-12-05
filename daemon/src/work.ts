@@ -155,6 +155,7 @@ export class Work {
     }
 
     const current = new Set<string>();
+    const there = new Set<string>();
     const details: WorkPlaceDetail[] = [];
     const at = new Date(this.now()).toISOString();
     for (const place of places) {
@@ -184,9 +185,19 @@ export class Work {
       let pullRequest = place.pullRequest;
       // What was found for the terminal's own folder is this place's, while it is on this branch.
       if (isCurrent && own && own.root === place.folder && session.found?.pullRequest && session.found.branch === place.branch) pullRequest = session.found.pullRequest;
-      if (how.pullRequests && now && place.branch !== null) pullRequest = (await this.pullRequestOf(place, isCurrent)) ?? pullRequest;
       const next: WorkPlace = { ...place, counts, pullRequest, gone };
       details.push({ place: next, current: isCurrent, files: read?.files ?? [], filesCut: read?.filesCut ?? false });
+      if (now) there.add(place.id);
+    }
+    // The owner's tool is asked about every place at the same time: a slow answer for one holds up none of the others.
+    if (how.pullRequests) {
+      await Promise.all(
+        details.map(async (detail) => {
+          if (!there.has(detail.place.id) || detail.place.branch === null) return;
+          const found = await this.pullRequestOf(detail.place, detail.current);
+          if (found) detail.place = { ...detail.place, pullRequest: found };
+        }),
+      );
     }
 
     // The session may have gone while Git was asked, or the server been closed.
