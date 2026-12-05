@@ -4429,3 +4429,157 @@ div.note-summary-read {
 .list-row button.copy-chip.changes-badge.is-row:hover {
   text-decoration: underline;
 }
+
+/* ---------- A phone's width ---------- */
+
+/*
+ * A window narrower than NARROW_PAGE (web/src/narrow.ts, the same number) is one column: nothing is wider than the
+ * window, and what stands beside something at a desk lies over it here, the whole width, one at a time. No control is
+ * smaller than it is elsewhere. Everything about this width is in this one block.
+ */
+@media (width < 640px) {
+  /* The top bar: the project and what needs the owner on one row, the places on a row of their own under it. The name of the app gives its room to them. */
+  .appbar .brand {
+    display: none;
+  }
+  .appbar {
+    column-gap: var(--space-2);
+  }
+  .appbar .appbar-status {
+    padding-left: 0;
+  }
+  .appbar .appbar-places {
+    order: 1;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-1);
+    padding-left: 0;
+    border-left: 0;
+  }
+  .appbar .project-switcher {
+    max-width: 36vw;
+  }
+  /* The word before the project's name is said, not shown: the name has the room. */
+  .appbar .project-switcher .ui-switcher-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* The open side panel takes the whole width, over the canvas; the handle that folds it is at the end of its head. */
+  .workspace > .side-panel:not(.collapsed) {
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-panel);
+    min-width: 100%;
+    max-width: 100%;
+    border-right: 0;
+  }
+  .side-panel:not(.collapsed) > .panel-head {
+    padding-right: calc(var(--space-3) + var(--control) + var(--space-2));
+  }
+  .side-panel:not(.collapsed) > button.panel-fold {
+    top: var(--space-3);
+    right: var(--space-3);
+    width: var(--control);
+    height: var(--control);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-control);
+  }
+  /* Nothing is resized by its edge: there is one width. */
+  .side-panel > .list-resize,
+  .drawer-resize {
+    display: none;
+  }
+  /* No pointer rests on a row here: its menu is always there to be pressed. */
+  .list-row > .list-more {
+    opacity: 1;
+  }
+
+  /* The details take the whole width, over the panel; their × leads back to it. */
+  .workspace > .panel-drawer {
+    position: absolute;
+    inset: 0;
+    z-index: calc(var(--z-panel) + 1);
+    min-width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+  }
+
+  /* The bar of canvas tabs is on the panel's gutter: the screen's is too wide for a phone. */
+  .tabbar:not(.is-column) {
+    padding-left: var(--gutter-panel);
+    padding-right: var(--gutter-panel);
+  }
+
+  /* The focus view: its name's row, and under it a row of what opens beside it. An open column takes the whole width over the terminal. */
+  .terminal-page-head {
+    flex-wrap: wrap;
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+  }
+  .terminal-page-head > .brand {
+    display: none;
+  }
+  .terminal-page-name {
+    flex: 1 1 0;
+  }
+  /* What the title's template says after the name is in the details here: the name has the row. */
+  .terminal-page-says {
+    display: none;
+  }
+  .terminal-page-actions {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+  .terminal-page-columns {
+    position: relative;
+  }
+  .terminal-page-columns > .focus-canvases,
+  .terminal-page-columns > .focus-details,
+  .terminal-page-columns > .focus-note {
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-panel);
+    box-sizing: border-box;
+    width: auto;
+    min-width: 100%;
+    max-width: 100%;
+  }
+
+  /* A page: the panel's gutter, a head as tall as what it holds, and its columns one under another. */
+  .ui-page-column {
+    padding: 0 var(--gutter-panel);
+  }
+  .ui-page-head-row {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    height: auto;
+    min-height: var(--page-head);
+    padding-top: var(--space-3);
+    padding-bottom: var(--space-3);
+  }
+  .ui-page-head .ui-meta {
+    white-space: normal;
+  }
+  .ui-page-head .ui-head-actions,
+  .ui-page-head .queue-bar {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+  }
+  .runs-lanes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Where a page stands among the others is their names in a row; what each is for is on the page itself. */
+  .page-flow-says {
+    display: none;
+  }
+
+  /* A dialog is as wide as the window less its gutter; a path or a command too long for it breaks where it must. */
+  .dialog {
+    overflow-wrap: anywhere;
+  }
+}

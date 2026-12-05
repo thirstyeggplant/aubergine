@@ -27,6 +27,7 @@ import { findServer, loadServers, withPageSettings, type LinkedServer } from './
 import { NOT_FOLLOWING, behind, takeChange, takeWhole, type Following } from './following';
 import { canvasIdFromPath, chooseCanvas, linkFromPath, openedHere, pageFromPath, rememberCanvas, rememberedCanvas, sessionFromAddress, shownPage, terminalFromPath, writeAddress, writeAddressesFor, type RunsTab } from './address';
 import { announcement, notificationsWanted } from './attention';
+import { narrowPage } from './narrow';
 import { clampDrawerWidth, clampPanelWidth, loadPanelPrefs, savePanelPrefs, type PanelPrefs } from './panel/registry';
 import { loadView, saveView, type ListView } from './terminal-rows';
 import { tellChange } from './change-listeners';
@@ -572,7 +573,11 @@ export const useApp = create<AppStore>((set, get) => ({
     rememberCanvas(canvasId, projectId ?? undefined);
     sayViewing(canvasId);
   },
-  showSession: (sessionId) => set((state) => ({ show: { sessionId, tick: (state.show?.tick ?? 0) + 1 }, settleUntil: Date.now() + SETTLE_MS })),
+  showSession: (sessionId) => {
+    // At a phone's width the open panel and its drawer lie over the canvas: asked to show a terminal there, they get out of the way.
+    if (narrowPage() && get().side.open) get().setSide({ open: false });
+    set((state) => ({ show: { sessionId, tick: (state.show?.tick ?? 0) + 1 }, settleUntil: Date.now() + SETTLE_MS }));
+  },
   settled: () => set({ settleUntil: 0 }),
   shown: (tick) => set((state) => (state.show?.tick === tick ? { show: null } : {})),
 }));

@@ -3,6 +3,7 @@ import { shownAddress, terminalOnCanvasHref } from './address';
 import { ChangesPanel } from './changes/ChangesPanel';
 import { FocusCanvases, FocusDetails, FocusNote } from './FocusColumns';
 import { setFocusColumns, useFocusColumns } from './focus-view';
+import { narrowPage } from './narrow';
 import { useApp } from './store';
 import { TerminalView } from './TerminalView';
 import { TitleSays } from './templates/TemplateSays';
@@ -51,7 +52,8 @@ export function TerminalPage({ sessionId }: { sessionId: string }) {
   const [noteAsked, setNoteAsked] = useState(false);
   const toggle = (column: 'canvases' | 'details' | 'note'): void => {
     const open = !columns[column];
-    setFocusColumns({ [column]: open });
+    // At a phone's width a column takes the whole width over the terminal: one at a time, so the one asked for is the one seen.
+    setFocusColumns(open && narrowPage() ? { canvases: false, details: false, note: false, [column]: true } : { [column]: open });
     if (column === 'note') setNoteAsked(open);
     // Otherwise the keyboard goes back to the terminal: pressing a button in the head is not a reason to leave it.
     if (column !== 'note' || !open) useApp.getState().focusSession(sessionId);

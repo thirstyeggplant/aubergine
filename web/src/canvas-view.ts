@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { useNarrowPage } from './narrow';
 
 /**
  * How the canvases are shown: as a row of tabs over the canvas, as one dropdown there that names the canvas being
@@ -54,6 +55,16 @@ export function useCanvasView(): CanvasView {
     listeners.add(listener);
     return () => listeners.delete(listener);
   }, canvasView);
+}
+
+/**
+ * How the canvases are drawn now. At a phone's width there is no room for a column beside the canvas: a browser that
+ * chose the column (or chose nothing) is shown the one list there, and its choice is kept as it was.
+ */
+export function useCanvasViewShown(): CanvasView {
+  const chosen = useCanvasView();
+  const narrow = useNarrowPage();
+  return narrow && chosen === 'column' ? 'list' : chosen;
 }
 
 /**
