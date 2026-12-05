@@ -377,6 +377,10 @@ export const api = guardAll({
   environmentEndings: (environmentId: string) => v1.getEnvironmentEndings({ environmentId }),
   endEnvironment: (environmentId: string, choice: string, confirm: boolean) => v1.endEnvironment({ environmentId, body: { choice, confirm } }),
   listEnvironments: () => v1.listEnvironments({ query: { ...here(), limit: 200 } }),
+  /** The documents handed in from terminals, in the project looked at: the newest first, without their text. The owner's alone. */
+  listDocuments: () => v1.listDocuments({ query: { ...here(), limit: 200 } }),
+  getDocument: (documentId: string) => v1.getDocument({ documentId }),
+  removeDocument: (documentId: string) => v1.removeDocument({ documentId }),
   addTask: (body: Parameters<typeof v1.addTask>[0]['body']) => v1.addTask({ body: { ...here(), ...body } }),
   taskDo: (taskId: string, what: 'accept' | 'decline' | 'withdraw' | 'again' | 'clear') =>
     what === 'accept' ? v1.acceptTask({ taskId }) : what === 'decline' ? v1.declineTask({ taskId }) : what === 'withdraw' ? v1.withdrawTask({ taskId }) : what === 'again' ? v1.retryTask({ taskId }) : v1.clearTask({ taskId }),

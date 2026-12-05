@@ -4,6 +4,7 @@ import path from 'node:path';
 import { SESSION_ENV, paths, webhookEntries, webhooksShown } from '@aubergine/shared';
 import { ghFinder } from './found/pull-request';
 import { AgentTools } from './agents/agent-tools';
+import { keptSkillsFolderForAgents, readKeptSkills } from './agent-skills';
 import { claudeLaunchLine, claudeSettingsFile, writeClaudeSettings } from './agents/claude-code';
 import { ClaudeHistory } from './agents/claude-history';
 import { ClaudeInventory } from './agents/claude-inventory';
@@ -34,6 +35,7 @@ import { pathWithCommand, writeCommandLauncher } from './command-path';
 import { FileDesktopOpener } from './desktop/open';
 import { FileDraftLog } from './draft-log';
 import { FileMessageLog } from './message-log';
+import { FolderDocumentStore } from './document-store';
 import { GitFetcher } from './library/git';
 import { FileInputAudit } from './input-audit';
 import { FileRunArchive } from './run-archive';
@@ -94,6 +96,8 @@ async function main(): Promise<void> {
         args,
         // The tools the owner gave this session, if any: also when its agent is resumed.
         mcpConfig: await agentTools.fileFor(sessionId),
+        // The skills Aubergine keeps, when there are any and nothing in their folder is wrong.
+        pluginDir: await keptSkillsFolderForAgents(config.dataDir),
       }),
     prepareAgentTools: (session, choice) => agentTools.prepare(session, choice),
     defaultFolder: () => (settings.value.defaultFolder ? expandHome(settings.value.defaultFolder) : null),
@@ -129,6 +133,7 @@ async function main(): Promise<void> {
         ),
       toolsFile: (sessionId) => agentTools.fileFor(sessionId),
       toolsChoice: (sessionId) => agentTools.choiceFor(sessionId),
+      keptSkills: () => readKeptSkills(config.dataDir),
     }),
     // What API tokens did, as a file of its own in the data folder: it is not part of the state.
     activity: new FileActivityLog(config.dataDir, settings.value.api.activityLogMaxBytes, (error) => console.warn(`Could not write the activity log: ${String(error)}`)),
@@ -139,6 +144,7 @@ async function main(): Promise<void> {
     copiesDir: path.join(config.dataDir, 'copies'),
     defaultFolder: () => (settings.value.defaultFolder ? expandHome(settings.value.defaultFolder) : null),
     messageLog: new FileMessageLog(config.dataDir, () => settings.value.messages.logMaxBytes, (error) => console.warn(`Could not write the file of messages: ${String(error)}`)),
+    documentStore: new FolderDocumentStore(config.dataDir, (message) => console.warn(message)),
     draftLog: new FileDraftLog(config.dataDir, (error) => console.warn(`Could not write the record of drafts: ${String(error)}`)),
     taskArchive: new FileTaskArchive(config.dataDir),
     templatesDir: path.join(config.dataDir, 'templates'),

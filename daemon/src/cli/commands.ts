@@ -14,10 +14,14 @@ export type Command =
   | { name: 'copies'; words: string[] }
   /** `device …`: its own words, parsed by the device commands. */
   | { name: 'device'; words: string[] }
+  /** `directory join …`: asks a directory to list this server. Read from the settings file; the server is not needed. */
+  | { name: 'directory'; words: string[] }
   /** `settings …`: where the settings file is, its schema, every key. Read from the file; the server is not needed. */
   | { name: 'settings'; words: string[] }
   /** `css …`: where the owner's own stylesheet is, and a starter. Read and written in the data folder, the server not needed. */
   | { name: 'css'; words: string[] }
+  /** `skill …`: the skills kept for the agents Aubergine starts, where they are, and a starter. Read and written in the data folder, the server not needed. */
+  | { name: 'skill'; words: string[] }
   /** `plugin …`: the plugins in the data folder, where they are, and a starter. Read and written in the data folder, the server not needed; nothing here switches one on. */
   | { name: 'plugin'; words: string[] }
   /** `theme …`: the color themes there are, the owner's theme files, a new one; inside a terminal, proposing one. For the owner read from the files, the server not needed; inside a terminal, through the server. */
@@ -59,6 +63,8 @@ export type Command =
   /** `element …`: the shelf, running one element by itself, proposing one. */
   | { name: 'element'; words: string[] }
   | { name: 'note'; text: string; decision: boolean }
+  /** Inside a session: hand in a file as a document. `file` is a path, or `-` for standard input. */
+  | { name: 'doc-add'; file: string; title: string | null }
   /** `library …`: its own words, parsed by the library commands. */
   | { name: 'library'; words: string[] }
   /** `board`: every run that is going, as text. */
@@ -142,6 +148,10 @@ export const USAGE = `Usage: aubergine <command>
   css [path]                 Where your own stylesheet is (custom.css in the data folder), and whether there is one
   css new                    Write a custom.css to start from: the hooks it may rely on (docs/hooks.md) and three
                              examples, commented out. Never over a file that is there
+  skill [list]               The skills Aubergine keeps (agent-skills/ in the data folder) and hands to every agent it starts
+  skill path                 Where that folder is
+  skill new <name>           Write a skill to start from. An agent follows a skill with everything it may do: read
+                             what is in that folder. Never over anything that is there
   plugin [list]              The plugins in the data folder (plugins/<id>/), whether each is on, and what is wrong
   plugin path                Where the folder of plugins is
   plugin new <id> [--name <name>]
@@ -211,6 +221,11 @@ export const USAGE = `Usage: aubergine <command>
   device list                The paired devices and linked pages: their kind, when each was added and last used,
                              and its state
   device revoke <name|id>    Sign a device out at once and close what it has open; asks first unless --yes
+  directory join <address> --code <code> [--name <name>] [--address <outside address>]
+                             Ask a directory to list this server, with a code made where that directory is kept.
+                             One request, made now; the server itself makes none. Being listed lets nobody in.
+                             Prints what to write under access.directories, by hand, to let the people that
+                             directory vouches for link without a code; it writes no file
   workflow list              The workflows, with how many steps each has and how many runs are going
   workflow show <name>       One workflow in full: what every step says
   workflow new <name> [--template <template>]
@@ -330,6 +345,9 @@ export const USAGE = `Usage: aubergine <command>
   inbox                      Inside a session: the unread messages for it, which are then read
   reply <id> <text>          Inside a session: answer a message it received
   note <text>                Inside a session: add an entry to that session's note log
+  note --decision <text>     The same, marked as a decision: what was chosen, and why
+  doc add <file> [--title <text>]
+                             Inside a session: hand in a file as a document your owner keeps (- reads standard input)
   describe [--name "<a few words>"] [--summary "<what is being done>"]
                              Inside a session: name its terminal after the work and keep its summary true. With
                              nothing: how it stands, and what is missing. What the owner wrote in their own hand
@@ -586,10 +604,15 @@ export function parseCommand(argv: readonly string[]): Command {
     case 'device':
     case 'devices':
       return { name: 'device', words: rest };
+    case 'directory':
+      return { name: 'directory', words: rest };
     case 'settings':
       return { name: 'settings', words: rest };
     case 'css':
       return { name: 'css', words: rest };
+    case 'skill':
+    case 'skills':
+      return { name: 'skill', words: rest };
     case 'plugin':
     case 'plugins':
       return { name: 'plugin', words: rest };
@@ -651,6 +674,18 @@ export function parseCommand(argv: readonly string[]): Command {
       const words = decision ? rest.slice(1) : rest;
       if (words.join(' ').trim() === '') throw new UsageError(decision ? 'note --decision needs what was decided, and why: aubergine note --decision "<what, and why>"' : 'note needs some text');
       return { name: 'note', text: words.join(' '), decision };
+    }
+    case 'doc': {
+      const DOC_USAGE = 'doc needs: add <file> [--title "<what it is called>"]. The file is plain text or Markdown; - reads standard input, and then --title is needed.';
+      const [action, ...after] = rest;
+      if (action !== 'add') throw new UsageError(DOC_USAGE);
+      const { value: title, rest: words } = takeOption(after, '--title');
+      const unknown = words.find((word) => word.startsWith('--'));
+      if (unknown) throw new UsageError(`doc add does not know ${unknown}`);
+      const [file, ...more] = words;
+      if (file === undefined || more.length > 0) throw new UsageError(DOC_USAGE);
+      if (file === '-' && (title === null || title.trim() === '')) throw new UsageError('A document read from standard input needs a title: aubergine doc add - --title "<what it is called>"');
+      return { name: 'doc-add', file, title };
     }
     case 'where':
       if (rest.length > 0) throw new UsageError('where takes no arguments');

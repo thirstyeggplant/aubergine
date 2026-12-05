@@ -32,6 +32,7 @@ import { Settings, ThemeSetting } from './settings';
 import { WebhookShown } from './webhooks';
 import { BY_TAG_MAX, CursorStyle, ThemeId, ThemesByTag, UserTheme } from './themes';
 import { GroupName } from './groups';
+import { Rank } from './priority';
 import { TEMPLATE_MAX, TemplateText } from './templates';
 import { CustomCss } from './custom-css';
 import { PluginsAnswer } from './plugins';
@@ -278,9 +279,9 @@ export type CreateSessionResponse = z.infer<typeof CreateSessionResponse>;
 
 /** PATCH body: any of the fields the user can edit. */
 export const UpdateSessionRequest = z
-  .object({ name: SessionName, note: SessionNote, tags: Tags, fields: FieldsInput, theme: ThemeId.nullable(), group: GroupName.nullable(), groupColor: GroupColor.nullable() })
+  .object({ name: SessionName, note: SessionNote, tags: Tags, fields: FieldsInput, theme: ThemeId.nullable(), group: GroupName.nullable(), groupColor: GroupColor.nullable(), pinned: z.boolean(), rank: Rank.nullable() })
   .partial()
-  .refine((body) => body.name !== undefined || body.note !== undefined || body.tags !== undefined || body.fields !== undefined || body.theme !== undefined || body.group !== undefined || body.groupColor !== undefined, 'Nothing to update');
+  .refine((body) => body.name !== undefined || body.note !== undefined || body.tags !== undefined || body.fields !== undefined || body.theme !== undefined || body.group !== undefined || body.groupColor !== undefined || body.pinned !== undefined || body.rank !== undefined, 'Nothing to update');
 export type UpdateSessionRequest = z.infer<typeof UpdateSessionRequest>;
 
 /** PUT body for a node: where it is, and optionally its color. */
@@ -748,7 +749,7 @@ export const StartSessionRequest = z.object({
 });
 export type StartSessionRequest = z.infer<typeof StartSessionRequest>;
 
-/** Body of changing a session: any of its name, its tags, its fields, its color theme, its group and the group's color. `tags` and `fields` each replace the whole list. */
+/** Body of changing a session: any of its name, its tags, its fields, its color theme, its group and the group's color, whether it is pinned and its place on the priority list. `tags` and `fields` each replace the whole list. */
 export const PatchSessionRequest = z
   .object({
     name: SessionName,
@@ -758,9 +759,11 @@ export const PatchSessionRequest = z
     theme: ThemeId.nullable().describe("The color theme the terminal's body is drawn in, whatever the page is drawn in: one of the IDs of the color themes, built-in or a theme file the server has read (another is refused with 400). `null` clears it: the terminal is then drawn in the default for terminals, or as the page is."),
     group: GroupName.nullable().describe('The name of the group the terminal is in: terminals with the same group name (within a project) are one group, on whatever canvas they are. `null` takes the terminal out of its group.'),
     groupColor: GroupColor.nullable().describe('The color of the group the terminal is in: one of the named colors (red, orange, yellow, lime, green, teal, cyan, blue, indigo, purple, pink, brown, gray), or # and six hexadecimal digits in lower case. It is the color of the whole group: every terminal of that group (within the project) is given it in the same step. `null` goes back to the color worked out from the group\'s name. Left out, a terminal that joins a group takes the color that group has. Refused with 400 for a terminal in no group.'),
+    pinned: z.boolean().describe('Whether the terminal is pinned: a pinned terminal stands first in the list of terminals, under a heading of its own.'),
+    rank: Rank.nullable().describe('The place of the terminal on the priority list of its project: 1 is first. The terminals from that place on move down by one in the same step, and a place beyond the end is the end. `null` takes the terminal off the list, and the ones after it move up.'),
   })
   .partial()
-  .refine((body) => body.name !== undefined || body.tags !== undefined || body.note !== undefined || body.fields !== undefined || body.theme !== undefined || body.group !== undefined || body.groupColor !== undefined, 'Nothing to update');
+  .refine((body) => body.name !== undefined || body.tags !== undefined || body.note !== undefined || body.fields !== undefined || body.theme !== undefined || body.group !== undefined || body.groupColor !== undefined || body.pinned !== undefined || body.rank !== undefined, 'Nothing to update');
 export type PatchSessionRequest = z.infer<typeof PatchSessionRequest>;
 
 /** A session together with where it is. */

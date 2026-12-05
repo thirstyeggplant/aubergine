@@ -30,7 +30,7 @@ function session(name: string, extra: Partial<Session> = {}): Session {
     noteLog: [],
     agent: null,
     parkedFrom: null, peopleOnly: false, typedBy: null,
-    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null, work: [],
+    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, pinned: false, rank: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null, work: [],
     lastInputAt: null,
     lastOutputAt: null,
     tags: [], fields: [],
@@ -63,6 +63,9 @@ describe('parseCommand', () => {
     expect(parseCommand(['attach', 'api'])).toEqual({ name: 'attach', query: 'api' });
     expect(parseCommand(['note', 'tests', 'pass'])).toEqual({ name: 'note', text: 'tests pass', decision: false });
     expect(parseCommand(['note', '--decision', 'Kept the old parser:', 'the new one is slower.'])).toEqual({ name: 'note', text: 'Kept the old parser: the new one is slower.', decision: true });
+    expect(parseCommand(['doc', 'add', 'report.md'])).toEqual({ name: 'doc-add', file: 'report.md', title: null });
+    expect(parseCommand(['doc', 'add', '--title', 'What was found', 'notes/report.md'])).toEqual({ name: 'doc-add', file: 'notes/report.md', title: 'What was found' });
+    expect(parseCommand(['doc', 'add', '-', '--title', 'From a pipe'])).toEqual({ name: 'doc-add', file: '-', title: 'From a pipe' });
     // Only the first word is an option: the rest is the entry as typed.
     expect(parseCommand(['note', 'ran', 'with', '--decision'])).toEqual({ name: 'note', text: 'ran with --decision', decision: false });
     expect(parseCommand(['scan'])).toEqual({ name: 'scan' });
@@ -80,6 +83,13 @@ describe('parseCommand', () => {
     expect(() => parseCommand(['attach'])).toThrow(UsageError);
     expect(() => parseCommand(['note'])).toThrow(UsageError);
     expect(() => parseCommand(['note', '--decision'])).toThrow(UsageError);
+    expect(() => parseCommand(['doc'])).toThrow(UsageError);
+    expect(() => parseCommand(['doc', 'list'])).toThrow(UsageError);
+    expect(() => parseCommand(['doc', 'add'])).toThrow(UsageError);
+    expect(() => parseCommand(['doc', 'add', 'a.md', 'b.md'])).toThrow(UsageError);
+    expect(() => parseCommand(['doc', 'add', 'a.md', '--force'])).toThrow(UsageError);
+    // From standard input there is no file name to call it after.
+    expect(() => parseCommand(['doc', 'add', '-'])).toThrow(UsageError);
     expect(() => parseCommand(['hook', 'explode'])).toThrow(UsageError);
     expect(() => parseCommand(['hooks'])).toThrow(UsageError);
     expect(() => parseCommand(['import', '--force'])).toThrow(/does not know --force/);
@@ -227,7 +237,7 @@ describe('canvases', () => {
     order: 0,
     labels: {},
     createdAt: '2026-01-01T00:00:00.000Z',
-    terminalOrder: [], messagesFrom: [],
+    terminalOrder: [], messagesFrom: [], pinned: false,
     counts: { sessions, waiting, unread: 0 },
   });
 

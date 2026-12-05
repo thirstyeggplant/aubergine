@@ -251,3 +251,71 @@ export function readVouched(text: unknown): string | null {
   const answer = z.object({ aubergineDirectory: z.literal(DIRECTORY_FORMAT), statement: z.string().max(STATEMENT_MAX) }).safeParse(parsed);
   return answer.success && readStatement(answer.data.statement) !== null ? answer.data.statement : null;
 }
+
+/* ---------- A server that puts itself into a directory ---------- */
+
+/**
+ * Joining: the owner of a server is given a code by someone who keeps a directory, runs one command at the server's
+ * computer, and the directory then lists that server. The command sends one request and is answered with what the
+ * directory calls itself and signs with, which the owner may write under `access.directories` by hand.
+ *
+ * `joinAddressProblem` is the whole rule of where such a request may go, `joinAsk` of what is sent and `readJoined`
+ * of what an answer is. Sending is one module of the daemon (`daemon/src/directory-join.ts`).
+ */
+
+/** A join code as a directory gives it: used once, and the directory says for how long. */
+export const JoinCode = z.string().regex(/^[A-Za-z0-9_-]{20,128}$/);
+/** No more of an answer is read than this. */
+export const JOIN_ANSWER_MAX_BYTES = 16 * 1024;
+/** The whole request has this long. */
+export const JOIN_TIMEOUT_MS = 10_000;
+
+/** Where a server may ask to be listed: by the rule of a directory's own address (https, or http on this computer's own names; nothing after a ? or a #). */
+export function joinAddressProblem(value: unknown): { ok: true; address: string } | { ok: false; problem: string } {
+  const checked = directoryAddressProblem(value);
+  return checked.ok ? checked : { ok: false, problem: 'Write the address the directory gave for joining, like https://directory.example.net/join: https, with no user name and nothing after a ? or a #.' };
+}
+
+/** What is sent to be listed. */
+export interface JoinAsk {
+  aubergineDirectory: number;
+  code: string;
+  server: { label: string; address: string };
+}
+
+/** What a server sends a directory to be listed: null where the code is not one, the label not one plain line of at most 80 characters, or the address not an origin. */
+export function joinAsk(code: string, server: { label: string; address: string }): JoinAsk | null {
+  const label = PlainName.max(80).safeParse(server.label.trim());
+  if (!JoinCode.safeParse(code).success || !label.success || label.data === '' || origin(server.address) === null) return null;
+  return { aubergineDirectory: DIRECTORY_FORMAT, code, server: { label: label.data, address: server.address } };
+}
+
+/** What a directory answered a server it listed. */
+export interface Joined {
+  /** The organization the server is now listed under, as the directory calls it. */
+  organization: string;
+  /** What the owner may write under `access.directories`: a watcher's role, which is the owner's to change by hand. */
+  directory: TrustedDirectory;
+}
+
+/**
+ * A directory's answer to a server it listed, `{ "aubergineDirectory": 1, "organization": "…", "directory": { name,
+ * address, keys } }`, or null for anything else. The directory part is held to the rule of the setting it is for.
+ */
+export function readJoined(text: unknown): Joined | null {
+  if (typeof text !== 'string' || text.length > JOIN_ANSWER_MAX_BYTES) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const answer = z.object({ aubergineDirectory: z.literal(DIRECTORY_FORMAT), organization: PlainName.max(80), directory: z.object({ name: z.unknown(), address: z.unknown(), keys: z.unknown() }) }).safeParse(parsed);
+  if (!answer.success) return null;
+  const { entries, problems } = trustedDirectories([{ name: answer.data.directory.name, address: answer.data.directory.address, keys: answer.data.directory.keys }]);
+  const directory = entries[0];
+  return directory === undefined || problems.length > 0 ? null : { organization: answer.data.organization, directory };
+}
+
+/** The entry as the owner writes it into `access.directories`: one line of JSON. */
+export const joinedEntry = (directory: TrustedDirectory): string => JSON.stringify({ name: directory.name, address: directory.address, keys: directory.keys, role: directory.role });
