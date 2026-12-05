@@ -23,7 +23,7 @@ export function nextStop(stops: readonly number[], at: number, by: 1 | -1): numb
   return found ?? null;
 }
 
-/** What is copied: the differences that were drawn, one after another, as Git wrote them. A file that is not drawn is left out. */
+/** What is copied: the differences that were drawn, one after another, as they were drawn. A file that is not drawn is left out. */
 export function patchText(differences: readonly Difference[]): string {
   return differences
     .filter((difference) => difference.notDrawn === null && difference.text !== '')

@@ -2834,7 +2834,7 @@ test('what a terminal changed: a badge with the lines added and removed, a place
     await expect(panel.getByTestId('difference-text')).toContainText('+export const wait = 100;');
     await places.first().getByTestId('changes-file').filter({ hasText: 'notes.txt' }).click();
     await expect(panel.getByTestId('difference-text')).toContainText('+b');
-    // Every file of the branch in one column, each under its name; a step to the next change; and the whole copied as a patch.
+    // Every file of the branch in one column, each under its name; a step to the next change; and the whole copied as it is drawn.
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await places.first().getByTestId('changes-all').click();
     const review = panel.getByTestId('changes-review');
@@ -2848,7 +2848,8 @@ test('what a terminal changed: a badge with the lines added and removed, a place
     await panel.getByTestId('changes-copy').click();
     await expect(page.getByTestId('toast')).toContainText('Copied the difference');
     const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toContain('+++ b/notes.txt');
+    expect(copied).toContain('+++ notes.txt');
+    expect(copied).toContain('+++ b/retry.js');
     expect(copied).toContain('-export const tries = 3;');
     expect(copied.endsWith('\n')).toBe(true);
     expect(await measureLook(page), 'what a terminal changed').toEqual([]);
@@ -2914,9 +2915,11 @@ test('back and forward: the page goes back over the terminals it was at, and for
     await expect(rows).toHaveCount(n + 1);
   }
   // Out of the terminal, then to three terminals in turn with Tab.
+  await expect(page.locator('[data-testid="terminal-node"][data-focused="true"]')).toHaveCount(1);
   await page.keyboard.press(`${process.platform === 'darwin' ? 'Control+Meta' : 'Control+Shift'}+Period`);
   await expect(page.locator('[data-testid="terminal-node"][data-focused="true"]')).toHaveCount(0);
-  const selected = (): Promise<string | null> => page.locator('[data-testid="terminal-node"][data-selected="true"]').first().getAttribute('data-session', { timeout: 500 }).catch(() => null);
+  await expect(page.locator('.xterm-helper-textarea:focus')).toHaveCount(0);
+  const selected = (): Promise<string | null> => page.locator('[data-testid="list-row"][aria-selected="true"]').first().getAttribute('data-session', { timeout: 500 }).catch(() => null);
   const went: string[] = [];
   for (let n = 0; n < 3; n += 1) {
     const before = await selected();

@@ -12,7 +12,7 @@ import { useApp } from '../store';
  * the server has read the counts again by itself.
  *
  * A place's files can be read one at a time or all in one column (at most `REVIEW_FILES_MAX`, each asked for as one
- * file is), with a step to the next change and the one before, and the text copied as Git wrote it.
+ * file is), with a step to the next change and the one before, and the text copied as it is drawn.
  *
  * What a file says is drawn as text, line by line, in text nodes: nothing in it is markup, and nothing in it is a
  * link. A branch's name and a file's name come from the repository and are drawn through `showControl`.
@@ -216,7 +216,7 @@ export function ChangesPanel() {
                           Next change
                         </button>
                         <button type="button" className="quiet" onClick={copy} disabled={reading || patchText(differences ?? []) === ''} data-testid="changes-copy">
-                          Copy as a patch
+                          Copy
                         </button>
                       </div>
                       {notCopied && (
