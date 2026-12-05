@@ -366,6 +366,10 @@ export async function doctor(root: string, config: Config, env: NodeJS.ProcessEn
   const access = await accessReport(config.dataDir);
   checks.push({ ok: null, text: access.addresses.length === 0 ? 'outside addresses: none (another device cannot reach this server)' : `outside addresses: ${access.addresses.join(', ')}` });
   checks.push({ ok: null, text: access.pages.length === 0 ? 'linked pages: none (no other Aubergine\u2019s page may show this server)' : `linked pages: ${access.pages.join(', ')}` });
+  // Directories whose word lets a person in. With "owner" that is a shell on this computer: said every time.
+  for (const directory of access.directories) {
+    checks.push({ ok: null, text: `believed directory: ${directory.name} at ${directory.address}: a person it vouches for ${directory.role === 'owner' ? 'can do everything here, with a shell on this computer' : 'looks, and changes nothing'}` });
+  }
   for (const problem of access.problems) checks.push({ ok: false, text: problem });
   // Webhooks, as the server takes them when it starts: by name and host, never the rest of an address or a secret.
   const hooks = await webhookReport(config.dataDir);

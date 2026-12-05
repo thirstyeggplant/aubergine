@@ -98,7 +98,7 @@ async function makeToken(name: string, scopes: Scope[], more: object = {}): Prom
 
 function fakeSession(name: string, more: Partial<Session> = {}): Session {
   const session: Session = { id: newId(), projectId: hub.state.projects[0]!.id, name, createdAt: new Date().toISOString(), state: 'open', cwd: null, command: null, note: '', status: NO_STATUS, attention: NO_ATTENTION, noteLog: [], agent: null, lastInputAt: null, lastOutputAt: null, tags: [], fields: [], parkedFrom: null, peopleOnly: false, typedBy: null,
-    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null, ...more };
+    recap: null, takesMessages: false, theme: null, group: null, groupColor: null, untold: null, messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null }, links: [], written: {}, suggested: {}, found: null, work: [], ...more };
   hub.emit({ type: 'session.created', session, canvasId: hub.state.canvases[0]!.id, node: { id: newId(), sessionId: session.id, x: 0, y: 0, width: 640, height: 400, color: 'none' } });
   return session;
 }
@@ -421,6 +421,10 @@ describe('who may do what with drafts', () => {
     const id = draft.body.draft.id as string;
     expect((await call(all, 'GET', `/v1/drafts/${id}`)).status).toBe(200);
     expect((await call(all, 'PUT', `/v1/drafts/${id}`, { element: { ...COLLECT, name: 'Again' } })).body.draft.revision).toBe(2);
+    // Another token, with the same scopes, hands in no new version of it: the draft would still say who proposed it.
+    const other = await makeToken('another', ['read', 'workflows:write']);
+    expect((await call(other, 'PUT', `/v1/drafts/${id}`, { element: { ...COLLECT, name: 'Not mine' } })).status).toBe(404);
+    expect(hub.state.drafts.find((d) => d.id === id)).toMatchObject({ revision: 2, element: { name: 'Again' } });
     expect((await call(all, 'POST', `/v1/drafts/${id}/accept`)).status).toBe(403);
     expect((await call(all, 'POST', `/v1/drafts/${id}/return`, { comment: 'x' })).status).toBe(403);
     expect((await call(all, 'DELETE', `/v1/drafts/${id}`)).status).toBe(403);

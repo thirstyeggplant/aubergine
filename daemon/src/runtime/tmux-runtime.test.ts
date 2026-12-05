@@ -270,6 +270,17 @@ describe('TmuxRuntime', () => {
     await runtime.kill(id);
   });
 
+  it('types a line as it is, a semicolon at its end included', async () => {
+    const id = newId();
+    await createReady(runtime, id);
+    // As an argument tmux would take the last `;` for the end of its own command, and the shell would be sent the line without it.
+    await runtime.typeLine(id, 'for n in 1 2; do echo "li""ne-$n"; done; echo "en""ded-$((40 + 2))" \\;');
+    await waitUntil(async () => /line-1[\s\S]*line-2/.test(await runtime.snapshot(id)));
+    // `\;` reached the shell, which makes a plain `;` of it for echo to print.
+    await waitUntil(async () => (await runtime.snapshot(id)).includes('ended-42 ;'));
+    await runtime.kill(id);
+  });
+
   it('keeps the session and its shell state when a viewer detaches and another attaches', async () => {
     const id = newId();
     await createReady(runtime, id);

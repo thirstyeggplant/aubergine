@@ -68,6 +68,7 @@ import { actorOf, type Workflows } from './workflows';
 import { MessageRefusal, type Messages } from './messages';
 import type { Library } from './library';
 import type { Environments } from './environments';
+import type { Work } from './work';
 import type { Asker, Queue } from './queue';
 import type { Desktop } from './desktop';
 import type { Described } from './described';
@@ -91,6 +92,7 @@ export interface PublicRouteDeps {
   messages: Messages;
   library: Library;
   environments: Environments;
+  work: Work;
   queue: Queue;
   schedules: Schedules;
   desktop: Desktop;
@@ -528,6 +530,13 @@ export function registerPublicRoutes(app: FastifyInstance, deps: PublicRouteDeps
       sessions.get(params.sessionId);
       return environments.differenceForSession(params.sessionId, query.file);
     },
+    // Names and counts. The owner's own tool is asked for pull requests only when it is the owner who reads.
+    getSessionChanges: ({ params, principal }) => deps.work.detail(params.sessionId, { pullRequests: principal.kind === 'user' }),
+    // Content: asked as reading a terminal is, before this is reached.
+    getSessionChangesDifference: ({ params, query }) => {
+      sessions.get(params.sessionId);
+      return deps.work.difference(params.sessionId, query.place, query.file);
+    },
 
     listRuns: ({ query, project }) => workflows.listRuns(query, project.scope),
 
@@ -559,7 +568,8 @@ export function registerPublicRoutes(app: FastifyInstance, deps: PublicRouteDeps
     proposeDraft: ({ body, principal }) =>
       drafts.detail(drafts.propose(body, principal.kind === 'token' ? { kind: 'token', tokenId: principal.tokenId, name: principal.name } : principal.kind === 'session' ? { kind: 'session', sessionId: principal.sessionId } : { kind: 'person' })),
 
-    reviseDraft: ({ params, body }) => drafts.detail(drafts.revise(params.draftId, body)),
+    // A token hands in a new version of its own draft only: what another proposed stays what its proposer wrote.
+    reviseDraft: ({ params, body, principal }) => drafts.detail(drafts.revise(params.draftId, body, principal.kind === 'token' ? principal.tokenId : null)),
 
     acceptDraft: ({ params, body, request }) => drafts.accept(params.draftId, body, deps.ownerCaller(request)),
 
@@ -896,7 +906,11 @@ export function registerPublicRoutes(app: FastifyInstance, deps: PublicRouteDeps
     keepSeenLink: ({ params, body }) => deps.described.keep(params.sessionId, body.url),
     // A session's own: the address names the session, and `authorize` has made sure its token is that session's.
     describeSession: ({ params, body }) => deps.described.describe(params.sessionId, body, 'agent'),
-    checkDescribed: ({ params, body }) => deps.described.check(params.sessionId, body),
+    checkDescribed: ({ params, body }) => {
+      // Where the agent ran its command may be another checkout of the repository it works in: looked at, never believed.
+      if (body.event === 'tool' && body.folder !== undefined) deps.work.seen(params.sessionId, body.folder);
+      return deps.described.check(params.sessionId, body);
+    },
     lookAgain: async ({ params }) => ({ found: await deps.described.lookAgain(params.sessionId) }),
     useSuggestion: ({ params, body }) => ({ links: deps.described.use(params.sessionId, body) }),
     changeDescribing: ({ body }) => deps.changeDescribing(body.remind),

@@ -423,10 +423,11 @@ describe.runIf(ZSH)('aubergine mcp, through the protocol', () => {
       await until('the new shell', async () => (await runtime.snapshot(startedSession.data.sessionId)).includes('ready>'));
       await ok('session_move', { session: 'made by a tool', canvas: 'Second' });
       expect(hub.state.canvases.find((c) => c.id === second.id)?.layout.nodes.map((n) => n.sessionId)).toContain(startedSession.data.sessionId);
+      await ok('session_group', { session: 'made by a tool', group: 'Made by tools' });
       await ok('session_park', { session: 'made by a tool' });
       expect(hub.state.sessions.find((s) => s.id === startedSession.data.sessionId)?.state).toBe('parked');
-      await ok('session_group', { session: 'made by a tool', group: 'made by tools', color: 'teal' });
-      expect(hub.state.sessions.find((s) => s.id === startedSession.data.sessionId)).toMatchObject({ group: 'made by tools', groupColor: 'teal' });
+      await ok('session_group', { session: 'made by a tool', group: 'made up', color: 'teal' });
+      expect(hub.state.sessions.find((s) => s.id === startedSession.data.sessionId)).toMatchObject({ group: 'made up', groupColor: 'teal' });
 
       await ok('terminal_send', { session: 'target', text: `echo typed-by-a-tool > ${path.join(dir, 'sent.txt')}` });
       await until('the typed command to run', async () => (await fileText('sent.txt')).trim() === 'typed-by-a-tool');

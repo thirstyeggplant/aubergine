@@ -69,6 +69,7 @@ export const madeUp = (now: number): Session => {
     written: {},
     suggested: {},
     found: { branch: 'fix-checkout', repository: 'shop', repositoryUrl: null, pullRequest: null, at },
+    work: [{ id: '0190c2a4-0000-7000-8000-00000000cafe', folder: '/home/you/work/shop', branch: 'fix-checkout', startCommit: '0'.repeat(40), counts: { files: 4, added: 86, removed: 12, commits: 2, uncommitted: 1, at }, pullRequest: null, gone: null }],
     lastInputAt: at,
     lastOutputAt: at,
     tags: ['backend', 'checkout'],
@@ -85,7 +86,7 @@ function usePreviewRow(): { row: Row; madeUp: boolean } {
   const found = whole && selected ? selectRows(whole).find((row) => row.session.id === selected) : undefined;
   const [made] = useState(() => madeUp(Date.now()));
   if (found) return { row: found, madeUp: false };
-  return { row: { session: made, canvasId: null, canvasName: 'Main', frame: null, parked: false, color: 'none', state: 'waiting', index: 0 }, madeUp: true };
+  return { row: { session: made, canvasId: null, canvasName: 'Main', frame: null, parked: false, parkedFrom: null, color: 'none', state: 'waiting', index: 0 }, madeUp: true };
 }
 
 type Inserters = { last: TemplateWhere; insert: Partial<Record<TemplateWhere, (written: string) => void>> };

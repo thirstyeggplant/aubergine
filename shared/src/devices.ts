@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Id } from './ids';
 import { PlainName } from './workflows';
+import { ProjectReach } from './tokens';
 
 /**
  * Devices: browsers the owner signed in on from an outside address. Each has
@@ -59,6 +60,10 @@ export const Device = z.object({
   person: PersonName.nullable().default(null),
   /** What it may do. Set once, by the server, from the code. A device from before roles is the owner, as it was. */
   role: DeviceRole.default('owner'),
+  /** Which projects a watcher sees: all, or the ones named when its code was made. Set once, by the server, from the code. An owner's device reaches all, whatever is written here. */
+  projects: ProjectReach.default({ kind: 'all' }),
+  /** For a device let in on a directory's word: what the owner calls that directory in the settings. Null: it was paired with a code made here. Set once, by the server. */
+  directory: PlainName.max(80).nullable().default(null),
   createdAt: Timestamp,
   /** Recorded at most about once a minute, not on every request. */
   lastUsedAt: Timestamp.nullable().default(null),
@@ -104,6 +109,7 @@ export const PairingCodeRequest = z.discriminatedUnion('kind', [
     kind: z.literal('browser').describe('A browser at an outside address.'),
     person: PersonName.optional().describe('Who the device is for: "Ada". Left out: nobody is named.'),
     role: DeviceRole.optional().describe('What the device may do. Left out: everything, as the owner.'),
+    projects: ProjectReach.optional().describe('For a watcher only: which projects it sees, `{"kind":"all"}` (the default) or `{"kind":"projects","projectIds":[…]}`. Things shared with every project are seen either way.'),
   }),
   z.object({
     name: DeviceName.describe('What the linked page will be called: "Laptop".'),
@@ -111,6 +117,7 @@ export const PairingCodeRequest = z.discriminatedUnion('kind', [
     origin: z.string().max(300).describe('The origin of that page, exactly as written in access.pages.'),
     person: PersonName.optional().describe('Who the linked page is for: "Ada". Left out: nobody is named.'),
     role: DeviceRole.optional().describe('What the linked page may do. Left out: everything, as the owner.'),
+    projects: ProjectReach.optional().describe('For a watcher only: which projects it sees, `{"kind":"all"}` (the default) or `{"kind":"projects","projectIds":[…]}`. Things shared with every project are seen either way.'),
   }),
 ]);
 export type PairingCodeRequest = z.infer<typeof PairingCodeRequest>;
@@ -148,6 +155,14 @@ export const SocketTicket = z.object({ ticket: z.string(), expiresAt: Timestamp 
 export type SocketTicket = z.infer<typeof SocketTicket>;
 
 /** The answer to revoking: the device as it now is. */
+/**
+ * Writing again who a device is for. The one thing about a device that is changed after it is made, and by the owner
+ * alone: what it may do, and which projects a watcher sees, are set by its code and stay; for another, revoke it and
+ * pair again.
+ */
+export const ChangeDeviceRequest = z.object({ person: PersonName.nullable().describe('Who the device is for: "Ada". Null: nobody is named.') });
+export type ChangeDeviceRequest = z.infer<typeof ChangeDeviceRequest>;
+
 export const RevokedDevice = z.object({ device: DeviceView });
 export type RevokedDevice = z.infer<typeof RevokedDevice>;
 

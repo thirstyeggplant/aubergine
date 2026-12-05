@@ -11,7 +11,7 @@ import { neighbour, type Box, type Direction } from './spatial';
 import { atThisComputer, currentCanvas, currentLayout, useApp, type AppStore } from './store';
 import { SCOPE_FILTER } from './list-filters';
 import { listModel, listSource } from './list-model';
-import { SORTS } from './terminal-rows';
+import { parkedAt, SORTS } from './terminal-rows';
 import { toggleGroupFold } from './group-actions';
 import { runOfSession } from './workflows/run-model';
 import { removeDemo, showMeAround } from './tour/actions';
@@ -37,8 +37,68 @@ export interface Command {
 /** Said when such a command is asked for on another device. */
 export const NOT_AT_THIS_COMPUTER = 'Not available on this device: it acts on the desktop of the computer Aubergine runs on.';
 
-/** Whether a command is offered at all where the page is: everything at that computer, all but what acts on its desktop elsewhere. */
-export const offeredHere = (command: Pick<Command, 'atThisComputerOnly'>, state: Pick<AppStore, 'here'>): boolean => !command.atThisComputerOnly || atThisComputer(state);
+/** Said when a command that changes something is asked for on a device that may only look. */
+export const WATCHING_ONLY = 'Not available while watching: this device may look at this server and change nothing.';
+
+/**
+ * The commands a watcher is offered: the ones that look, move the view, or are about the page itself. Every other is
+ * left out of the palette and said not to be available if run, so that the page does not offer what the server
+ * refuses. A new command is closed to a watcher until it is written here. This is for the page's clarity; the
+ * server is what refuses.
+ */
+export const WATCHER_COMMANDS: ReadonlySet<string> = new Set([
+  'palette.toggle',
+  'canvas.show',
+  'queue.open',
+  'board.open',
+  'workflows.open',
+  'terminal.details',
+  'terminal.openInNewTab',
+  'terminal.enter',
+  'terminal.leave',
+  'notes.toggle',
+  'group.fold',
+  'attention.next',
+  'canvas.next',
+  'canvas.previous',
+  'canvas.openInNewTab',
+  'canvas.switchView',
+  'canvas.foldColumn',
+  'view.fit',
+  'view.actualSize',
+  'view.map',
+  'parked.open',
+  'panel.toggle',
+  'list.scope.toggle',
+  'list.search',
+  'list.filters.clear',
+  'list.grouping.toggle',
+  'list.byGroup',
+  'list.sort.cycle',
+  'list.density.toggle',
+  'controls.focus',
+  'workflow.view',
+  'tour.page',
+  'settings.show',
+  'settings.all',
+  'server.link',
+  'server.unlink',
+  'theme.choose',
+  'titles.format',
+  'appearance.stylesheet',
+  'plugins.show',
+  'help.show',
+  'shortcuts.show',
+  'panels.close',
+]);
+const looks = (id: string): boolean => WATCHER_COMMANDS.has(id) || id.startsWith('theme.use.');
+
+/** Why a command is not offered where the page is, or null where it is: what acts on the desktop only at that computer, what changes something never to a watcher. */
+export const notOffered = (command: Pick<Command, 'id' | 'atThisComputerOnly'>, state: Pick<AppStore, 'here' | 'watching'>): string | null =>
+  state.watching && !looks(command.id) ? WATCHING_ONLY : command.atThisComputerOnly && !atThisComputer(state) ? NOT_AT_THIS_COMPUTER : null;
+
+/** Whether a command is offered at all where the page is: everything at that computer, all but what acts on its desktop elsewhere, and to a watcher only what looks. */
+export const offeredHere = (command: Pick<Command, 'id' | 'atThisComputerOnly'>, state: Pick<AppStore, 'here' | 'watching'>): boolean => notOffered(command, state) === null;
 
 /** Runs something that talks to the server, and shows why if it fails. */
 function attempt(work: Promise<unknown>, what: string): void {
@@ -55,6 +115,14 @@ export function targetSession(state: AppStore): Session | null {
   const id = state.focus?.sessionId ?? state.selected;
   if (!onCanvas(state, id)) return null;
   return state.app?.sessions.find((session) => session.id === id) ?? null;
+}
+
+/** The terminal that ending acts on: the one a command acts on, else the selected one where it is parked (a parked terminal is on no canvas). */
+function endTarget(state: AppStore): Session | null {
+  const here = targetSession(state);
+  if (here) return here;
+  const selected = state.app?.sessions.find((session) => session.id === state.selected);
+  return selected?.state === 'parked' ? selected : null;
 }
 
 const boxes = (state: AppStore): Box[] =>
@@ -142,7 +210,8 @@ const always = (): boolean => true;
 const withCanvas = (): boolean => canvasActions.get() !== null;
 const hasTerminals = (state: AppStore): boolean => currentLayout(state).nodes.length > 0;
 const hasTarget = (state: AppStore): boolean => targetSession(state) !== null;
-const parked = (state: AppStore): Session[] => (state.app?.sessions ?? []).filter((s) => s.state === 'parked');
+/** The parked terminals listed with the canvas being looked at: parked from it, or from a canvas that is gone. */
+const parked = (state: AppStore): Session[] => parkedAt(state.app, state.canvasId);
 
 /** Whether a button, a tab or a list (not a terminal, not the page itself) has the keyboard. */
 const onControl = (): boolean =>
@@ -362,6 +431,17 @@ export const COMMANDS: readonly Command[] = [
     },
   },
   {
+    id: 'changes.show',
+    title: 'What this terminal changed…',
+    description: 'Every branch a terminal was seen to work in, with the pull request of each, the files that differ from where it started there and the difference of each.',
+    group: 'Terminals',
+    available: (state) => targetSession(state) !== null,
+    run: (state) => {
+      const target = targetSession(state);
+      if (target) state.viewChanges(target.id);
+    },
+  },
+  {
     id: 'agent.switchedOn',
     title: 'How this agent is set up…',
     description: 'Shows the MCP servers, plugins, hooks, skills and settings files the agent in this terminal is configured with, and what Aubergine added. Read only.',
@@ -489,6 +569,20 @@ export const COMMANDS: readonly Command[] = [
     run: (state) => {
       const session = targetSession(state);
       if (session) parkSession(session.id);
+    },
+  },
+  {
+    id: 'terminal.end',
+    title: 'End the terminal…',
+    description: 'Ends the shell and anything still running in it, and removes the terminal: this is what frees its memory. It cannot be undone, and it asks first. Parking, by contrast, keeps the shell running.',
+    group: 'Terminals',
+    available: (state) => endTarget(state) !== null,
+    run: (state) => {
+      const session = endTarget(state);
+      if (!session) return;
+      // One whose shell has already ended has nothing left to end: it is removed, as Remove does.
+      if (session.state === 'exited') parkSession(session.id);
+      else state.askToClose(session.id);
     },
   },
   {
@@ -1054,11 +1148,12 @@ export const COMMANDS: readonly Command[] = [
     title: 'Close panels',
     description: 'Closes whatever panel is open; else returns the keyboard from a button to the canvas; else clears the selection.',
     group: 'Panels',
-    available: (state) => state.picker || state.page !== null || state.choosingAgentTools || state.viewingEnvironment !== null || state.inventoryFor !== null || state.historyView !== null || state.describing !== null || state.editingElement !== null || state.viewingRun !== null || state.startingRun !== null || state.editingWorkflow !== null || state.addingDevice || state.panel !== null || state.drawer !== null || state.selected !== null || onControl(),
+    available: (state) => state.picker || state.page !== null || state.choosingAgentTools || state.viewingEnvironment !== null || state.viewingChanges !== null || state.inventoryFor !== null || state.historyView !== null || state.describing !== null || state.editingElement !== null || state.viewingRun !== null || state.startingRun !== null || state.editingWorkflow !== null || state.addingDevice || state.panel !== null || state.drawer !== null || state.selected !== null || onControl(),
     run: (state) => {
       if (state.picker) state.setPicker(false);
       else if (state.choosingAgentTools) state.chooseAgentTools(false);
       else if (state.viewingEnvironment !== null) state.viewEnvironment(null);
+      else if (state.viewingChanges !== null) state.viewChanges(null);
       else if (state.inventoryFor !== null) state.showInventory(null);
       else if (state.historyView !== null) state.openHistory(null);
       else if (state.describing !== null) state.describe(null);
@@ -1089,8 +1184,9 @@ export function commandById(id: CommandId): Command {
 export function runCommand(id: CommandId): boolean {
   const state = useApp.getState();
   const command = commandById(id);
-  if (!offeredHere(command, state)) {
-    state.setNotice(NOT_AT_THIS_COMPUTER);
+  const why = notOffered(command, state);
+  if (why !== null) {
+    state.setNotice(why);
     return false;
   }
   if (!command.available(state)) return false;

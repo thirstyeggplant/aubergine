@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, createPrivateKey, createPublicKey, randomBytes, type KeyObject } from 'node:crypto';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,12 +27,28 @@ export const e2e = {
 
 /**
  * A second server of the run, for the test of one page showing two servers: its own port, data folder and tmux
- * socket, from the same run ID. Its settings list the first server's page under access.pages, and nothing else.
+ * socket, from the same run ID. Its settings list the first server's page under access.pages, and the run's stand-in
+ * directory under access.directories, and nothing else.
  */
 export const second = {
   port: 40000 + (Number.parseInt(run.split('-')[1] ?? '0', 16) % 20000),
   dataDir: path.join(root, `.e2e-data-${run}-second`),
   tmuxSocket: `aubergine-e2e-${run}-second`,
+};
+
+/**
+ * A stand-in directory of the run, which the second server believes: a made-up address that the browser test itself
+ * answers under, and a signing key made from the run's ID, so that the run (which writes the second server's
+ * settings) and each worker (which signs) come to the same one. It signs nothing outside these tests.
+ */
+const directorySeed = createHash('sha256').update(`aubergine e2e stand-in directory ${run}`).digest();
+const directoryPrivateKey: KeyObject = createPrivateKey({ key: Buffer.concat([Buffer.from('302e020100300506032b657004220420', 'hex'), directorySeed]), format: 'der', type: 'pkcs8' });
+const directoryPublicDer = createPublicKey(directoryPrivateKey).export({ format: 'der', type: 'spki' });
+export const standInDirectory = {
+  name: 'Signed Works',
+  address: 'https://signed.example.test',
+  privateKey: directoryPrivateKey,
+  publicKey: directoryPublicDer.subarray(directoryPublicDer.length - 32).toString('base64url'),
 };
 
 // The test server also answers under an outside address, read when it starts, so that a sign-in code can be made for
@@ -44,7 +60,7 @@ if (process.env.TEST_WORKER_INDEX === undefined && !existsSync(path.join(e2e.dat
 }
 if (process.env.TEST_WORKER_INDEX === undefined && !existsSync(path.join(second.dataDir, 'config.json'))) {
   mkdirSync(second.dataDir, { recursive: true });
-  writeFileSync(path.join(second.dataDir, 'config.json'), JSON.stringify({ access: { pages: [`http://127.0.0.1:${e2e.port}`] } }));
+  writeFileSync(path.join(second.dataDir, 'config.json'), JSON.stringify({ access: { pages: [`http://127.0.0.1:${e2e.port}`], directories: [{ name: standInDirectory.name, address: standInDirectory.address, keys: [standInDirectory.publicKey] }] } }));
 }
 
 /** What a server of the test run is started with: its own port, data folder and socket, and nothing of the developer's. */

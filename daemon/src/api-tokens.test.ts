@@ -550,6 +550,8 @@ describe('every route has a rule', () => {
       'GET /v1',
       'GET /v1/openapi.json',
       'GET /v1/sessions/:sessionId/brief',
+      // What it changed itself, over the branches it worked in: names and counts, as where it works is.
+      'GET /v1/sessions/:sessionId/changes',
       'GET /v1/sessions/:sessionId/drafts',
       // Where it works itself, and which of its own files changed: names and counts.
       'GET /v1/sessions/:sessionId/environment',

@@ -37,6 +37,8 @@ export function NotePanel({
   const withSummary = parts !== 'log';
   const withLog = parts !== 'summary';
   const saved = useApp((s) => s.app?.sessions.find((x) => x.id === sessionId)?.note ?? '');
+  // A watcher reads the note and adds nothing to its log.
+  const watching = useApp((s) => s.watching);
   const [text, setText] = useState(saved);
   // Nothing is said until the summary was changed here: then whether that change is saved.
   const [status, setStatus] = useState<'saved' | 'unsaved' | 'failed' | null>(null);
@@ -268,6 +270,7 @@ export function NotePanel({
           <div ref={logEnd} className="note-log-end" />
         </div>
         {/* Where the log is added to: under its last entry, and kept in view at the foot while the log is longer than its room. */}
+        {!watching && (
         <div className="note-add-row">
         {adding ? (
           <input
@@ -301,6 +304,7 @@ export function NotePanel({
           </button>
         )}
         </div>
+        )}
       </div>
       )}
     </aside>

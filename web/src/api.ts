@@ -1,4 +1,4 @@
-import { CLOSE_DEVICE_REVOKED, PROJECT_HEADER, readSignInOffer, type LinkKind, type ThemeSetting, type ChangeAppearanceRequest, type ChangePluginRequest } from '@aubergine/shared';
+import { CLOSE_DEVICE_REVOKED, PROJECT_HEADER, readSignInOffer, readVouched, vouchAsk, type LinkKind, type ThemeSetting, type ChangeAppearanceRequest, type ChangePluginRequest, type Looker } from '@aubergine/shared';
 import { z, type ZodType } from 'zod';
 import { createClient } from '@aubergine/client';
 import {
@@ -290,8 +290,11 @@ export const api = guardAll({
   pair: (code: string) => callAt(null, null, 'POST', paths.pair, { code }),
   // Devices paired from an outside address: the owner's alone.
   listDevices: () => call(DeviceList, 'GET', paths.devices),
-  makePairingCode: (name: string, person: string | null = null, watch = false) => call(PairingCodeAnswer, 'POST', paths.pairingCodes, { name, kind: 'browser', ...(person === null ? {} : { person }), ...(watch ? { role: 'watcher' } : {}) }),
+  makePairingCode: (name: string, person: string | null = null, watch = false, projectIds: readonly string[] = []) =>
+    call(PairingCodeAnswer, 'POST', paths.pairingCodes, { name, kind: 'browser', ...(person === null ? {} : { person }), ...(watch ? { role: 'watcher' } : {}), ...(watch && projectIds.length > 0 ? { projects: { kind: 'projects', projectIds } } : {}) }),
   revokeDevice: (deviceId: string) => call(RevokedDevice, 'DELETE', paths.device(deviceId)),
+  /** Writes again who a device is for; null for nobody. */
+  setDevicePerson: (deviceId: string, person: string | null) => call(RevokedDevice, 'PATCH', paths.device(deviceId), { person }),
   // What follows goes through the public API, with the client generated from its description.
   createCanvas: (request: CreateCanvasRequest) => v1.createCanvas({ body: { ...here(), ...request } }),
   addProject: (body: Parameters<typeof v1.addProject>[0]['body']) => v1.addProject({ body }),
@@ -365,6 +368,9 @@ export const api = guardAll({
   /** Where a new session in a folder could work: each kind, whether it can be had there, and what to know first. */
   environmentOffers: (folder: string | undefined) => v1.getEnvironmentOffers({ query: folder ? { folder } : {} }),
   environment: (environmentId: string) => v1.getEnvironment({ environmentId }),
+  /** What a terminal changed: every checkout and branch it worked in, with the files of each by name; and one file's difference. */
+  sessionChanges: (sessionId: string) => v1.getSessionChanges({ sessionId }),
+  sessionChangesDifference: (sessionId: string, place: string, file: string) => v1.getSessionChangesDifference({ sessionId, query: { place, file } }),
   environmentDifference: (environmentId: string, file: string) => v1.getEnvironmentDifference({ environmentId, query: { file } }),
   environmentEndings: (environmentId: string) => v1.getEnvironmentEndings({ environmentId }),
   endEnvironment: (environmentId: string, choice: string, confirm: boolean) => v1.endEnvironment({ environmentId, body: { choice, confirm } }),
@@ -491,8 +497,58 @@ export async function pairWith(address: string, code: string): Promise<PairedPag
   return read.data;
 }
 
+/**
+ * Hands a statement signed by a directory to the server it is for, which makes this page a device if it believes
+ * that directory. As with a code: no credential and no cookie are sent, and no redirect is followed. The statement
+ * goes to that server alone.
+ */
+export async function vouchWith(address: string, statement: string, name: string): Promise<PairedPage> {
+  const url = new URL(paths.vouch, address);
+  if (url.origin !== address) throw new ApiError(0, 'network', 'That is not an address of a server.');
+  let response: Response;
+  try {
+    response = await fetch(url.href, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ statement, name }), credentials: 'omit', redirect: 'error', mode: 'cors', referrerPolicy: 'no-referrer', cache: 'no-store' });
+  } catch {
+    throw new ApiError(0, 'network', 'No answer.');
+  }
+  if (!response.ok) {
+    const parsed = ErrorResponse.safeParse(await response.json().catch(() => null));
+    const wait = Number.parseInt(response.headers.get('retry-after') ?? '', 10);
+    if (parsed.success) throw new ApiError(response.status, parsed.data.error.code, parsed.data.error.message, Number.isFinite(wait) && wait >= 0 ? wait : null);
+    throw new ApiError(response.status, 'network', `HTTP ${response.status}`);
+  }
+  const read = PairedPage.safeParse(await response.json().catch(() => null));
+  if (!read.success) throw new NotUnderstood();
+  return read.data;
+}
+
 /** How long a directory is waited for. */
 const DIRECTORY_WAIT_MS = 10_000;
+
+/**
+ * Asks a directory for a statement about one server, for this page: the token that directory's own sign-in gave,
+ * to the address its own file named (of its own origin), and nothing else of this browser. Answers the statement.
+ * Fails with `DirectoryAsks` for a `401` (sign in again), and with an ApiError otherwise: 403 where the directory
+ * does not vouch for this person at that server, status 0 where no answer could be read.
+ */
+export async function statementFrom(vouches: string, token: string, server: string, page: string): Promise<string> {
+  const ask = vouchAsk(server, page);
+  if (ask === null) throw new ApiError(0, 'network', 'That is not an address of a server.');
+  let response: Response;
+  try {
+    response = await fetch(vouches, { method: 'POST', headers: { accept: 'application/json', 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify(ask), credentials: 'omit', redirect: 'error', mode: 'cors', referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(DIRECTORY_WAIT_MS) });
+  } catch {
+    throw new ApiError(0, 'network', 'No answer.');
+  }
+  if (response.status === 401) throw new DirectoryAsks(readSignInOffer(await response.text().catch(() => ''), vouches));
+  if (!response.ok) {
+    const wait = Number.parseInt(response.headers.get('retry-after') ?? '', 10);
+    throw new ApiError(response.status, 'network', `HTTP ${response.status}`, Number.isFinite(wait) && wait >= 0 ? wait : null);
+  }
+  const statement = readVouched(await response.text().catch(() => ''));
+  if (statement === null) throw new NotUnderstood();
+  return statement;
+}
 
 /** A directory answered that it asks who the person is: where its sign-in page is, or null where it did not say in a way this page knows. */
 export class DirectoryAsks extends Error {
@@ -592,6 +648,8 @@ export function subscribeToEvents(handlers: {
   onShowCanvas: (canvasId: string) => void;
   /** A rule of the owner's asks this page to notify them. */
   onNotify?: (title: string, body: string) => void;
+  /** Which signed-in tabs show which canvas now, this one among them. */
+  onLooking?: (lookers: Looker[]) => void;
   onDown: () => void;
   /** The server closed the stream because this page's device was revoked: it is not opened again. */
   onRevoked?: () => void;
@@ -628,6 +686,7 @@ export function subscribeToEvents(handlers: {
           } else if (parsed.data.type === 'show') handlers.onShow(parsed.data.sessionId);
           else if (parsed.data.type === 'show-canvas') handlers.onShowCanvas(parsed.data.canvasId);
           else if (parsed.data.type === 'notify') handlers.onNotify?.(parsed.data.title, parsed.data.body);
+          else if (parsed.data.type === 'looking') handlers.onLooking?.(parsed.data.lookers);
           else handlers.onEvent(parsed.data.event, parsed.data.revision);
         };
         opened.onclose = (closed?: { code?: number }) => {

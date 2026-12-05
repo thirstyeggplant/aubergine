@@ -162,7 +162,7 @@
           <tr><td>複数を同時に</td><td data-label="Paradev">すべてのセッションをプロジェクトごとに示す1つのサイドバー。タブとペイン付き</td><td data-label="Aubergine">キャンバスに並ぶターミナルと、そのすべての一覧</td></tr>
           <tr><td>エージェントを分けておく</td><td data-label="Paradev">タスクごとに worktree、ブランチ、ターミナル</td><td data-label="Aubergine">求めたときに、ターミナルごとに専用ブランチ上の Git の worktree</td></tr>
           <tr><td>閉じたとき</td><td data-label="Paradev">完全に終了するまで、ターミナルはデーモンで動き続ける。再起動で終わる</td><td data-label="Aubergine">ターミナルは tmux で動き続ける。コンピューターを再起動すると動いていたものは終わる</td></tr>
-          <tr><td>エージェントが待つとき、終わったとき</td><td data-label="Paradev">作業中の印、終わったときのチャイム、Dock のバッジ</td><td data-label="Aubergine">ターミナルの色、上部の数、次のものへ移るキー、開いているページからの通知。音はなし</td></tr>
+          <tr><td>エージェントが待つとき、終わったとき</td><td data-label="Paradev">作業中の印、終わったときのチャイム、Dock のバッジ</td><td data-label="Aubergine"><span lang="en" dir="ltr">The terminal's color, a count at the top, a key to the next one, notifications and an optional sound from the open page</span></td></tr>
           <tr><td>変更のレビュー</td><td data-label="Paradev">コメントと編集のできる差分ビューアー、プルリクエストのチェック、マージ</td><td data-label="Aubergine">何が変わったかをファイルごとに。コミット、プッシュ、プルリクエスト、マージはなし</td></tr>
           <tr><td>ほかのデバイスから</td><td data-label="Paradev">有料プランで iOS と Android のアプリとリモートアクセス。ウェブページはなし</td><td data-label="Aubergine">あなたが動かすプロキシを通じてペアリングしたブラウザー。アプリはなし。実際のスマートフォンでは未検証</td></tr>
           <tr><td>プログラム向け</td><td data-label="Paradev">コマンド、SDK、MCP サーバー</td><td data-label="Aubergine">スコープ付きトークンの HTTP API、<code>aubergine</code> コマンド、MCP サーバー</td></tr>
@@ -179,7 +179,7 @@
     <h2>Paradev にあって Aubergine にないもの</h2>
     <ul>
       <li>エージェントの変更にコメントしたり編集したりでき、プルリクエストのチェックを見てマージできる差分ビューアー。Aubergine は何が変わったかを示し、コミット、プッシュ、マージは決してしません。</li>
-      <li>デスクトップアプリ、iOS と Android のアプリ、クラウドのワークスペース、そしてエージェントがあなたを必要とするときのチャイムと Dock のバッジ。Aubergine はブラウザーのページで、音は鳴らしません。</li>
+      <li><span lang="en" dir="ltr">A desktop app, iOS and Android apps, cloud workspaces, and a chime and a dock badge when an agent needs you. Aubergine is a browser page; it has no dock badge, and its sound is a short one from the open page, off until you switch it on.</span></li>
       <li>レビューの依頼、Slack のメッセージ、イシュー、Webhook をきっかけに動く自動化と、多くのエージェントが状態を報告するようにインストールするフック。Aubergine は外から何も起動せず、エージェントが待っていることに自ら気づくのは Claude Code についてだけです。</li>
     </ul>
 

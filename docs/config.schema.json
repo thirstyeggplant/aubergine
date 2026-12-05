@@ -155,14 +155,14 @@
           }
         },
         "titleFormat": {
-          "default": "{state} {exit} {untold} {messages} {activity} {copy} {list} {typed-by} {desktop} {resume} {people-only} {links} {tags}",
+          "default": "{state} {exit} {untold} {messages} {activity} {copy} {changes} {list} {typed-by} {desktop} {resume} {people-only} {links} {tags}",
           "description": "What a terminal’s title says after its name, on the canvas and at the head of a terminal in a browser tab of its own: a template, text with placeholders such as {state} and {folder} (see docs/templates.md). One line, at most 200 characters. A placeholder that is not known is skipped; a template that is wrong as a whole is the default.",
           "type": "string",
           "maxLength": 200,
           "pattern": "^[^\\p{Cc}\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]*$"
         },
         "rowFormat": {
-          "default": "{state} {step} {standing} {time} {people-only} {typed-by} {tags}",
+          "default": "{state} {step} {changes} {standing} {time} {people-only} {typed-by} {tags}",
           "description": "What a terminal’s row in the list says on its second line: a template, as `titleFormat` is (see docs/templates.md). Compact, a row has no second line and says its state alone. One line, at most 200 characters.",
           "type": "string",
           "maxLength": 200,
@@ -2697,6 +2697,13 @@
             "type": "string",
             "description": "An origin alone, such as \"https://aubergine.example.net\"."
           }
+        },
+        "directories": {
+          "default": [],
+          "description": "Directories whose word lets a person into this server without a code made here: each `{ \"name\", \"address\", \"keys\", \"role\" }`, with the directory’s origin, the public keys it signs with, and the most such a person may do (\"watcher\", the default, or \"owner\"). Whoever holds a directory’s signing key can let anyone in with that role; with \"owner\" that is a shell on this computer. Read when the server starts.",
+          "maxItems": 5,
+          "type": "array",
+          "items": {}
         }
       }
     },
@@ -3596,6 +3603,25 @@
         },
         "terminal.park": {
           "description": "The key of terminal.park: a chord such as \"Ctrl+Meta+J\", a list of chords, or null for no key.",
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 100
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "terminal.end": {
+          "description": "The key of terminal.end: a chord such as \"Ctrl+Meta+J\", a list of chords, or null for no key.",
           "anyOf": [
             {
               "type": "string",
@@ -4812,6 +4838,25 @@
         },
         "copies.show": {
           "description": "The key of copies.show: a chord such as \"Ctrl+Meta+J\", a list of chords, or null for no key.",
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 100
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changes.show": {
+          "description": "The key of changes.show: a chord such as \"Ctrl+Meta+J\", a list of chords, or null for no key.",
           "anyOf": [
             {
               "type": "string",
@@ -5901,6 +5946,25 @@
             }
           ]
         },
+        "terminal.end": {
+          "description": "The key of terminal.end: a chord such as \"Ctrl+Meta+J\", a list of chords, or null for no key.",
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 100
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "terminal.rename": {
           "description": "The key of terminal.rename: a chord such as \"Ctrl+Meta+J\", a list of chords, or null for no key.",
           "anyOf": [
@@ -7100,6 +7164,25 @@
         },
         "copies.show": {
           "description": "The key of copies.show: a chord such as \"Ctrl+Meta+J\", a list of chords, or null for no key.",
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 100
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "changes.show": {
+          "description": "The key of changes.show: a chord such as \"Ctrl+Meta+J\", a list of chords, or null for no key.",
           "anyOf": [
             {
               "type": "string",

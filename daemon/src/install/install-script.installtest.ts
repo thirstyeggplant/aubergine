@@ -333,6 +333,23 @@ describe('install.sh', () => {
     expect(readdirSync(path.join(w.home, '.aubergine')).sort()).toEqual(['.installed-by-installer', 'app']);
   });
 
+  it('replaces a copy from an archive once git is there', () => {
+    const archive = path.join(work, 'main-then-git.tar.gz');
+    execFileSync('git', ['archive', '--format=tar.gz', '--prefix=aubergine-main/', '-o', archive, 'main'], { cwd: source });
+    const w = world({ git: false, pathDirs: ['~/.local/bin'], env: { AUBERGINE_ARCHIVE: `file://${archive}` } });
+    expect(install(w).code).toBe(0);
+    const app = path.join(w.home, '.aubergine', 'app');
+    expect(existsSync(path.join(app, '.installed-from-archive'))).toBe(true);
+    // Git is installed afterwards, and the installer is run again, as `aubergine update` says to.
+    symlinkSync(whereIs('git')!, path.join(w.bin, 'git'));
+    const again = install(w);
+    expect(again.err).toBe('');
+    expect(again.code).toBe(0);
+    expect(existsSync(path.join(app, '.git'))).toBe(true);
+    expect(existsSync(path.join(app, '.installed-from-archive'))).toBe(false);
+    expect(readdirSync(path.join(w.home, '.aubergine')).sort()).toEqual(['.installed-by-installer', 'app']);
+  });
+
   it('will not write over a folder it did not make', () => {
     const w = world({ pathDirs: ['~/.local/bin'] });
     const app = path.join(w.home, '.aubergine', 'app');

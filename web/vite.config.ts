@@ -23,7 +23,7 @@ export default defineConfig({
   test: {
     // The test of the stylesheets reads them as text; without this a test is handed an empty sheet.
     css: true,
-    // A time is drawn in the time zone of the machine; the tests that hold what was drawn were written in this one.
+    // Clock times are drawn in the machine's zone, and a snapshot holds them: one zone for every machine.
     env: { TZ: 'UTC' },
   },
 });

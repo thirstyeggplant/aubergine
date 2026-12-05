@@ -77,6 +77,10 @@ import {
   formatCanvases,
   formatTokens,
   formatSessions,
+  sessionsJson,
+  sessionOfEvent,
+  waitMet,
+  eventLine,
   insideAubergine,
   nameForFolder,
   parseCommand,
@@ -286,6 +290,8 @@ function currentTty(): string | null {
 function ask(question: string): Promise<string> {
   const prompt = createInterface({ input: process.stdin, output: process.stdout });
   return new Promise((resolve) => {
+    // Input that ends before a line is no answer, and so a no: otherwise the command would end as if all went well.
+    prompt.once('close', () => resolve(''));
     prompt.question(question, (answer) => {
       prompt.close();
       resolve(answer);
@@ -337,7 +343,7 @@ async function runHook(event: HookEvent): Promise<number> {
       if (action.do === 'agent') await client.reportAgent('claude-code', action.conversationId).catch(() => {});
       else if (action.do === 'check') {
         // The one thing a hook may print: what the server says the agent is to be told. A check that fails says nothing.
-        const answer = await client.check(action.event, action.again).catch(() => null);
+        const answer = await client.check(action.event, action.again, action.folder).catch(() => null);
         const out = answer ? hookOutput(action.event, answer) : null;
         if (out !== null) process.stdout.write(`${out}\n`);
         // The agent was asked to go on: it has not finished, and nothing more is reported of this stop.
@@ -429,8 +435,58 @@ async function main(): Promise<number> {
       const { state } = StateResponse.parse(await call(config, 'GET', paths.state));
       // Of the project the command means; of the first project where it means none.
       const of = meantProject ?? firstProject(state).id;
-      console.log(formatSessions(state.sessions.filter((session) => session.projectId === of)));
+      const listed = state.sessions.filter((session) => session.projectId === of);
+      console.log(command.json ? sessionsJson(listed) : formatSessions(listed));
       return 0;
+    }
+
+    // Waiting for a terminal, as the owner. The stream is joined first and the terminal read at its first event,
+    // so a change between the two is not missed; after that the terminal is read again only on a change about it.
+    case 'wait': {
+      const { state } = StateResponse.parse(await call(config, 'GET', paths.state));
+      const session = resolveSession(state.sessions, command.query);
+      if (command.what === 'idle' && session.status.state === null) throw new UsageError(`"${session.name}" has a shell that does not report when commands finish (today only zsh does), so there is nothing to wait for.`);
+      const stop = new AbortController();
+      const timer = command.timeout === null ? null : setTimeout(() => stop.abort(new Error('timeout')), command.timeout * 1000);
+      try {
+        return await v1(config, async (client) => {
+          for await (const event of client.streamEvents({ signal: stop.signal })) {
+            if (event.type !== 'hello' && event.type !== 'reset' && sessionOfEvent(event) !== session.id) continue;
+            const now = await client.getSession({ sessionId: session.id });
+            const met = waitMet(now, command.what);
+            if (met === null) continue;
+            console.log(`"${showControl(now.name)}" ${met}`);
+            return command.what === 'idle' ? (now.status.lastExit ?? 0) : 0;
+          }
+          console.error('The server ended the stream before that happened.');
+          return 1;
+        });
+      } catch (error) {
+        if (!stop.signal.aborted) throw error;
+        console.error(`Still not so after ${command.timeout} s. Nothing was changed; look at it with: aubergine screen "${session.name}"`);
+        return 124;
+      } finally {
+        if (timer !== null) clearTimeout(timer);
+      }
+    }
+
+    // What happens, a line a change, as the owner, until the command is stopped.
+    case 'events': {
+      const { state } = StateResponse.parse(await call(config, 'GET', paths.state));
+      const only = command.query === null ? null : resolveSession(state.sessions, command.query).id;
+      const names = new Map(state.sessions.map((session) => [session.id, session.name]));
+      return v1(config, async (client) => {
+        for await (const event of client.streamEvents()) {
+          const about = sessionOfEvent(event);
+          // A terminal made or renamed since is named as it is now.
+          const named = event as { type: string; session?: { id?: unknown; name?: unknown }; name?: unknown };
+          if (named.type === 'session.created' && typeof named.session?.id === 'string' && typeof named.session.name === 'string') names.set(named.session.id, named.session.name);
+          if (named.type === 'session.renamed' && about !== null && typeof named.name === 'string') names.set(about, named.name);
+          if (only !== null && about !== only) continue;
+          console.log(command.json ? JSON.stringify(event) : eventLine(event, (id) => names.get(id) ?? null, new Date()));
+        }
+        return 0;
+      });
     }
 
     case 'new': {
@@ -652,6 +708,23 @@ async function main(): Promise<number> {
         return 124;
       }
       return result.exitCode ?? 0;
+    }
+
+    // Ending a terminal for good: its shell and what runs in it stop. It cannot be undone, so it asks first.
+    case 'end': {
+      const { state } = StateResponse.parse(await call(config, 'GET', paths.state));
+      const session = resolveSession(state.sessions, command.query);
+      if (session.state !== 'exited' && !command.yes) {
+        if (!process.stdin.isTTY) throw new UsageError('end asks before ending anything; run it in a terminal, or add --yes.');
+        const answer = await ask(`End "${showControl(session.name)}"? This ends its shell and anything still running in it, and cannot be undone. [y/N] `);
+        if (!/^y(es)?$/i.test(answer.trim())) {
+          console.log('Nothing was ended.');
+          return 0;
+        }
+      }
+      await v1(config, (client) => client.endSession({ sessionId: session.id }));
+      console.log(session.state === 'exited' ? `Removed "${showControl(session.name)}": its shell had already ended.` : `Ended "${showControl(session.name)}". Its shell and what ran in it are stopped, and the terminal is removed.`);
+      return 0;
     }
 
     case 'board': {
