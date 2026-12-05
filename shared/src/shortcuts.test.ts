@@ -37,6 +37,18 @@ describe('default shortcuts', () => {
       expect(own).toContain('canvas.previous');
     });
 
+    it(`bind the key that opens a tab to a new canvas on ${platform}, from inside a terminal too`, () => {
+      const key = platform === 'mac' ? 'Meta+T' : 'Ctrl+Shift+T';
+      const inTab = resolveShortcuts({ platform, mode: 'tab' }).bindings.find((b) => chordId(b.chord) === key);
+      const inApp = resolveShortcuts({ platform, mode: 'app' }).bindings.find((b) => chordId(b.chord) === key);
+      expect(inTab?.command).toBe('canvas.new');
+      expect(inTab?.layer).toBe('always');
+      expect(inTab?.kept).toMatch(/tab/);
+      expect(inApp?.kept).toBeNull();
+      // Plain T stays, for while no terminal has the keyboard.
+      expect(defaultShortcuts(platform)['canvas.new']).toContain('T');
+    });
+
     it(`never take a key a terminal program needs on ${platform}`, () => {
       for (const binding of resolveShortcuts({ platform, mode: 'tab' }).bindings) {
         expect(binding.layer === 'always', chordId(binding.chord)).toBe(!belongsToTerminal(binding.chord, platform));
@@ -61,6 +73,8 @@ describe('default shortcuts', () => {
       for (const b of bindings.filter((x) => x.chord.key === 'Tab' && !x.chord.ctrl)) expect(b.layer).toBe('canvas');
     }
     expect(defaultShortcuts('mac')['attention.next']).toEqual(['Ctrl+Meta+J', 'W']);
+    // A new canvas has a chord of Aubergine's own on macOS, which no browser is known to keep.
+    expect(defaultShortcuts('mac')['canvas.new']).toEqual(['Ctrl+Meta+T', 'T', 'Meta+T']);
   });
 
   it('cover every command name', () => {
@@ -125,12 +139,12 @@ describe('shortcuts from the settings file', () => {
   });
 
   it('applies the app-window keys only in an app window, where tab chords are not warned about', () => {
-    const settings = { shortcutsInAppWindow: { 'canvas.new': 'Meta+T' } };
-    expect(keysOf(resolveShortcuts({ platform: 'mac', mode: 'tab', ...settings }), 'canvas.new')).toEqual(['T']);
+    const settings = { shortcutsInAppWindow: { 'canvas.rename': 'Meta+Shift+T' } };
+    expect(keysOf(resolveShortcuts({ platform: 'mac', mode: 'tab', ...settings }), 'canvas.rename')).toEqual(['Shift+R']);
     const inApp = resolveShortcuts({ platform: 'mac', mode: 'app', ...settings });
     expect(inApp.problems).toEqual([]);
-    expect(keysOf(inApp, 'canvas.new')).toEqual(['Meta+T']);
-    expect(inApp.bindings.find((b) => chordId(b.chord) === 'Meta+T')?.layer).toBe('always');
+    expect(keysOf(inApp, 'canvas.rename')).toEqual(['Meta+Shift+T']);
+    expect(inApp.bindings.find((b) => chordId(b.chord) === 'Meta+Shift+T')?.layer).toBe('always');
   });
 });
 

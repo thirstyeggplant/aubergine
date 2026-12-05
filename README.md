@@ -753,6 +753,8 @@ Work everywhere, inside a terminal too:
 | Terminal to the left, right, above, below | ⌃⌘← ⌃⌘→ ⌃⌘↑ ⌃⌘↓ | Ctrl+Shift+arrows |
 | Previous, next canvas | ⌃⌘[ ⌃⌘] | Ctrl+Shift+[ Ctrl+Shift+] |
 | Previous, next canvas, in an app window (see below) | ⌃⇧Tab ⌃Tab, ⇧⌘[ ⇧⌘], ⌥⌘← ⌥⌘→ | Ctrl+Shift+Tab, Ctrl+Tab |
+| New canvas | ⌃⌘T | |
+| New canvas, in an app window | ⌘T | Ctrl+Shift+T |
 | Canvas by number, in an app window | ⌘1–⌘9 | |
 | Leave the terminal | ⌃⌘. | Ctrl+Shift+. |
 | Next terminal that is waiting for you | ⌃⌘J | (palette) |
@@ -777,7 +779,7 @@ Work while no terminal or text field has the keyboard:
 
 **Tab.** While the canvas has the keyboard, Tab does not walk through the buttons: it selects the next terminal in the list on the left, moving the view only if that terminal is off screen. Inside a terminal, Tab and Shift+Tab always go to the program, so completion works as usual. To reach the buttons from the keyboard press `F6`: it moves the keyboard to the terminal list, then the toolbar, then the canvas tabs, then back to the canvas, and inside each of those Tab moves from control to control as it does on any page. `Esc` returns to the canvas.
 
-**The keys browsers use for their own tabs** switch canvases too: Ctrl+Tab and Ctrl+Shift+Tab, Ctrl+PageDown and Ctrl+PageUp, on macOS also ⇧⌘] ⇧⌘[, ⌥⌘→ ⌥⌘← and ⌘1–⌘9, elsewhere Ctrl+1–Ctrl+9. They are meant for Aubergine installed as an app with a window of its own, where there are no browser tabs. In an ordinary browser tab the browser usually takes these keys for itself before the page sees them, so do not count on them there; the shortcut sheet shows them with a dashed outline when they are not expected to work in the window you are in. Which of them a given browser lets through has not been measured. The route that works everywhere is ⌘K followed by `]`, `[` or a digit.
+**The keys browsers use for their own tabs** switch canvases too: Ctrl+Tab and Ctrl+Shift+Tab, Ctrl+PageDown and Ctrl+PageUp, on macOS also ⇧⌘] ⇧⌘[, ⌥⌘→ ⌥⌘← and ⌘1–⌘9, elsewhere Ctrl+1–Ctrl+9. And the key that opens a tab makes a new canvas: ⌘T on macOS, Ctrl+Shift+T elsewhere (Ctrl+T by itself is left to the program in a terminal). They are meant for Aubergine installed as an app with a window of its own, where there are no browser tabs. In an ordinary browser tab the browser usually takes these keys for itself before the page sees them, so do not count on them there; the shortcut sheet shows them with a dashed outline when they are not expected to work in the window you are in. Which of them a given browser lets through has not been measured. The route that works everywhere is ⌘K followed by `]`, `[` or a digit.
 
 **The palette** (⌘K) lists terminals, canvases and every command with its key. Type part of a name, folder, command or note and press Enter. `>` in front shows commands only. With nothing typed, `1`–`9` goes to that canvas and `[` and `]` to the previous and next one: this needs no special chord, so it works in every browser. Anything that has no key of its own can always be run from here.
 
@@ -795,7 +797,7 @@ Work while no terminal or text field has the keyboard:
 
 Reload the page to apply. If a key is set twice or cannot be read, the shortcut sheet says so at the top and the server prints it; the rest of the file still applies. A key the browser usually keeps for itself (⌘T, ⌘W and so on) is bound all the same, with a warning that it may never arrive. A chord that a program in a terminal may need (a plain key, Ctrl with a key, Option with a key) is accepted but works only outside terminals.
 
-**In an installed app window** there are no browser tabs, so the tab keys above are expected to reach the canvas. `shortcutsInAppWindow` takes the same entries as `shortcuts` and applies only there, for keys of your own that should exist only in the app window, for example `{ "canvas.new": "Cmd+T" }`.
+**In an installed app window** there are no browser tabs, so the tab keys above are expected to reach the canvas. `shortcutsInAppWindow` takes the same entries as `shortcuts` and applies only there, for keys of your own that should exist only in the app window, for example `{ "canvas.rename": "Cmd+Shift+T" }`.
 
 **How sure are these keys?** The chords in the first table were chosen from what browsers document, not from measurement with a real keyboard, and Linux and Windows are untested. [docs/keys.md](docs/keys.md) has the details and a page to measure your own browser with. If a chord does nothing for you, rebind it; the palette always works.
 
