@@ -152,6 +152,18 @@ The places in the top bar (Canvas, Queue, Board, Workflows, Library) are a row o
 
 Folded, the side panel is a rail (40px) with the same edge: the button that opens it, and what a section puts there (the terminals' section puts "New terminal" as a plus, which opens out to the whole button over what is beside the rail while pointed at, and the mark of each terminal on this canvas). With nothing remembered, the panel is folded.
 
+## A phone's width
+
+A window narrower than 640px (`NARROW_PAGE` in `web/src/narrow.ts`) is laid out as one column. Everything about that width is one block at the end of `ui.css`, under the one media query `(width < 640px)`; a test holds the number in the stylesheet to the constant, and the little that a stylesheet cannot say asks `narrowPage`. A wider window is untouched by it. The number is not a token, since a media query cannot read one; it is the same number the bar over the canvas folds its seldom-used things at.
+
+- **Nothing is wider than the window.** The page never scrolls sideways. Where something has more columns than fit, it scrolls inside itself (the Board's columns by step, a row of canvas tabs).
+- **What stands beside something at a desk lies over it here, the whole width, one at a time.** The open side panel lies over the canvas; the details lie over the panel, and their × leads back; in the focus view an open column (canvases, details, note) lies over the terminal, and opening one closes the others. Nothing is resized by its edge. Asked to show a terminal on the canvas, the panel folds, since it lay over it.
+- **The top bar is two rows:** the project and what needs the owner, then the places. The app's name gives its room to them, and the word before the project's name is said to a screen reader and not shown. It still wraps rather than cut anything.
+- **The focus view's head is two rows:** Canvases, the state's dot and the name, then Details, Note and the way to its canvas. What the title's template says after the name is not drawn there; it is in the details.
+- **A page is on the panel's gutter** (`--gutter-panel`, not the screen's), its head is as tall as what it holds, the columns of Runs stand one under another, and the strip of where it stands is the names alone.
+- **No control is smaller.** The two heights hold. A row's menu is always drawn, since no pointer rests on a row.
+- **The canvases are never a column beside the canvas:** a browser that chose the column, or chose nothing, is shown the one list, and its choice is kept.
+
 ## Chips and badges
 
 One height (`--chip`, 20px), `--font-meta`, a pill. A count and a status are the same piece in different colors (`Badge` with a tone). A chip that can be pressed (a tag, a filter) is the same pill with a line round it.
