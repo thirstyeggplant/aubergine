@@ -9383,6 +9383,62 @@ test('dragging arranges: a terminal dropped on another in the list stands before
   await expect.poll(tabOrder).toEqual(start);
 });
 
+test('arranging from the keyboard: a terminal moves one place in the list and a canvas one tab, as dragging does, and neither moves past its end', async ({ page }) => {
+  const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+  await page.goto(`/auth?token=${token}`);
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+  await page.getByRole('button', { name: 'New canvas' }).click();
+  const rows = page.getByTestId('list-row');
+  for (let count = 1; count <= 3; count += 1) {
+    await page.getByTestId('toolbar-new-terminal').click();
+    await expect(rows).toHaveCount(count);
+  }
+  const listed = (): Promise<(string | null)[]> => rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-session')));
+  const [a, b, c] = await listed();
+  // Out of the terminal that was just made: it takes the keyboard a moment after it is drawn.
+  const leave = `${process.platform === 'darwin' ? 'Control+Meta' : 'Control+Shift'}+Period`;
+  await expect
+    .poll(
+      async () => {
+        await page.keyboard.press(leave);
+        await page.waitForTimeout(500);
+        return (await page.locator('.xterm-helper-textarea:focus').count()) + (await page.locator('[data-testid="terminal-node"][data-focused="true"]').count());
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(0);
+  const selected = (): Promise<string | null> => page.locator('[data-testid="list-row"][aria-selected="true"]').first().getAttribute('data-session', { timeout: 500 }).catch(() => null);
+  // The last one made is the selected one: up twice, and a third time changes nothing.
+  await expect.poll(selected).toBe(c);
+  await page.keyboard.press('Shift+K');
+  await expect.poll(listed).toEqual([a, c, b]);
+  await page.keyboard.press('Shift+K');
+  await expect.poll(listed).toEqual([c, a, b]);
+  await page.keyboard.press('Shift+K');
+  await page.keyboard.press('Shift+J');
+  await expect.poll(listed).toEqual([a, c, b]);
+  // It stays the selected one, and it is the server's: the same after the page is loaded again.
+  await expect.poll(selected).toBe(c);
+  await page.reload();
+  await expect(rows).toHaveCount(3);
+  await expect.poll(listed).toEqual([a, c, b]);
+
+  // The canvas looked at is the last tab: one tab earlier, and back; at the end it does not move.
+  const tabs = page.getByTestId('tab');
+  const tabOrder = (): Promise<(string | null)[]> => tabs.evaluateAll((els) => els.map((el) => el.getAttribute('data-canvas')));
+  const start = await tabOrder();
+  const made = (await page.locator('[data-testid="tab"][aria-selected="true"]').getAttribute('data-canvas')) ?? '';
+  expect(start.at(-1)).toBe(made);
+  await page.locator('.react-flow__pane').click({ position: { x: 5, y: 5 } }).catch(() => {});
+  await page.keyboard.press('{');
+  await expect.poll(tabOrder).toEqual([...start.slice(0, -2), made, start.at(-2)]);
+  await page.keyboard.press('}');
+  await expect.poll(tabOrder).toEqual(start);
+  await page.keyboard.press('}');
+  await page.waitForTimeout(300);
+  expect(await tabOrder()).toEqual(start);
+});
+
 test('the log of every terminal: entries from two terminals in one list, the decisions alone, and an entry leads to its terminal', async ({ page }) => {
   const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
   await page.goto(`/auth?token=${token}`);
