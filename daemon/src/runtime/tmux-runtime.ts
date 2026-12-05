@@ -497,7 +497,9 @@ export class TmuxRuntime implements SessionRuntime {
       const child = execFile(
         this.bin,
         fullArgs,
-        { env: this.env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+        // A tmux that does not answer is given up on: the call fails, and whoever made it can be asked again. Without
+        // this, one call that hangs holds up every refresh after it until the server is started again.
+        { env: this.env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: EXEC_TIMEOUT_MS },
         (error, stdout, stderr) => {
           if (error) {
             (error as ExecError).stderr = stderr;
@@ -507,10 +509,18 @@ export class TmuxRuntime implements SessionRuntime {
           }
         },
       );
-      if (input !== undefined) child.stdin?.end(input);
+      if (input !== undefined) {
+        // tmux may be gone before it has read this (no server, no session): the call's own failure says so. An error
+        // of the pipe that nobody listens for would end the whole server.
+        child.stdin?.on('error', () => {});
+        child.stdin?.end(input);
+      }
     });
   }
 }
+
+/** How long one tmux call may take. Each is a short question to a server on this computer; reading a whole history is the longest. */
+const EXEC_TIMEOUT_MS = 30_000;
 
 /** Session IDs go onto a command line as tmux targets, so only real IDs get through. */
 /** How many bytes of typed text go in one tmux call. A multi-byte character may be split over two calls; the session reads them as one stream. */

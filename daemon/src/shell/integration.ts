@@ -250,6 +250,8 @@ export class ZshIntegration implements ShellIntegration {
       } catch {
         // Without a watcher, reports are still picked up by the regular refresh.
       }
+    }).catch(() => {
+      // The same where the folder cannot be made.
     });
     return () => {
       stopped = true;

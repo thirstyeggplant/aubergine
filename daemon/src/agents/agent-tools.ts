@@ -49,7 +49,7 @@ export class AgentTools {
     this.dir = path.join(dataDir, FOLDER);
     // The session ended for good: its token stops working and its file goes. A token revoked by hand takes its file with it.
     hub.subscribe((event) => {
-      if (event.type === 'session.closed') void this.forget(event.sessionId);
+      if (event.type === 'session.closed') void this.forget(event.sessionId).catch((error: unknown) => this.warn(`Could not take back an agent's tools: ${String(error)}`));
       if (event.type === 'token.revoked') {
         const token = this.hub.state.tokens.find((t) => t.id === event.tokenId);
         if (token?.sessionId) void this.removeFile(token.sessionId);

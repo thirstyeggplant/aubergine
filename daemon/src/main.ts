@@ -14,6 +14,7 @@ import { FileActivityLog } from './activity';
 import { sessionToken } from './auth';
 import { installRoot, versionInfo } from './cli/install';
 import { StateHub } from './state-hub';
+import { stayUp } from './stay-up';
 import { loadConfig } from './config';
 import { TmuxRuntime, shellEnvironment } from './runtime/tmux-runtime';
 import { buildServer } from './server';
@@ -163,6 +164,9 @@ async function main(): Promise<void> {
   });
   // Loopback only: this server hands out shells.
   await app.listen({ host: '127.0.0.1', port: config.port });
+  // From here on an error that nothing caught is said and the server goes on, rather than ending every terminal's
+  // view until someone starts it again. Before this, a failure to start still ends the process.
+  stayUp();
 
   const address = app.server.address();
   const port = typeof address === 'object' && address ? address.port : config.port;

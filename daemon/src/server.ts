@@ -1544,11 +1544,17 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
             if (!stillRunning) return sessionEnded();
             control({ t: 'exit', reason: 'detached' });
             socket.close(1011, 'Viewer detached');
-          });
+          })
+          .catch((error: unknown) => console.error('Could not tell a viewer that it was detached:', error));
       });
 
       for (const message of early.splice(0)) handle(message);
-    })();
+    })().catch((error: unknown) => {
+      // Nobody waits for this: whatever went wrong is this one viewer's, and never the server's.
+      console.error('A terminal viewer failed:', error);
+      attachment?.close();
+      if (socket.readyState === socket.OPEN) socket.close(1011, 'Could not attach');
+    });
   });
 
   /* ---------- The web app ---------- */
