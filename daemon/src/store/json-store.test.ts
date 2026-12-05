@@ -501,7 +501,7 @@ describe('JsonStore', () => {
     // What belongs to a project says so: the one project.
     for (const thing of [...state.sessions, ...state.canvases, ...state.runs, ...state.environments, ...state.queue.tasks, ...state.queue.asks, ...state.queue.rules, ...state.schedules.items]) expect(thing.projectId).toBe(one);
     // How tasks are started is that project's.
-    expect(state.queue.settings).toEqual({ [one]: { limit: before.queue.limit, hold: before.queue.hold, automatic: before.queue.automatic } });
+    expect(state.queue.settings).toEqual({ [one]: { limit: before.queue.limit, hold: before.queue.hold, automatic: before.queue.automatic, line: null } });
     // What can be shared is shared with every project, and tokens reach every project.
     for (const thing of [...state.workflows, ...state.shelf, ...state.library.sources, ...state.library.installed, ...state.tokens]) expect(thing.projectId).toBeNull();
     for (const token of state.tokens) expect(token.projects).toEqual({ kind: 'all' });
@@ -541,7 +541,9 @@ describe('JsonStore', () => {
     // And what a rule says it cannot do (a webhook that is not there, or was not sent): each rule of the file says nothing.
     expect(state.queue.rules.length).toBeGreaterThan(0);
     expect(state.queue.rules.map((rule) => rule.problem)).toEqual(state.queue.rules.map(() => null));
-    const queueBefore = { ...before.queue, rules: (before.queue.rules as object[]).map((rule) => ({ ...rule, problem: null })) };
+    // And a project's line for accepted tasks: none.
+    const settingsBefore = Object.fromEntries(Object.entries(before.queue.settings as Record<string, object>).map(([project, settings]) => [project, { ...settings, line: null }]));
+    const queueBefore = { ...before.queue, settings: settingsBefore, rules: (before.queue.rules as object[]).map((rule) => ({ ...rule, problem: null })) };
     // And a canvas's terminals arranged by hand: each canvas of the file has them in reading order.
     expect(state.canvases.map((canvas) => canvas.terminalOrder)).toEqual(before.canvases.map(() => []));
     const canvasesBefore = (before.canvases as object[]).map((canvas) => ({ ...canvas, terminalOrder: [], pinned: false }));

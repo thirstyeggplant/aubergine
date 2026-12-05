@@ -289,7 +289,7 @@ describe('two projects', () => {
     expect(nextToStart(viewOfB.queue.tasks, [], s.runs, 3, false)).toEqual([]);
 
     // A's limit, hold and automatic are A's: B has what every project starts with, and its tasks start by its own.
-    expect(queueSettingsOf(queueNow(), a.id)).toEqual({ limit: 1, hold: true, automatic: true });
+    expect(queueSettingsOf(queueNow(), a.id)).toEqual({ limit: 1, hold: true, automatic: true, line: null });
     expect((await asOwner('GET', `/v1/queue?${forB}`)).body).toMatchObject({ projectId: b.id, limit: 3, hold: false, automatic: false, summary: '0 working, 0 next' });
     const inBTask = await asOwner('POST', '/v1/tasks', { title: 'B does this', projectId: b.id });
     expect(inBTask.body).toMatchObject({ projectId: b.id, state: 'queued' });
