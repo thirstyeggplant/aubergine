@@ -731,9 +731,9 @@ You can have several canvases, shown as tabs along the top: one per project, say
 - Each canvas has its own address (`/c/<id>`), so you can bookmark one, or keep two browser windows on two canvases. Opening the plain address returns to the canvas you looked at last. Each canvas remembers its own pan and zoom in each browser.
 - A terminal is on one canvas at a time. **Move** in its title bar puts it on another canvas; the shell is not touched.
 - Only the canvas you are looking at keeps live terminals. Shells on the others keep running all the same.
-- A tab shows how many of its terminals are waiting for you, and a dot when one has output you have not seen. The waiting queue, the palette (⌘K) and the Parked list cover every canvas, say which canvas a terminal is on, and take you there.
+- A tab shows how many of its terminals are waiting for you, and a dot when one has output you have not seen. The waiting queue and the palette (⌘K) cover every canvas, say which canvas a terminal is on, and take you there.
 - **×** on a tab closes the canvas. That never ends a shell: if terminals are on it you choose between moving them to another canvas and parking them. The last canvas cannot be closed.
-- A parked terminal is on no canvas. Restoring it puts it on the canvas you are looking at, in its old spot if that was on this canvas and is still free.
+- A parked terminal is on no canvas, and is listed with the one it was parked from: in **Parked** over that canvas and in the list of terminals there, not on the others. Restoring it puts it on the canvas you are looking at, in its old spot if that was on this canvas and is still free.
 
 From a terminal, `aubergine canvas list` and `aubergine canvas new <name>` do the same, and `new`, `here` and `import` take `--canvas <name>`; see [Command line](#command-line).
 
@@ -821,7 +821,7 @@ In a browser that remembers nothing the panel starts folded, to a narrow rail: o
 
 **Terminals** lists every terminal: the terminals on every canvas, and the parked ones.
 
-- **This canvas / All canvases** at the top chooses the scope. It starts on *This canvas*. Parked terminals are on no canvas and are listed in both.
+- **This canvas / All canvases** at the top chooses the scope. It starts on *This canvas*. A parked terminal is listed with the canvas it was parked from, and under *All canvases*; one whose canvas has been closed since belongs to none and is listed with every canvas.
 - **Filters** narrow the list: waiting for me, busy, unread, has an agent, parked, the text box (name, folder, command, note, tags; every word must match), and tags. They combine: a row must pass all that are on. Each one in effect shows as a chip you can remove, **Clear** removes them all, and the count beside the section title is the number of rows shown. If nothing is left, the list says which filters are hiding everything.
 - **How the list is laid out** is one choice among lines in **Filter**: **By canvas**, in tab order, each canvas a heading that folds and shows its waiting count, with frames as sub-headings and the terminals in the order they read on the canvas (top to bottom, then left to right); or one flat list in one of its orders, **Flat, canvas order**, **Flat, last updated**, **Flat, last typed in** or **Flat, by name**.
 - **Compact** shows one line per terminal instead of two.
@@ -836,7 +836,7 @@ Filters, grouping, order, density and what is folded are remembered by the brows
 
 *Typed* is when input last reached the terminal, *updated* when it last printed. Both are recorded at most once every five seconds, so they can lag by that much. Input is seen when it passes through Aubergine: typing in the browser, or a line Aubergine types for you. What you type in a view opened elsewhere with `aubergine attach` does not pass through the server; for that the start of each command is used, which is the best signal available, so text typed there but not yet run does not count.
 
-Click a row to go to that terminal at 100% and give it the keyboard, switching canvas if needed; a parked row has **Restore**. **⋯** on a row of the canvas you are looking at has the node's actions: rename, notes, tags, move to another canvas, park.
+Click a row to go to that terminal at 100% and give it the keyboard, switching canvas if needed; a parked row has **Restore**. **⋯** on a row of the canvas you are looking at has the node's actions: rename, notes, tags, move to another canvas, park, and **End terminal…**; a parked row has **End terminal…** too.
 
 **Tags** are short words of your own on a terminal (up to 12, each up to 32 characters; `Api` and `api` are the same tag). Edit them from **⋯**, from the `#` button on the node, or with `#` on the selected terminal. Click a tag on a row to show only the terminals with that tag; several chosen tags show the terminals with any of them.
 
@@ -860,7 +860,8 @@ The list costs nothing to keep open, also with hundreds of terminals: it is draw
 
 ### Parking, and shells that end
 
-- × on a node **parks** the terminal: the node leaves the canvas but the shell keeps running. **Parked** in the toolbar, with their number, lists parked terminals; restore one, or end it for good (this asks first).
+- × on a node **parks** the terminal: the node leaves the canvas but the shell keeps running. **Parked** in the toolbar, with their number, lists the terminals parked from the canvas you are looking at (and any whose canvas has been closed since); restore one, or end it for good (this asks first).
+- **Parking frees no memory**: the shell and everything in it keep running. **End terminal…** does: in a terminal's **⋮** menu, its row's menu, its details' menu and the palette ("End the terminal…"), or `aubergine end <terminal>` from a command line. It ends the shell and anything still running in it, removes the terminal, cannot be undone, and always asks first.
 - When a shell exits by itself, its node stays and offers **Restart here** (a new shell in the same folder) and **Remove**.
 
 ### Groups of terminals
@@ -1656,6 +1657,7 @@ aubergine output <session> [--lines n]   what it printed recently
 aubergine send <session> <text> [--enter]   type text into it, exactly as given
 aubergine run <session> [--timeout s] -- <command>   run a command at its prompt, wait, print the output
 aubergine protect <session>    mark it people only: no API token may read it or type into it (unprotect undoes it)
+aubergine end <session>        end it for good: its shell and what runs in it stop, and it is removed; asks first (--yes: do not ask)
 aubergine tell <session> <text>   send a message to a terminal, for its agent to read; never typed (inside a session: from that session)
 aubergine inbox                inside a session: its unread messages, which are then read
 aubergine reply <id> <text>    inside a session: answer a message it received

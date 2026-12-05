@@ -28,6 +28,7 @@ import {
 import { api, isSuperseded } from './api';
 import { OutsidePanel } from './OutsidePanel';
 import { ParkedList } from './ParkedList';
+import { parkedAt } from './terminal-rows';
 import { atThisComputer, currentLayout, useApp } from './store';
 import { canvasActions } from './canvas-actions';
 import { runCommand } from './commands';
@@ -101,7 +102,7 @@ const NARROW_CANVAS = 640;
  * that are not on this canvas.
  */
 function NarrowMenu() {
-  const parked = useApp((s) => (s.app?.sessions ?? []).filter((session) => session.state === 'parked').length);
+  const parked = useApp((s) => parkedAt(s.app, s.canvasId).length);
   const here = useApp(atThisComputer);
   if (!here && parked === 0) return null;
   return (

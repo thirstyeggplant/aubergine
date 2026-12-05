@@ -11,7 +11,7 @@ import { neighbour, type Box, type Direction } from './spatial';
 import { atThisComputer, currentCanvas, currentLayout, useApp, type AppStore } from './store';
 import { SCOPE_FILTER } from './list-filters';
 import { listModel, listSource } from './list-model';
-import { SORTS } from './terminal-rows';
+import { parkedAt, SORTS } from './terminal-rows';
 import { toggleGroupFold } from './group-actions';
 import { runOfSession } from './workflows/run-model';
 import { removeDemo, showMeAround } from './tour/actions';
@@ -55,6 +55,14 @@ export function targetSession(state: AppStore): Session | null {
   const id = state.focus?.sessionId ?? state.selected;
   if (!onCanvas(state, id)) return null;
   return state.app?.sessions.find((session) => session.id === id) ?? null;
+}
+
+/** The terminal that ending acts on: the one a command acts on, else the selected one where it is parked (a parked terminal is on no canvas). */
+function endTarget(state: AppStore): Session | null {
+  const here = targetSession(state);
+  if (here) return here;
+  const selected = state.app?.sessions.find((session) => session.id === state.selected);
+  return selected?.state === 'parked' ? selected : null;
 }
 
 const boxes = (state: AppStore): Box[] =>
@@ -142,7 +150,8 @@ const always = (): boolean => true;
 const withCanvas = (): boolean => canvasActions.get() !== null;
 const hasTerminals = (state: AppStore): boolean => currentLayout(state).nodes.length > 0;
 const hasTarget = (state: AppStore): boolean => targetSession(state) !== null;
-const parked = (state: AppStore): Session[] => (state.app?.sessions ?? []).filter((s) => s.state === 'parked');
+/** The parked terminals listed with the canvas being looked at: parked from it, or from a canvas that is gone. */
+const parked = (state: AppStore): Session[] => parkedAt(state.app, state.canvasId);
 
 /** Whether a button, a tab or a list (not a terminal, not the page itself) has the keyboard. */
 const onControl = (): boolean =>
@@ -489,6 +498,20 @@ export const COMMANDS: readonly Command[] = [
     run: (state) => {
       const session = targetSession(state);
       if (session) parkSession(session.id);
+    },
+  },
+  {
+    id: 'terminal.end',
+    title: 'End the terminal…',
+    description: 'Ends the shell and anything still running in it, and removes the terminal: this is what frees its memory. It cannot be undone, and it asks first. Parking, by contrast, keeps the shell running.',
+    group: 'Terminals',
+    available: (state) => endTarget(state) !== null,
+    run: (state) => {
+      const session = endTarget(state);
+      if (!session) return;
+      // One whose shell has already ended has nothing left to end: it is removed, as Remove does.
+      if (session.state === 'exited') parkSession(session.id);
+      else state.askToClose(session.id);
     },
   },
   {

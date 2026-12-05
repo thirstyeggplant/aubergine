@@ -265,7 +265,7 @@ describe('canvases', () => {
 
 describe('an option a command does not know', () => {
   // Every command, with something made up after it. Free text (a note) may hold anything.
-  const lines = ['field list', 'field remove', 'list', 'new x', 'canvas list', 'canvas new x', 'attach x', 'here', 'scan', 'move', 'import', 'hook stop', 'hooks print', 'shell-hook print', 'token list', 'token create x --scope read', 'token revoke x', 'start', 'open', 'update', 'version', 'doctor', 'uninstall', 'service install', 'screen x', 'output x', 'protect x', 'unprotect x'];
+  const lines = ['field list', 'field remove', 'list', 'new x', 'canvas list', 'canvas new x', 'attach x', 'here', 'scan', 'move', 'import', 'hook stop', 'hooks print', 'shell-hook print', 'token list', 'token create x --scope read', 'token revoke x', 'start', 'open', 'update', 'version', 'doctor', 'uninstall', 'service install', 'screen x', 'output x', 'protect x', 'unprotect x', 'end x'];
   it.each(lines)('is refused in one sentence that names it: %s', (line) => {
     let thrown: unknown;
     try {
@@ -313,6 +313,10 @@ describe('the terminal commands', () => {
     expect(parseCommand(['run', 'api', 'server', '--', 'ls'])).toEqual({ name: 'run', query: 'api server', command: 'ls', timeout: null });
     expect(parseCommand(['protect', 'api'])).toEqual({ name: 'protect', query: 'api', peopleOnly: true });
     expect(parseCommand(['unprotect', 'api'])).toEqual({ name: 'protect', query: 'api', peopleOnly: false });
+    expect(parseCommand(['end', 'api'])).toEqual({ name: 'end', query: 'api', yes: false });
+    expect(parseCommand(['end', 'my', 'api', '--yes'])).toEqual({ name: 'end', query: 'my api', yes: true });
+    expect(() => parseCommand(['end'])).toThrow(/needs a session name/);
+    expect(() => parseCommand(['end', '--yes'])).toThrow(/needs a session name/);
   });
 
   it('say what is missing or unknown', () => {
