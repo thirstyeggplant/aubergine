@@ -7,8 +7,11 @@ import {
   RUN_STATUS_WORDS,
   boardOf,
   forYou,
+  hasNumbers,
   howLong,
   isLive,
+  lineNumbers,
+  numbersWords,
   openProjects,
   projectName,
   queueSettingsOf,
@@ -115,6 +118,13 @@ export function RunsScreen() {
     const timer = window.setInterval(() => setNow(Date.now()), 10_000);
     return () => window.clearInterval(timer);
   }, [open]);
+
+  // How work went through, from what was just read: the tasks put away and the runs that are over. Counts and times only.
+  const numbers = useMemo(() => {
+    const day = new Date(now);
+    day.setHours(0, 0, 0, 0);
+    return lineNumbers({ tasks: put, runs: over.filter((ended) => everywhere || !here || ended.run.projectId === here), now, dayStart: day.getTime() });
+  }, [put, over, now, everywhere, here]);
 
   const runs = shownApp?.runs;
   const workflows = shownApp?.workflows;
@@ -294,6 +304,11 @@ export function RunsScreen() {
             {said && (
               <p className="sheet-note" role="status" data-testid="queue-said">
                 {said}
+              </p>
+            )}
+            {hasNumbers(numbers) && (
+              <p className="sheet-note runs-numbers" data-testid="runs-numbers" title="From the tasks put away and the runs that are over, as far back as this page read them.">
+                {numbersWords(numbers).join(' · ')}
               </p>
             )}
             <div className="runs-lanes" ref={body} data-testid="runs-lanes">

@@ -51,6 +51,8 @@ describe('parseCommand', () => {
     expect(parseCommand(['board'])).toEqual({ name: 'board', canvas: null, workflow: null, status: null, tag: null });
     expect(parseCommand(['board', '--canvas', 'Main', '--status', 'awaiting', '--tag', 'api', '--workflow', 'Fix a bug'])).toEqual({ name: 'board', canvas: 'Main', workflow: 'Fix a bug', status: 'awaiting', tag: 'api' });
     expect(() => parseCommand(['board', 'everything'])).toThrow(/does not know/);
+    expect(parseCommand(['board', '--numbers'])).toMatchObject({ name: 'board', numbers: true });
+    expect(() => parseCommand(['board', '--numbers', '--tag', 'api'])).toThrow(/nothing else/);
     expect(parseCommand(['new'])).toEqual({ name: 'new', sessionName: null, canvas: null, copy: false, folder: null });
     expect(parseCommand(['new', 'api', 'server'])).toEqual({ name: 'new', sessionName: 'api server', canvas: null, copy: false, folder: null });
     // In a working copy of its own, of the repository a folder is in.

@@ -1332,6 +1332,8 @@ The run is named by its ID or by the name of its terminal.
 
 The same picture is `aubergine board` in a terminal, `GET /v1/board` for a program with a token that may `read`, and the `board` tool for an agent with tools. It holds nothing such a program cannot already read from the lists of runs and terminals.
 
+**How work went through.** Over the columns of **Runs**, once something was done, failed or decided, one quiet line says it in numbers: tasks done today and in the last 7 days, how many failed, how long a task takes from added to done (the one in the middle), how long a run waits for you at an approval, and how often you sent one back. `aubergine board --numbers` prints the same and, under it, the steps where runs were sent back. These are counts and times only, worked out when asked from the newest tasks that were put away and the newest runs that are over (a page of each, so a very busy week is counted short), and nothing a task said is in them. A task counts when you put it away.
+
 ### Let an agent write one
 
 **Describe a step…** and **Describe a workflow…** (on the Workflows screen, or ⌘K) ask an agent to write one for you. Say what you want, pick a terminal with an agent (or a new Claude Code terminal), and send.
@@ -1711,6 +1713,7 @@ aubergine here --copy [--claude]   the same as here, in a working copy of its ow
 aubergine copies               the working copies there are; `copies show`, `keep-branch`, `keep`, `discard`, `forget` <copy>
 aubergine where                inside a session: whether it works in a working copy, its branch, and what to leave alone
 aubergine board [--canvas <name>] [--workflow <name>] [--status <status>] [--tag <tag>]      every run that is going
+aubergine board --numbers                              how work went through: done today and this week, how long, how often sent back
 aubergine workflow status      inside a session on a run: where it stands and what to do now
 aubergine workflow done [--note <text>] [--output <file>]   the current step is finished; prints what comes next
 aubergine workflow brief       inside a session asked to write a workflow or a step: the request

@@ -68,7 +68,7 @@ export type Command =
   /** `library …`: its own words, parsed by the library commands. */
   | { name: 'library'; words: string[] }
   /** `board`: every run that is going, as text. */
-  | { name: 'board'; canvas: string | null; workflow: string | null; status: string | null; tag: string | null }
+  | { name: 'board'; canvas: string | null; workflow: string | null; status: string | null; tag: string | null; numbers?: true }
   /** Inside a session: take its unread messages. */
   | { name: 'inbox' }
   /** Inside a session: answer a message it received. */
@@ -622,6 +622,10 @@ export function parseCommand(argv: readonly string[]): Command {
     case 'themes':
       return { name: 'theme', words: rest };
     case 'board': {
+      if (rest.includes('--numbers')) {
+        if (rest.length > 1) throw new UsageError('board --numbers takes nothing else');
+        return { name: 'board', canvas: null, workflow: null, status: null, tag: null, numbers: true };
+      }
       const canvas = takeOption(rest, '--canvas');
       const workflow = takeOption(canvas.rest, '--workflow');
       const status = takeOption(workflow.rest, '--status');
