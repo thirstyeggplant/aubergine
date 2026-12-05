@@ -9570,7 +9570,8 @@ test("a phone's width: nothing is wider than the window on the sign-in card, the
     await inside(small.getByTestId('toolbar-new-terminal'), 'New terminal, back in the panel');
 
     // 5. Going to a terminal folds the panel, which lay over the canvas: the terminal is what is seen.
-    await row.click();
+    // (Pressed on its name: the words of its second line are pressed for things of their own.)
+    await row.locator('.list-name').click();
     await expect(panel).toHaveClass(/collapsed/);
     await expect(small.locator(`[data-testid="terminal-node"][data-session="${waiting}"]`)).toBeInViewport();
     await fits(small, 'the canvas, gone to a terminal');
