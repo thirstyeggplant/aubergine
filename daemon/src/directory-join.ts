@@ -16,6 +16,8 @@ export type JoinResult =
   | { kind: 'not-taken' }
   /** A server with this address is listed there already. */
   | { kind: 'listed-already' }
+  /** The code is good and is not spent, but the directory will not list this address with it. */
+  | { kind: 'not-allowed' }
   | { kind: 'limited'; retryAfterSeconds: number | null }
   /** Nothing was sent: the address is not one a request is made to. */
   | { kind: 'refused' }
@@ -89,6 +91,7 @@ export class FetchDirectoryJoiner implements DirectoryJoiner {
       });
       if (response.status !== 200) void response.body?.cancel().catch(() => {});
       if (response.status === 401) return { kind: 'not-taken' };
+      if (response.status === 403) return { kind: 'not-allowed' };
       if (response.status === 409) return { kind: 'listed-already' };
       if (response.status === 429) {
         const after = Number(response.headers.get('retry-after'));

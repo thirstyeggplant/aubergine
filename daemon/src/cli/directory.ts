@@ -86,6 +86,7 @@ export async function runDirectoryCommand(command: DirectoryCommand, deps: Direc
   if (result.kind !== 'joined') {
     const why: Record<Exclude<typeof result.kind, 'joined'>, string> = {
       'not-taken': `${host} did not take that code. A code works once and for a short time: ask for a new one where the directory is kept.`,
+      'not-allowed': `${host} will not list ${address} with that code. The code is not used up: ask whoever keeps the directory.`,
       'listed-already': `${host} lists a server at ${address} already. Nothing was changed.`,
       limited: `${host} is asked too often just now.${result.kind === 'limited' && result.retryAfterSeconds !== null ? ` Try again in ${result.retryAfterSeconds} s.` : ' Try again later.'}`,
       refused: 'That is not an address a request is made to.',

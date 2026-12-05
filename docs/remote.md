@@ -425,9 +425,9 @@ Answer `200` with what the server is listed under and what the directory calls i
 { "aubergineDirectory": 1, "organization": "Payments", "directory": { "name": "Example Co", "address": "https://directory.example.net", "keys": ["<a public key>"] } }
 ```
 
-`401` where the code is not taken (wrong, used or run out: one answer), `409` where a server with that address is listed already, `429` with `Retry-After`. Anything else is said as not understood.
+`401` where the code is not taken (wrong, used or run out: one answer), `403` where the code is good but the directory will not list that address with it (the code is not spent), `409` where a server with that address is listed already, `429` with `Retry-After`. Anything else is said as not understood.
 
-Tried against a stand-in directory the tests start on the same computer.
+Tried against a stand-in directory the tests start, and once, on 2026-12-04, against a directory service written by someone else to this contract, on the same computer: listed with a code, and the same code and a wrong one refused. Not tried: a directory on another computer or over HTTPS.
 
 #### A server that takes a directory's word
 

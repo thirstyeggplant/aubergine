@@ -113,6 +113,7 @@ describe('the one module that asks', () => {
       return result;
     };
     expect(await tried(401, { aubergineDirectory: 1 })).toEqual({ kind: 'not-taken' });
+    expect(await tried(403, { aubergineDirectory: 1 })).toEqual({ kind: 'not-allowed' });
     expect(await tried(409, { aubergineDirectory: 1 })).toEqual({ kind: 'listed-already' });
     expect(await tried(429, {}, { 'retry-after': '30' })).toEqual({ kind: 'limited', retryAfterSeconds: 30 });
     expect(await tried(429, {}, { 'retry-after': 'soon' })).toEqual({ kind: 'limited', retryAfterSeconds: null });
@@ -191,7 +192,7 @@ describe('aubergine directory join', () => {
   });
 
   it('says every way it did not work in a sentence, without the code', async () => {
-    const results: JoinResult[] = [{ kind: 'not-taken' }, { kind: 'listed-already' }, { kind: 'limited', retryAfterSeconds: 30 }, { kind: 'limited', retryAfterSeconds: null }, { kind: 'refused' }, { kind: 'timed-out' }, { kind: 'failed' }, { kind: 'not-understood', status: 500 }];
+    const results: JoinResult[] = [{ kind: 'not-taken' }, { kind: 'not-allowed' }, { kind: 'listed-already' }, { kind: 'limited', retryAfterSeconds: 30 }, { kind: 'limited', retryAfterSeconds: null }, { kind: 'refused' }, { kind: 'timed-out' }, { kind: 'failed' }, { kind: 'not-understood', status: 500 }];
     const said = new Set<string>();
     for (const result of results) {
       const done = await run({ result });
