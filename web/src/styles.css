@@ -3223,6 +3223,125 @@ tr[data-status='expired'] strong {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.document-view {
+  align-self: flex-start;
+}
+/* The search over the documents, and the one sentence it may say. */
+.documents-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+}
+.documents-search-says {
+  margin: 0;
+  font-size: var(--font-meta);
+  color: var(--text-muted);
+}
+
+/* Markdown, drawn: a column of text. The largest heading is the size of a screen's name, the next a title's, the rest the body's. */
+.markdown {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  font-size: var(--font-body);
+  line-height: var(--leading);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.markdown :is(h1, h2, h3, h4, h5, h6, p, ul, ol, blockquote, pre, table, hr) {
+  margin: 0;
+}
+.markdown :is(h1, h2, h3, h4, h5, h6) {
+  font-size: var(--font-body);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-heading);
+}
+.markdown h1 {
+  font-size: var(--font-screen);
+}
+.markdown h2 {
+  font-size: var(--font-title);
+}
+.markdown :is(h1, h2):not(:first-child) {
+  margin-top: var(--space-2);
+}
+.markdown :is(h5, h6) {
+  color: var(--text-muted);
+}
+.markdown :is(ul, ol) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-left: var(--space-6);
+}
+.markdown li > :is(ul, ol) {
+  margin-top: var(--space-1);
+}
+.markdown li > p + p {
+  margin-top: var(--space-2);
+}
+.markdown blockquote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: var(--space-3);
+  color: var(--text-muted);
+  border-left: 2px solid var(--border);
+}
+.markdown code {
+  font-family: var(--font-mono);
+  font-size: inherit;
+}
+.markdown strong,
+.markdown th {
+  font-weight: var(--weight-strong);
+}
+.markdown :not(pre) > code {
+  padding: 0 var(--space-1);
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+.markdown pre {
+  padding: var(--space-3);
+  font-family: var(--font-mono);
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  white-space: pre;
+  overflow-x: auto;
+  overflow-wrap: normal;
+}
+.markdown-table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.markdown table {
+  border-collapse: collapse;
+}
+.markdown :is(th, td) {
+  padding: var(--space-1) var(--space-2);
+  text-align: left;
+  vertical-align: top;
+  border: 1px solid var(--border);
+}
+.markdown th {
+  font-weight: var(--weight-strong);
+  background: var(--surface-raised);
+}
+.markdown :is(th, td)[data-align='center'] {
+  text-align: center;
+}
+.markdown :is(th, td)[data-align='right'] {
+  text-align: right;
+}
+.markdown hr {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
 .runs-row[aria-current='true'] {
   background: var(--surface-active);
 }
