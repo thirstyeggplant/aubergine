@@ -3625,7 +3625,7 @@ test('a project as a file: written out, read in under another name through the r
   // A project from a template that comes with the app.
   await switcher.click();
   await page.getByTestId('project-from-template-open').click();
-  await expect(projects.getByTestId('project-template')).toHaveCount(2);
+  await expect(projects.getByTestId('project-template')).toHaveCount(3);
   await projects.locator('[data-testid="project-template"][data-template="app:morning-list"]').getByTestId('project-from-template').click();
   await expect(review).toBeVisible();
   await expect(review.getByTestId('review-notice').filter({ hasText: 'A template: a project to start others from.' })).toHaveCount(1);
