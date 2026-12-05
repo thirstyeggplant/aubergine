@@ -103,7 +103,7 @@
       "url": "https://thirstyeggplant.com/bn/claude-code-notifications/",
       "mainEntityOfPage": "https://thirstyeggplant.com/bn/claude-code-notifications/",
       "datePublished": "2026-11-25",
-      "dateModified": "2026-11-25",
+      "dateModified": "2026-12-05",
       "inLanguage": "bn",
       "author": { "@id": "https://github.com/thirstyeggplant#organization" },
       "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
@@ -123,7 +123,7 @@
       "@id": "https://thirstyeggplant.com/bn/claude-code-notifications/#faq",
       "mainEntity": [
         { "@type": "Question", "name": "Claude Code শেষ করলে কীভাবে নোটিফিকেশন পাব?", "acceptedAnswer": { "@type": "Answer", "text": "Claude Code Aubergine থেকে চালু করুন, তারপর Settings → Notifications-এ Notify me on the desktop when a terminal starts waiting চালু করুন। তখন কোনো টার্মিনাল আপনার অপেক্ষা শুরু করলে বা তার এজেন্ট শেষ করলে খোলা পেজ একটি ব্রাউজার নোটিফিকেশন দেখায়। নোটিফিকেশন ছাড়াও টার্মিনাল বলে finished।" } },
-        { "@type": "Question", "name": "ইনপুট দরকার হলে Claude Code কি শব্দ বাজাতে পারে?", "acceptedAnswer": { "@type": "Answer", "text": "Aubergine কোনো শব্দ বাজায় না। আপনার ব্রাউজার বা সিস্টেম শব্দ করালে নোটিফিকেশন শব্দ করে। আপনার Claude Code সেটিংসে আপনার নিজের একটি হুক শব্দ বাজাতে পারে; Aubergine কখনো সেই সেটিংসে লেখে না।" } },
+        { "@type": "Question", "name": "ইনপুট দরকার হলে Claude Code কি শব্দ বাজাতে পারে?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, once you switch it on: tick Play a short sound in Settings, and the open page plays two notes when a terminal starts waiting for you and one when its agent has finished. It is off at first and plays nothing while no Aubergine page is open. A hook of your own in your Claude Code settings can play one too; Aubergine never writes to those settings." } },
         { "@type": "Question", "name": "কয়েকটি চালালে কোন Claude Code সেশন অপেক্ষা করছে কীভাবে দেখব?", "acceptedAnswer": { "@type": "Answer", "text": "Aubergine-এ অপেক্ষমাণ টার্মিনালের রেখা আর তার অবস্থা অপেক্ষার রঙে থাকে, তালিকায় তার সারিতে লেখা থাকে waiting for you, আর For you-এর পাশের সংখ্যা বলে কতগুলো জিনিস অপেক্ষা করছে। W পরেরটিতে নিয়ে যায়।" } },
         { "@type": "Question", "name": "ব্রাউজার বন্ধ থাকলে কি আমাকে জানানো হয়?", "acceptedAnswer": { "@type": "Answer", "text": "না। নোটিফিকেশন আসে খোলা একটি Aubergine পেজ থেকে। অবস্থা রাখা থাকে, তাই পেজ আবার খুললে অপেক্ষমাণ টার্মিনালগুলো চিহ্নিত থাকে।" } },
         { "@type": "Question", "name": "Claude Code ছাড়া অন্য এজেন্টের সঙ্গে কি এটি কাজ করে?", "acceptedAnswer": { "@type": "Answer", "text": "নিজে থেকে নয়: হুকগুলো Claude Code-এর জন্য তৈরি। অন্য যেকোনো এজেন্ট, তার নিজের নির্দেশনা বললে, aubergine attention waiting, working আর done দিয়ে একই কথা জানাতে পারে; aubergine guide --snippet সেই নির্দেশনার জন্য লাইনগুলো প্রিন্ট করে।" } }
@@ -164,7 +164,7 @@
 
     <h2>এটি কী করে না</h2>
     <ul>
-      <li><strong>নিজস্ব কোনো শব্দ নেই।</strong> Aubergine কোনো শব্দ বাজায় না। নোটিফিকেশন শব্দ করে কেবল যদি আপনার ব্রাউজার বা সিস্টেম নোটিফিকেশনের জন্য তা করে।</li>
+      <li><span lang="en" dir="ltr"><strong>A sound only if you switch it on.</strong> Settings has a tick for a short sound: two notes when a terminal starts waiting for you, one when its agent has finished. It is off at first, is remembered by that browser, and plays only while an Aubergine page is open there.</span></li>
       <li><strong>কোনো পেজ খোলা না থাকলে কিছুই না।</strong> নোটিফিকেশন আসে আপনার ব্রাউজারে খোলা একটি Aubergine পেজ থেকে; সার্ভার নিজে কোনোটিই পাঠায় না। সব পেজ বন্ধ থাকলেও টার্মিনাল বলে <strong>waiting for you</strong>, আর পেজ খুললে সংখ্যাটি সেখানে থাকে।</li>
       <li><strong>ফোনে কোনো পুশ নেই।</strong> কোনো অ্যাপ নেই, কোনো পুশ সার্ভিসও নেই। ফোনের ব্রাউজারকে একই পেজ খোলার জন্য যুক্ত করা যায়; দেখুন <a href="../check-agents-from-your-phone/">ফোন থেকে এজেন্টদের খোঁজ নিন</a>, যা আসল ফোনে পরীক্ষা করা হয়নি।</li>
       <li><strong>কী যাচাই করা হয়েছে।</strong> ব্রাউজার টেস্টগুলো নোটিফিকেশন যাচাই করে ব্রাউজারের নিজস্ব নোটিফিকেশনের একটি নকলের সঙ্গে। আসলটি দেখতে কেমন, আর আদৌ দেখানো হয় কি না, তা আপনার ব্রাউজার আর তার জন্য আপনার সিস্টেমের সেটিংসের ওপর নির্ভর করে।</li>
@@ -173,7 +173,7 @@
     <h2>প্রশ্ন</h2>
     <div class="questions">
       <details><summary>Claude Code শেষ করলে কীভাবে নোটিফিকেশন পাব?</summary><p>Claude Code Aubergine থেকে চালু করুন, তারপর <strong>Settings → Notifications</strong>-এ <strong>Notify me on the desktop when a terminal starts waiting</strong> চালু করুন। তখন কোনো টার্মিনাল আপনার অপেক্ষা শুরু করলে বা তার এজেন্ট শেষ করলে খোলা পেজ একটি ব্রাউজার নোটিফিকেশন দেখায়। নোটিফিকেশন ছাড়াও টার্মিনাল বলে <strong>finished</strong>।</p></details>
-      <details><summary>ইনপুট দরকার হলে Claude Code কি শব্দ বাজাতে পারে?</summary><p>Aubergine কোনো শব্দ বাজায় না। আপনার ব্রাউজার বা সিস্টেম শব্দ করালে নোটিফিকেশন শব্দ করে। আপনার Claude Code সেটিংসে আপনার নিজের একটি হুক শব্দ বাজাতে পারে; Aubergine কখনো সেই সেটিংসে লেখে না।</p></details>
+      <details><summary>ইনপুট দরকার হলে Claude Code কি শব্দ বাজাতে পারে?</summary><p><span lang="en" dir="ltr">Yes, once you switch it on: tick <em>Play a short sound</em> in Settings, and the open page plays two notes when a terminal starts waiting for you and one when its agent has finished. It is off at first and plays nothing while no Aubergine page is open. A hook of your own in your Claude Code settings can play one too; Aubergine never writes to those settings.</span></p></details>
       <details><summary>কয়েকটি চালালে কোন Claude Code সেশন অপেক্ষা করছে কীভাবে দেখব?</summary><p>Aubergine-এ অপেক্ষমাণ টার্মিনালের রেখা আর তার অবস্থা অপেক্ষার রঙে থাকে, তালিকায় তার সারিতে লেখা থাকে <strong>waiting for you</strong>, আর <strong>For you</strong>-এর পাশের সংখ্যা বলে কতগুলো জিনিস অপেক্ষা করছে। <code>W</code> পরেরটিতে নিয়ে যায়।</p></details>
       <details><summary>ব্রাউজার বন্ধ থাকলে কি আমাকে জানানো হয়?</summary><p>না। নোটিফিকেশন আসে খোলা একটি Aubergine পেজ থেকে। অবস্থা রাখা থাকে, তাই পেজ আবার খুললে অপেক্ষমাণ টার্মিনালগুলো চিহ্নিত থাকে।</p></details>
       <details><summary>Claude Code ছাড়া অন্য এজেন্টের সঙ্গে কি এটি কাজ করে?</summary><p>নিজে থেকে নয়: হুকগুলো Claude Code-এর জন্য তৈরি। অন্য যেকোনো এজেন্ট, তার নিজের নির্দেশনা বললে, <code>aubergine attention waiting</code>, <code>working</code> আর <code>done</code> দিয়ে একই কথা জানাতে পারে; <code>aubergine guide --snippet</code> সেই নির্দেশনার জন্য লাইনগুলো প্রিন্ট করে।</p></details>

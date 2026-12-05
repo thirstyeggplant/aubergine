@@ -154,7 +154,7 @@
           <tr><td>Several at once</td><td data-label="Rex">Sessions with tabs, each split into panes</td><td data-label="Aubergine">Terminals side by side on a canvas, and one list of them all</td></tr>
           <tr><td>Keeping agents apart</td><td data-label="Rex">Nothing found in its documentation</td><td data-label="Aubergine">A Git worktree on its own branch for a terminal, when you ask for one</td></tr>
           <tr><td>If you close it</td><td data-label="Rex">Sessions go on in its server; after a restart or a reboot it restores them and restarts programs that report how</td><td data-label="Aubergine">Terminals go on in tmux; a restart of the computer ends what ran</td></tr>
-          <tr><td>When an agent waits or is done</td><td data-label="Rex">A mark on the tab and in the session picker; on the Mac, notifications and sounds</td><td data-label="Aubergine">The terminal's color, a count at the top, a key to the next one, notifications from the open page; no sound</td></tr>
+          <tr><td>When an agent waits or is done</td><td data-label="Rex">A mark on the tab and in the session picker; on the Mac, notifications and sounds</td><td data-label="Aubergine">The terminal's color, a count at the top, a key to the next one, notifications and an optional sound from the open page</td></tr>
           <tr><td>Reviewing changes</td><td data-label="Rex">Nothing found in its documentation</td><td data-label="Aubergine">What changed, file by file; no commit, push, pull request or merge</td></tr>
           <tr><td>From another device</td><td data-label="Rex">Its apps on Mac, iPhone and iPad, over SSH or Tailscale</td><td data-label="Aubergine">A browser you pair, through a proxy you run; no app; not tried on a real phone</td></tr>
           <tr><td>For programs</td><td data-label="Rex">The <code>rex</code> command, Lua scripts and events, a server API</td><td data-label="Aubergine">An HTTP API with scoped tokens, the <code>aubergine</code> command, an MCP server</td></tr>
@@ -171,7 +171,7 @@
     <h2>What Rex has that Aubergine does not</h2>
     <ul>
       <li>Native apps for macOS and for iPhone and iPad, and a Windows app in alpha, built on libghostty, with split panes. Aubergine is a page in a browser, and its terminals are placed on a canvas, not split.</li>
-      <li>Protocols any program can speak, to report that it is working, waiting, done or failed and to say how to start it again, with system notifications and sounds on the Mac. Aubergine sees an agent wait through hooks built for Claude Code; another program says so with the <code>aubergine attention</code> command; notifications come from the open page, without sound.</li>
+      <li>Protocols any program can speak, to report that it is working, waiting, done or failed and to say how to start it again, with system notifications and sounds on the Mac. Aubergine sees an agent wait through hooks built for Claude Code; another program says so with the <code>aubergine attention</code> command; notifications, and a short sound if you switch it on, come from the open page.</li>
       <li>One app connected to several servers over SSH or Tailscale, a clipboard shared between machines, a shared server and a login server for several people on Linux and FreeBSD, and configuration in Lua with key sequences and modes. Aubergine is reached from another device through a proxy you run, and its settings are one JSON file.</li>
     </ul>
 

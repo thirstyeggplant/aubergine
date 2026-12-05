@@ -162,7 +162,7 @@
           <tr><td>複数を同時に</td><td data-label="Conductor">ワークスペースのサイドバー。それぞれにチャット、ターミナル、ブラウザーのタブ</td><td data-label="Aubergine">キャンバスに並ぶターミナルと、そのすべての一覧</td></tr>
           <tr><td>エージェントを分けておく</td><td data-label="Conductor">ワークスペースごとに Git の worktree とブランチ。クラウドではサンドボックス</td><td data-label="Aubergine">求めたときに、ターミナルごとに専用ブランチ上の Git の worktree</td></tr>
           <tr><td>閉じたとき</td><td data-label="Conductor">ローカルのセッションはアプリとともに終わる。クラウドのセッションは続く</td><td data-label="Aubergine">ターミナルは tmux で動き続ける。コンピューターを再起動すると動いていたものは終わる</td></tr>
-          <tr><td>エージェントが待つとき、終わったとき</td><td data-label="Conductor">完了の音</td><td data-label="Aubergine">ターミナルの色、上部の数、次のものへ移るキー、開いているページからの通知。音はなし</td></tr>
+          <tr><td>エージェントが待つとき、終わったとき</td><td data-label="Conductor">完了の音</td><td data-label="Aubergine"><span lang="en" dir="ltr">The terminal's color, a count at the top, a key to the next one, notifications and an optional sound from the open page</span></td></tr>
           <tr><td>変更のレビュー</td><td data-label="Conductor">エージェントへコメントを返せる差分ビューアー、プルリクエスト、チェック、マージ</td><td data-label="Aubergine">何が変わったかをファイルごとに。コミット、プッシュ、プルリクエスト、マージはなし</td></tr>
           <tr><td>ほかのデバイスから</td><td data-label="Conductor">中継を通じた iOS アプリ。Mac が起きていて、アプリが開いていること</td><td data-label="Aubergine">あなたが動かすプロキシを通じてペアリングしたブラウザー。アプリはなし。実際のスマートフォンでは未検証</td></tr>
           <tr><td>プログラム向け</td><td data-label="Conductor">クラウドのワークスペース向けの API と MCP サーバー、コマンド</td><td data-label="Aubergine">スコープ付きトークンの HTTP API、<code>aubergine</code> コマンド、MCP サーバー</td></tr>
@@ -180,7 +180,7 @@
     <ul>
       <li>行にコメントしてそのコメントをエージェントに送り返せる差分ビューアーと、その先のプルリクエスト、チェック、マージ。Aubergine は作業コピーで何が変わったかを示し、コミット、プッシュ、マージは決してしません。</li>
       <li>Mac の電源が切れていてもエージェントが動き続けるクラウドと、そこでスケジュールどおりに動くルーティン。Aubergine のスケジュールは、あなたのコンピューターが動いている間に、そのコンピューターで実行されます。</li>
-      <li>iOS アプリと完了の音。Aubergine にはアプリがなく、音も鳴らしません。</li>
+      <li><span lang="en" dir="ltr">An iOS app and completion sounds. Aubergine has no app; its sound is a short one from the open page, off until you switch it on.</span></li>
     </ul>
 
     <h2>よくある質問</h2>

@@ -119,7 +119,7 @@ Already have terminals open elsewhere? Click **Open elsewhere** in the toolbar (
 | I want to… | How | Read more |
 |---|---|---|
 | Keep pieces of work apart | Canvases as tabs, and projects | [Canvases](#canvases), [Projects](#projects) |
-| Know which agent needs me | The waiting count, `W`, desktop notifications | [Agents: who is waiting for you?](#agents-who-is-waiting-for-you) |
+| Know which agent needs me | The waiting count, `W`, desktop notifications, a short sound if you switch it on | [Agents: who is waiting for you?](#agents-who-is-waiting-for-you) |
 | See every terminal in one list | The side panel, with filters and tags (`B`) | [Side panel and terminal list](#side-panel-and-terminal-list) |
 | Keep notes on a terminal | The notes beside it, or `aubergine note "…"` | [Notes](#notes) |
 | Put a terminal away without stopping it | **×** on it parks it; **Parked** brings it back | [Parking](#parking-and-shells-that-end) |
@@ -938,7 +938,7 @@ How it works: a terminal starts zsh with `ZDOTDIR` pointing at a small folder in
 - when the agent needs you (a permission question, or it is idle waiting for input), its line turns to the color of waiting and its title and its row say **waiting for you**; the count beside **For you** at the top is the one thing on the page filled with that color;
 - when the agent stops, the node shows **finished** and a line is added to the log.
 
-The toolbar shows **N waiting**; click it to go to the next waiting terminal. Looking at a node clears its state, and so does the agent starting to work again. **Notify** turns on desktop notifications for terminals that start waiting.
+The toolbar shows **N waiting**; click it to go to the next waiting terminal. Looking at a node clears its state, and so does the agent starting to work again. **Notify** turns on desktop notifications for terminals that start waiting. **Settings → When a terminal needs you → Play a short sound** adds two notes when a terminal starts waiting for you and one when its agent has finished, unless you are typing in that terminal; it is off at first, this browser remembers it, and like the notifications it plays only while an Aubergine page is open (a browser plays sound only for a page you have pressed something in).
 
 Aubergine remembers which conversation an agent terminal was in. When its shell is back at a prompt (you exited the agent, or the computer was restarted), the node's title bar offers **Resume agent**, which starts the agent again in that conversation.
 
@@ -1590,7 +1590,7 @@ aubergine plugin [list]        the plugins in plugins/ in the data folder, wheth
 aubergine plugin new <id>      write plugins/<id>/ to start a plugin from (--name <words>); it is off until you switch it
                                on in Settings → Plugins. plugin path: where the folder is. No command switches one on
 aubergine uninstall            remove the command and an installed copy; data and terminals are kept (--yes: do not ask)
-aubergine list                 sessions with their state, command and folder
+aubergine list                 sessions with their state, command and folder (--json: as JSON, for a script)
 aubergine new [name]           start a new terminal on a canvas
 aubergine new [name] --copy [--in <folder>]   start it in a working copy of its own, of the repository that folder (or this one) is in
 aubergine canvas list          the canvases, with how many terminals are on each and how many wait for you
@@ -1652,6 +1652,10 @@ aubergine library list         what the library offers; also show, install, sour
 aubergine element list         the saved steps, each with its version; also show <name> and remove <name> (which says where it is used first)
 aubergine element run <name> [--session <name|id>] [--input key=value]…   run one step by itself
 aubergine workflow blocked <reason>, goto <element>, pause, resume, stop
+aubergine wait <session> [--for needs-you | waiting | done | idle] [--timeout s]
+                               wait until that terminal needs you: its agent waits for you or has finished (the default), or only
+                               one of the two, or its shell is back at its prompt; exits 124 when the time is up
+aubergine events [<session>] [--json]   print what happens, one line a change, until stopped (--json: each change as the server sent it)
 aubergine screen <session>     what that terminal shows now, as text
 aubergine output <session> [--lines n]   what it printed recently
 aubergine send <session> <text> [--enter]   type text into it, exactly as given
@@ -2003,9 +2007,15 @@ aubergine screen api                        # what the terminal "api" shows now
 aubergine output api --lines 500
 aubergine send api "git status" --enter     # typed exactly as given; without --enter nothing is pressed
 aubergine run api --timeout 120 -- pnpm test   # prints the output, exits with the command's exit code
+aubergine wait agent --timeout 900          # until the terminal "agent" waits for you or has finished; 124 when the time is up
+aubergine wait api --for idle               # until its shell is back at the prompt; exits with the last command's exit code
+aubergine events                            # what happens, one line a change, until Ctrl+C (--json for a script)
+aubergine list --json                       # every terminal with its ID, state and folder, for a script
 ```
 
 These are you, not a token, so scopes, reach and "people only" do not apply to them. They are recorded in the activity log as done from the command line.
+
+`wait` and `events` follow the same stream of changes a program follows (`GET /v1/events`), as you. `wait` types nothing and stops nothing; it reads the terminal's state again when a change is about it. `wait --for idle` needs a shell that reports when commands finish (today zsh), and it is for a command that is already running: to start one and wait for it, use `run`. A line of `events` says the kind of change and the terminal's name, never a command line or what a terminal showed; `--json` prints the change as the server sent it, which for you includes that.
 
 ## How an agent is set up
 
