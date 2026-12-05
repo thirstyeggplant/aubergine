@@ -1,9 +1,9 @@
-import { readFile, readdir, stat } from 'node:fs/promises';
+import { open, readFile, readdir, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type { InventoryItem, InventoryNote, InventorySource } from '@aubergine/shared';
 import type { AgentInventory, InventoryContext, InventoryFound } from './inventory';
-import { describeHook, describeMcpServer, describeRule, keyName, matcherName, tidyName } from './names-only';
+import { describeHook, describeMcpServer, describeRule, keyName, matcherName, skillOfRule, skillSwitches, tidyName } from './names-only';
 
 /**
  * What Claude Code's configuration says is switched on, read from the files
@@ -24,6 +24,11 @@ import { describeHook, describeMcpServer, describeRule, keyName, matcherName, ti
 
 /** The largest file read. The agent's own state file can be several megabytes. */
 const MAX_BYTES = 16 * 1024 * 1024;
+/** The most of a skill's file that is read for its two switches: they are in its head. */
+const SKILL_HEAD_BYTES = 64 * 1024;
+/** The most marketplaces, and plugins of one, that are looked into for skills that could be added. */
+const MAX_MARKETPLACES = 20;
+const MAX_MARKETPLACE_PLUGINS = 300;
 /** No list is longer than this; what is left out is said. */
 const MAX_PER_KIND = 300;
 
@@ -66,6 +71,28 @@ async function namesIn(folder: string, what: 'folders' | 'md'): Promise<{ names:
     const code = (error as NodeJS.ErrnoException).code;
     return { names: [], problem: code === 'ENOENT' || code === 'ENOTDIR' ? null : 'it could not be listed' };
   }
+}
+
+/** The head of a skill's file, or null when it is not there or cannot be read. A link is followed, as the agent follows one. */
+async function headOf(file: string): Promise<string | null> {
+  try {
+    const handle = await open(file, 'r');
+    try {
+      const buffer = Buffer.alloc(SKILL_HEAD_BYTES);
+      const { bytesRead } = await handle.read(buffer, 0, SKILL_HEAD_BYTES, 0);
+      return buffer.subarray(0, bytesRead).toString('utf8');
+    } finally {
+      await handle.close();
+    }
+  } catch {
+    return null;
+  }
+}
+
+/** A path named by a file, kept only when it stays inside the folder it is relative to. */
+function inside(root: string, relative: string): string | null {
+  const resolved = path.resolve(root, relative);
+  return resolved === root || resolved.startsWith(root + path.sep) ? resolved : null;
 }
 
 const exists = (file: string): Promise<boolean> =>
@@ -238,6 +265,8 @@ export class ClaudeInventory implements AgentInventory {
       }
     }
     const pluginRoots: { id: string; root: string }[] = [];
+    /** Installed and switched off: what they hold is listed as off. */
+    const pluginsOff: { id: string; root: string }[] = [];
     for (const id of new Set([...decided.keys(), ...installed.keys()])) {
       const decision = decided.get(id);
       const install = installed.get(id);
@@ -249,7 +278,7 @@ export class ClaudeInventory implements AgentInventory {
         state: !install && on ? 'unknown' : on ? 'on' : 'off',
         detail: [install ? `installed, version ${install.version}` : 'named in settings, but not in the record of what is installed on this computer', decision ? `${on ? 'switched on' : 'switched off'} in ${decision.from.label}` : 'on by default: no settings file mentions it'].join(' · '),
       });
-      if (on && install?.installPath) pluginRoots.push({ id: keyName(id), root: install.installPath });
+      if (install?.installPath) (on ? pluginRoots : pluginsOff).push({ id: keyName(id), root: install.installPath });
     }
     // Plugins that come with the owner's account are kept in a folder of their own, with no install record.
     const synced = await namesIn(path.join(pluginsDir, 'synced'), 'folders');
@@ -259,6 +288,74 @@ export class ClaudeInventory implements AgentInventory {
       if (!decided.has(id)) add({ kind: 'plugin', name: keyName(id), source: { kind: 'account' }, state: 'on', detail: 'came with your account' });
       if (decision?.on !== false) pluginRoots.push({ id: keyName(id), root: path.join(pluginsDir, 'synced', name) });
     }
+
+    /* ---------- What switches a skill off ---------- */
+
+    // A permission rule that refuses the skill tool, for every skill or for one by its name.
+    let allRefused: SettingsFile | null = null;
+    const refusedSkills = new Map<string, SettingsFile>();
+    // The agent's own switch for one skill: the last file that names it decides.
+    const overrides = new Map<string, { value: string; from: SettingsFile }>();
+    for (const file of read) {
+      if (isRecord(file.content.permissions)) {
+        for (const rule of strings(file.content.permissions.deny)) {
+          const about = skillOfRule(rule);
+          if (about === 'all') allRefused = file;
+          else if (about) refusedSkills.set(about.name, file);
+        }
+      }
+      const own = file.content.skillOverrides;
+      if (own === undefined) continue;
+      if (!isRecord(own)) {
+        notes.push({ level: 'unrecognised', where: file.file, text: 'Its switches for skills are not in a form this was written to read. A skill it switches off may be listed as on.' });
+        continue;
+      }
+      for (const [name, value] of Object.entries(own)) {
+        if (typeof value === 'string' && ['on', 'off', 'name-only', 'user-invocable-only'].includes(value)) overrides.set(name, { value, from: file });
+        else notes.push({ level: 'unrecognised', where: file.file, text: `Its switch for the skill "${keyName(name)}" is not a word this was written to read. That skill is listed as if it had none.` });
+      }
+    }
+    /**
+     * One skill or command as an item. `file` is where its two switches are read from. The agent's own switches
+     * (`skillOverrides`) do not reach a plugin's skills; a permission rule does.
+     */
+    const skill = async (name: string, file: string, source: InventorySource, what: 'a skill' | 'a command', off: string | null = null): Promise<void> => {
+      const own = source.kind === 'plugin' ? undefined : overrides.get(name);
+      const refusedBy = allRefused ?? refusedSkills.get(name) ?? null;
+      const head = await headOf(file);
+      const switches = skillSwitches(head);
+      const says: string[] = [what];
+      const offBy = off ?? (refusedBy ? `refused by a permission rule in ${refusedBy.label}` : own?.value === 'off' ? `switched off in ${own.from.label}` : null);
+      if (offBy !== null) says.push(offBy);
+      else {
+        if (head === null) says.push('its file could not be read, so how it may be used is not known');
+        if (!switches.byAgent || own?.value === 'user-invocable-only') says.push(`only when you type it${own?.value === 'user-invocable-only' ? `, by ${own.from.label}` : ''}`);
+        else if (own?.value === 'name-only') says.push(`the agent is told its name only, by ${own.from.label}`);
+        if (!switches.byYou) says.push('only the agent uses it: it is not in your menu');
+      }
+      add({ kind: 'skill', name, source, state: offBy === null ? 'on' : 'off', detail: says.join(' · ') });
+    };
+    /** The skills a plugin holds: its `skills` folder, and the folders its manifest names. */
+    const skillsOfPlugin = async (plugin: { id: string; root: string }, manifest: Read, state: 'on' | 'off' | 'available', why: string | null): Promise<void> => {
+      const short = plugin.id.split('@')[0] as string;
+      const folders = [path.join(plugin.root, 'skills')];
+      if (manifest.state === 'ok') {
+        const named = typeof manifest.value.skills === 'string' ? [manifest.value.skills] : strings(manifest.value.skills);
+        for (const relative of named.slice(0, 20)) {
+          const folder = inside(plugin.root, relative);
+          if (folder && !folders.includes(folder)) folders.push(folder);
+        }
+      }
+      const listed = new Set<string>();
+      for (const folder of folders) {
+        for (const name of (await namesIn(folder, 'folders')).names) {
+          if (listed.has(name)) continue;
+          listed.add(name);
+          if (state === 'available') add({ kind: 'skill', name: `${short}:${name}`, source: { kind: 'plugin', name: plugin.id }, state, detail: `a skill · ${why}` });
+          else await skill(`${short}:${name}`, path.join(folder, name, 'SKILL.md'), { kind: 'plugin', name: plugin.id }, 'a skill', state === 'off' ? why : null);
+        }
+      }
+    };
 
     /* ---------- MCP servers ---------- */
 
@@ -316,9 +413,9 @@ export class ClaudeInventory implements AgentInventory {
       const pluginHooks = await readJson(path.join(plugin.root, 'hooks', 'hooks.json'));
       if (pluginHooks.state === 'ok') hooksFrom(pluginHooks.value.hooks, { kind: 'plugin', name: plugin.id }, path.join(plugin.root, 'hooks', 'hooks.json'), !allOff, 'all hooks are switched off');
       else usable(path.join(plugin.root, 'hooks', 'hooks.json'), pluginHooks, `The hooks of the plugin ${plugin.id}`);
-      const skills = await namesIn(path.join(plugin.root, 'skills'), 'folders');
-      for (const name of skills.names) add({ kind: 'skill', name: `${plugin.id.split('@')[0]}:${name}`, source: { kind: 'plugin', name: plugin.id }, state: 'on', detail: 'a skill' });
+      await skillsOfPlugin(plugin, manifest, 'on', null);
     }
+    for (const plugin of pluginsOff) await skillsOfPlugin(plugin, await readJson(path.join(plugin.root, '.claude-plugin', 'plugin.json')), 'off', 'its plugin is switched off');
     // Connectors that come with the owner's account are in no file: only those switched off for this project leave a trace.
     for (const name of switchedOffHere) {
       if (!seen.has(name)) add({ kind: 'mcp-server', name: keyName(name), source: name.startsWith('claude.ai ') ? { kind: 'account' } : { kind: 'local' }, state: 'off', detail: 'switched off for this project in the agent' });
@@ -333,17 +430,24 @@ export class ClaudeInventory implements AgentInventory {
 
     /* ---------- Skills, commands, subagents, instructions ---------- */
 
-    const places: { root: string; source: InventorySource }[] = [{ root: claudeDir, source: { kind: 'user' } }, ...(folder ? [{ root: path.join(folder, '.claude'), source: { kind: 'project' as const } }] : [])];
+    const places: { root: string; source: InventorySource }[] = [{ root: path.join(this.managedDir, '.claude'), source: { kind: 'managed' } }, { root: claudeDir, source: { kind: 'user' } }, ...(folder ? [{ root: path.join(folder, '.claude'), source: { kind: 'project' as const } }] : [])];
     for (const place of places) {
-      for (const [sub, what, detail, kind] of [
-        ['skills', 'folders', 'a skill', 'skill'],
-        ['commands', 'md', 'a command', 'skill'],
-        ['agents', 'md', 'a subagent', 'other'],
-      ] as const) {
-        const found = await namesIn(path.join(place.root, sub), what);
-        if (found.problem) notes.push({ level: 'unreadable', where: path.join(place.root, sub), text: `This folder ${found.problem}. What is in it is not in this list.` });
-        for (const name of found.names) add({ kind, name, source: place.source, state: 'on', detail });
+      const skills = await namesIn(path.join(place.root, 'skills'), 'folders');
+      if (skills.problem) notes.push({ level: 'unreadable', where: path.join(place.root, 'skills'), text: `This folder ${skills.problem}. What is in it is not in this list.` });
+      for (const name of skills.names) {
+        // The agent keeps the skills of the owner's account in a folder of this name, among their own.
+        if (name === 'synced' && place.source.kind === 'user') {
+          for (const synced of (await namesIn(path.join(place.root, 'skills', 'synced'), 'folders')).names) await skill(synced, path.join(place.root, 'skills', 'synced', synced, 'SKILL.md'), { kind: 'account' }, 'a skill');
+          continue;
+        }
+        await skill(name, path.join(place.root, 'skills', name, 'SKILL.md'), place.source, 'a skill');
       }
+      const commands = await namesIn(path.join(place.root, 'commands'), 'md');
+      if (commands.problem) notes.push({ level: 'unreadable', where: path.join(place.root, 'commands'), text: `This folder ${commands.problem}. What is in it is not in this list.` });
+      for (const name of commands.names) await skill(name, path.join(place.root, 'commands', `${name}.md`), place.source, 'a command');
+      const agents = await namesIn(path.join(place.root, 'agents'), 'md');
+      if (agents.problem) notes.push({ level: 'unreadable', where: path.join(place.root, 'agents'), text: `This folder ${agents.problem}. What is in it is not in this list.` });
+      for (const name of agents.names) add({ kind: 'other', name, source: place.source, state: 'on', detail: 'a subagent' });
     }
     for (const [file, source] of [
       [path.join(claudeDir, 'CLAUDE.md'), { kind: 'user' }],
@@ -358,9 +462,35 @@ export class ClaudeInventory implements AgentInventory {
       if (await exists(file)) add({ kind: 'other', name: file, source: source as InventorySource, state: 'on', detail: 'instructions the agent reads at the start of every conversation' });
     }
 
+    /* ---------- Skills that could be added: in a marketplace on this computer, and not installed ---------- */
+
+    const marketsFile = path.join(pluginsDir, 'known_marketplaces.json');
+    const markets = usable(marketsFile, await readJson(marketsFile), "The agent's record of the marketplaces you added");
+    // The shape of this record is the agent's own business and is not documented: read loosely.
+    for (const [market, entry] of Object.entries(markets ?? {}).slice(0, MAX_MARKETPLACES)) {
+      const location = isRecord(entry) && typeof entry.installLocation === 'string' ? entry.installLocation : null;
+      if (location === null) continue;
+      const indexFile = path.join(location, '.claude-plugin', 'marketplace.json');
+      const index = usable(indexFile, await readJson(indexFile), `The list of the marketplace ${keyName(market)}`);
+      if (!index) continue;
+      if (!Array.isArray(index.plugins)) {
+        notes.push({ level: 'unrecognised', where: indexFile, text: 'Its list of plugins is not in a form this was written to read. What could be added from it is not in this list.' });
+        continue;
+      }
+      for (const plugin of index.plugins.filter(isRecord).slice(0, MAX_MARKETPLACE_PLUGINS)) {
+        // Only a plugin kept in the marketplace's own folder can be looked into: one kept elsewhere is not on this computer.
+        if (typeof plugin.name !== 'string' || typeof plugin.source !== 'string') continue;
+        const id = `${plugin.name}@${market}`;
+        const root = inside(location, plugin.source);
+        if (installed.has(id) || root === null) continue;
+        await skillsOfPlugin({ id: keyName(id), root }, await readJson(path.join(root, '.claude-plugin', 'plugin.json')), 'available', `in the marketplace ${keyName(market)} on this computer, not installed`);
+      }
+    }
+
     /* ---------- What files cannot say ---------- */
 
     notes.push(
+      { level: 'gap', where: 'Skills that are in no folder read here', text: 'The skills that come with the agent itself are in no file and are not listed. Neither are skills in a folder below the project that the agent finds as it works, or in a folder added on its command line. A marketplace lists only the plugins it keeps in its own folder on this computer. Inside the agent, /skills shows what it has.' },
       { level: 'gap', where: 'Whether a server answers', text: 'This says what is configured. No MCP server was started or contacted, so "configured" does not mean "working". Inside the agent, /mcp shows which are connected.' },
       { level: 'gap', where: 'What the running agent has loaded', text: `An agent reads most of this when it starts. What was changed since, what was given on its command line by anyone but Aubergine, and a configuration folder other than ${this.claudeDir} set in its own terminal, are not known here.` },
       { level: 'gap', where: 'Settings from your organization', text: `Only files in ${this.managedDir} are read. Settings an organization delivers another way (from its console, or by device management) are not seen.` },

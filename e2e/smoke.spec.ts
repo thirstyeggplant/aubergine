@@ -1534,7 +1534,19 @@ test('what is switched on for an agent: names only, where each comes from, and w
   // The agent's configuration is stood in for by a folder of this run's own; the server was started pointing at it.
   const secrets = ['xoxb-made-up-0002', 'sk-live-OPAL7781', 'hunter2-topaz'];
   mkdirSync(e2e.agentConfigDir, { recursive: true });
-  writeFileSync(path.join(e2e.agentConfigDir, 'settings.json'), JSON.stringify({ hooks: { PostToolUse: [{ matcher: 'Write|Edit', hooks: [{ type: 'command', command: 'API_KEY=sk-live-OPAL7781 /opt/tools/format.sh --token hunter2-topaz' }] }] }, permissions: { allow: ['Bash(npm run test *)'] } }));
+  writeFileSync(path.join(e2e.agentConfigDir, 'settings.json'), JSON.stringify({ hooks: { PostToolUse: [{ matcher: 'Write|Edit', hooks: [{ type: 'command', command: 'API_KEY=sk-live-OPAL7781 /opt/tools/format.sh --token hunter2-topaz' }] }] }, permissions: { allow: ['Bash(npm run test *)'] }, skillOverrides: { retired: 'off' } }));
+  // Three skills: one on that only the owner starts, one switched off, one in a marketplace and not installed.
+  for (const [folder, head] of [
+    ['skills/review', 'disable-model-invocation: true\ndescription: hunter2-topaz'],
+    ['skills/retired', 'name: retired'],
+    ['plugins/marketplaces/made-up/plugins/charts/skills/plot', 'name: plot'],
+  ] as const) {
+    mkdirSync(path.join(e2e.agentConfigDir, folder), { recursive: true });
+    writeFileSync(path.join(e2e.agentConfigDir, folder, 'SKILL.md'), `---\n${head}\n---\n`);
+  }
+  mkdirSync(path.join(e2e.agentConfigDir, 'plugins/marketplaces/made-up/.claude-plugin'), { recursive: true });
+  writeFileSync(path.join(e2e.agentConfigDir, 'plugins/known_marketplaces.json'), JSON.stringify({ 'made-up': { installLocation: path.join(e2e.agentConfigDir, 'plugins/marketplaces/made-up') } }));
+  writeFileSync(path.join(e2e.agentConfigDir, 'plugins/marketplaces/made-up/.claude-plugin/marketplace.json'), JSON.stringify({ name: 'made-up', plugins: [{ name: 'charts', source: './plugins/charts' }] }));
   writeFileSync(path.join(e2e.agentConfigDir, '.claude.json'), JSON.stringify({ mcpServers: { slack: { command: '/usr/local/bin/slack-mcp', args: ['--bot', 'xoxb-made-up-0002'], env: { SLACK_BOT_TOKEN: 'xoxb-made-up-0002' } }, github: { type: 'http', url: 'https://user:hunter2-topaz@mcp.example.com/v1?key=sk-live-OPAL7781', headers: { Authorization: 'sk-live-OPAL7781' } } } }));
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 
@@ -1591,6 +1603,26 @@ test('what is switched on for an agent: names only, where each comes from, and w
   expect(copied).toContain('What this list cannot say:');
   for (const secret of secrets) expect(copied).not.toContain(secret);
   for (const part of ['OPAL7781', 'made-up-0002', 'topaz']) expect(copied).not.toContain(part);
+
+  // Its skills alone: on, switched off and by what, and what could be added.
+  await panel.getByTestId('inventory-tab-skills').click();
+  await expect(panel.getByTestId('inventory-aubergine')).toHaveCount(0);
+  const group = (state: string) => panel.locator(`[data-testid="skills-group"][data-state="${state}"]`);
+  await expect(group('on').getByTestId('inventory-item')).toHaveCount(1);
+  await expect(group('on').getByTestId('inventory-item')).toContainText('only when you type it');
+  await expect(group('off').getByTestId('inventory-item')).toContainText('retired');
+  await expect(group('off').getByTestId('inventory-item')).toContainText('switched off in your settings');
+  await expect(group('available').getByTestId('inventory-item')).toContainText('charts:plot');
+  await expect(group('available').getByTestId('inventory-item')).toContainText('in the marketplace made-up on this computer, not installed');
+  await expect(panel).not.toContainText('hunter2-topaz');
+  await panel.getByTestId('inventory-search').fill('plot');
+  await expect(panel.getByTestId('skills-group')).toHaveCount(1);
+  await panel.getByTestId('inventory-search').fill('');
+  await panel.getByTestId('inventory-close').click();
+  // Opened again from the title's menu it shows everything, as before.
+  await reveal(page.getByTestId('switched-on'), page.getByTestId('node-more'));
+  await page.getByTestId('switched-on').click();
+  await expect(panel.getByTestId('inventory-tab-all')).toHaveAttribute('aria-selected', 'true');
 
   // A file that cannot be understood is said to be so, at the top, and is not shown as nothing.
   writeFileSync(path.join(e2e.agentConfigDir, 'settings.json'), '{ not json');

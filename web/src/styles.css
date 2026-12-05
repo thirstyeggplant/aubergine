@@ -2734,6 +2734,9 @@ tr[data-status='expired'] strong {
   text-decoration: line-through;
   opacity: 0.7;
 }
+.inventory-item.is-available .inventory-name {
+  opacity: 0.85;
+}
 .inventory-state {
   opacity: 0.8;
 }

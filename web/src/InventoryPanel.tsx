@@ -1,18 +1,33 @@
 import { useEffect, useMemo, useState } from 'react';
-import { INVENTORY_KINDS, STATE_WORD, inventoryText, searchInventory, sourceWord, type Inventory } from '@aubergine/shared';
+import { INVENTORY_KINDS, SKILL_GROUPS, STATE_WORD, inventoryText, searchInventory, skillsByGroup, sourceWord, type Inventory, type InventoryItem } from '@aubergine/shared';
 import { api } from './api';
 import { useApp } from './store';
-import { ScreenHead } from './ui';
+import { ScreenHead, Tabs } from './ui';
 
 /**
  * What is switched on for the agent in one terminal: read from its
  * configuration when the panel opens, and not kept. It shows names only,
  * and says at the top what it is and is not: what the files say, not what
  * the running agent has loaded.
+ *
+ * It has two views of the one reading: everything, by kind, and the skills
+ * alone, by whether each is on, switched off, or could be added.
  */
+function Item({ item }: { item: InventoryItem }) {
+  return (
+    <li className={`inventory-item is-${item.state}`} data-testid="inventory-item" data-state={item.state} data-source={item.source.kind}>
+      <span className="inventory-state">{STATE_WORD[item.state]}</span>
+      <span className="inventory-name">{item.name}</span>
+      <span className="inventory-source">{sourceWord(item.source)}</span>
+      {item.detail && <span className="inventory-detail">{item.detail}</span>}
+    </li>
+  );
+}
+
 export function InventoryPanel() {
   const sessionId = useApp((s) => s.inventoryFor);
   const name = useApp((s) => s.app?.sessions.find((x) => x.id === sessionId)?.name ?? '');
+  const view = useApp((s) => s.inventoryView);
   const [inventory, setInventory] = useState<Inventory | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -36,6 +51,8 @@ export function InventoryPanel() {
   }, [sessionId, again]);
 
   const shown = useMemo(() => (inventory ? searchInventory(inventory.items, query) : []), [inventory, query]);
+  const skills = useMemo(() => skillsByGroup(shown), [shown]);
+  const everySkill = useMemo(() => skillsByGroup(inventory?.items ?? []), [inventory]);
   if (!sessionId) return null;
   const close = (): void => useApp.getState().showInventory(null);
   const problems = inventory?.notes.filter((note) => note.level !== 'gap') ?? [];
@@ -60,6 +77,15 @@ export function InventoryPanel() {
           This is what the agent’s configuration files say, read just now. It is not a list of what the running agent has loaded, and no server was contacted: “configured” does
           not mean “working”. Only names are shown, never the values in those files.
         </p>
+        <Tabs
+          label="What to show"
+          value={view}
+          onChange={(next) => sessionId && useApp.getState().showInventory(sessionId, next)}
+          tabs={[
+            { value: 'all', label: 'Everything', testid: 'inventory-tab-all' },
+            { value: 'skills', label: 'Skills', testid: 'inventory-tab-skills' },
+          ]}
+        />
         {error && (
           <p className="dialog-error" role="alert" data-testid="inventory-error">
             {error}
@@ -68,14 +94,14 @@ export function InventoryPanel() {
         {!inventory && !error && <p className="sheet-note">Reading…</p>}
         {inventory && (
           <>
-            <section className="inventory-aubergine" data-testid="inventory-aubergine">
+            {view === 'all' && <section className="inventory-aubergine" data-testid="inventory-aubergine">
               <h3>What Aubergine added</h3>
               <ul>
                 {inventory.aubergine.map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
-            </section>
+            </section>}
             {problems.length > 0 && (
               <section className="inventory-problems" role="alert" data-testid="inventory-problems">
                 <h3>Could not be read: the list below is incomplete</h3>
@@ -111,7 +137,7 @@ export function InventoryPanel() {
                 Read again
               </button>
             </div>
-            {INVENTORY_KINDS.map(({ kind, title }) => {
+            {view === 'all' && INVENTORY_KINDS.map(({ kind, title }) => {
               const all = inventory.items.filter((item) => item.kind === kind).length;
               const items = shown.filter((item) => item.kind === kind);
               if (all === 0 || (query.trim() !== '' && items.length === 0)) return null;
@@ -122,18 +148,32 @@ export function InventoryPanel() {
                   </h3>
                   <ul>
                     {items.map((item, index) => (
-                      <li key={`${item.name} ${item.source.kind} ${index}`} className={`inventory-item is-${item.state}`} data-testid="inventory-item" data-state={item.state} data-source={item.source.kind}>
-                        <span className="inventory-state">{STATE_WORD[item.state]}</span>
-                        <span className="inventory-name">{item.name}</span>
-                        <span className="inventory-source">{sourceWord(item.source)}</span>
-                        {item.detail && <span className="inventory-detail">{item.detail}</span>}
-                      </li>
+                      <Item key={`${item.name} ${item.source.kind} ${index}`} item={item} />
                     ))}
                   </ul>
                 </section>
               );
             })}
-            {query.trim() !== '' && shown.length === 0 && <p className="sheet-note" data-testid="inventory-none">Nothing matches.</p>}
+            {view === 'skills' &&
+              SKILL_GROUPS.map(({ state, title, says }) => {
+                const all = everySkill[state].length;
+                const items = skills[state];
+                if (query.trim() !== '' && items.length === 0) return null;
+                return (
+                  <section key={state} className="inventory-group" data-testid="skills-group" data-state={state}>
+                    <h3>
+                      {title} <span className="list-count">{query.trim() === '' ? all : `${items.length} of ${all}`}</span>
+                    </h3>
+                    <p className="sheet-note">{all === 0 ? (state === 'on' ? 'No skill or command was found in the folders read.' : state === 'off' ? 'None is switched off.' : 'Nothing more was found in a marketplace on this computer.') : says}</p>
+                    <ul>
+                      {items.map((item, index) => (
+                        <Item key={`${item.name} ${item.source.kind} ${index}`} item={item} />
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })}
+            {query.trim() !== '' && (view === 'all' ? shown.length : skills.on.length + skills.off.length + skills.available.length) === 0 && <p className="sheet-note" data-testid="inventory-none">Nothing matches.</p>}
             <section className="inventory-gaps" data-testid="inventory-gaps">
               <h3>What this list cannot say</h3>
               <ul>
