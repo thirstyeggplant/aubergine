@@ -77,7 +77,7 @@ export function Endings({ environment, onDone }: { environment: SessionEnvironme
 }
 
 /** A difference, one line a row: added lines and removed lines marked by a character as well as a color. */
-function DifferenceText({ difference }: { difference: Difference }) {
+export function DifferenceText({ difference }: { difference: Difference }) {
   if (difference.notDrawn !== null) return <p className="sheet-note" data-testid="difference-not-drawn">{difference.notDrawn}</p>;
   return (
     <>

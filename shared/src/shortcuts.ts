@@ -128,6 +128,7 @@ export const COMMAND_IDS = [
   'sharing.open',
   'terminal.newIn',
   'copies.show',
+  'changes.show',
   'workflow.run',
   'workflow.runOnAgent',
   'workflow.view',

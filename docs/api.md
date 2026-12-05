@@ -165,6 +165,8 @@ How to create a token, what the scopes mean, the limits and the activity log are
 | [`POST /v1/environments/{environmentId}/end`](#endenvironment) | Keep, remove or discard an environment | browser only |
 | [`GET /v1/sessions/{sessionId}/environment`](#getsessionenvironment) | Where a session works, and which files changed there | session's own token, or `read` |
 | [`GET /v1/sessions/{sessionId}/environment/difference`](#getsessiondifference) | The difference of one file in a session's working copy, as text | `terminal:read` |
+| [`GET /v1/sessions/{sessionId}/changes`](#getsessionchanges) | What a session changed: every checkout and branch it worked in, and the files that differ in each | session's own token, or `read` |
+| [`GET /v1/sessions/{sessionId}/changes/difference`](#getsessionchangesdifference) | The difference of one file in one of the places a session worked in, as text | `terminal:read` |
 | [`GET /v1/sessions/{sessionId}/screen`](#getscreen) | What a terminal shows now | `terminal:read` |
 | [`GET /v1/sessions/{sessionId}/output`](#getoutput) | What a terminal printed recently | `terminal:read` |
 | [`GET /v1/search`](#searchterminals) | Search what terminals have printed | `terminal:read` |
@@ -774,6 +776,40 @@ A list: it answers a page at a time, see `limit` and `cursor`.
       } | null;
       at: string;
     } | null;
+    work: {
+      id: string;
+      /** The top folder of the checkout. */
+      folder: string;
+      /** The branch that was checked out there. Null where none was: a commit by itself. */
+      branch: string | null;
+      /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+      startCommit: string;
+      /** What differs, as last read; null before the first reading. */
+      counts: {
+        /** Files that differ: changed, new or gone, committed or not. */
+        files: number;
+        /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+        added: number;
+        /** Lines removed, over those files. */
+        removed: number;
+        /** Commits made since the start. */
+        commits: number;
+        /** Of those files, how many hold work that is in no commit. */
+        uncommitted: number;
+        /** When this was last read. */
+        at: string;
+      } | null;
+      /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+      pullRequest: {
+        /** The address, kept and opened exactly as given. Only http and https. */
+        url: string;
+        number: number;
+        title: string;
+        state: "open" | "merged" | "closed" | "draft";
+      } | null;
+      /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+      gone: string | null;
+    }[];
   }[];
   nextCursor: string | null;
 }
@@ -965,6 +1001,40 @@ An API token needs the scope `sessions:write`. Sending `command` needs `terminal
       } | null;
       at: string;
     } | null;
+    work: {
+      id: string;
+      /** The top folder of the checkout. */
+      folder: string;
+      /** The branch that was checked out there. Null where none was: a commit by itself. */
+      branch: string | null;
+      /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+      startCommit: string;
+      /** What differs, as last read; null before the first reading. */
+      counts: {
+        /** Files that differ: changed, new or gone, committed or not. */
+        files: number;
+        /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+        added: number;
+        /** Lines removed, over those files. */
+        removed: number;
+        /** Commits made since the start. */
+        commits: number;
+        /** Of those files, how many hold work that is in no commit. */
+        uncommitted: number;
+        /** When this was last read. */
+        at: string;
+      } | null;
+      /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+      pullRequest: {
+        /** The address, kept and opened exactly as given. Only http and https. */
+        url: string;
+        number: number;
+        title: string;
+        state: "open" | "merged" | "closed" | "draft";
+      } | null;
+      /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+      gone: string | null;
+    }[];
   };
   canvasId: string;
   node: {
@@ -1159,6 +1229,40 @@ A list: it answers a page at a time, see `limit` and `cursor`.
       } | null;
       at: string;
     } | null;
+    work: {
+      id: string;
+      /** The top folder of the checkout. */
+      folder: string;
+      /** The branch that was checked out there. Null where none was: a commit by itself. */
+      branch: string | null;
+      /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+      startCommit: string;
+      /** What differs, as last read; null before the first reading. */
+      counts: {
+        /** Files that differ: changed, new or gone, committed or not. */
+        files: number;
+        /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+        added: number;
+        /** Lines removed, over those files. */
+        removed: number;
+        /** Commits made since the start. */
+        commits: number;
+        /** Of those files, how many hold work that is in no commit. */
+        uncommitted: number;
+        /** When this was last read. */
+        at: string;
+      } | null;
+      /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+      pullRequest: {
+        /** The address, kept and opened exactly as given. Only http and https. */
+        url: string;
+        number: number;
+        title: string;
+        state: "open" | "merged" | "closed" | "draft";
+      } | null;
+      /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+      gone: string | null;
+    }[];
   }[];
   nextCursor: string | null;
 }
@@ -1335,6 +1439,40 @@ An API token needs the scope `read`.
     } | null;
     at: string;
   } | null;
+  work: {
+    id: string;
+    /** The top folder of the checkout. */
+    folder: string;
+    /** The branch that was checked out there. Null where none was: a commit by itself. */
+    branch: string | null;
+    /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+    startCommit: string;
+    /** What differs, as last read; null before the first reading. */
+    counts: {
+      /** Files that differ: changed, new or gone, committed or not. */
+      files: number;
+      /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+      added: number;
+      /** Lines removed, over those files. */
+      removed: number;
+      /** Commits made since the start. */
+      commits: number;
+      /** Of those files, how many hold work that is in no commit. */
+      uncommitted: number;
+      /** When this was last read. */
+      at: string;
+    } | null;
+    /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+    pullRequest: {
+      /** The address, kept and opened exactly as given. Only http and https. */
+      url: string;
+      number: number;
+      title: string;
+      state: "open" | "merged" | "closed" | "draft";
+    } | null;
+    /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+    gone: string | null;
+  }[];
 }
 ```
 
@@ -1523,6 +1661,40 @@ An API token needs the scope `sessions:write`. Sending `note` needs `notes:write
     } | null;
     at: string;
   } | null;
+  work: {
+    id: string;
+    /** The top folder of the checkout. */
+    folder: string;
+    /** The branch that was checked out there. Null where none was: a commit by itself. */
+    branch: string | null;
+    /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+    startCommit: string;
+    /** What differs, as last read; null before the first reading. */
+    counts: {
+      /** Files that differ: changed, new or gone, committed or not. */
+      files: number;
+      /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+      added: number;
+      /** Lines removed, over those files. */
+      removed: number;
+      /** Commits made since the start. */
+      commits: number;
+      /** Of those files, how many hold work that is in no commit. */
+      uncommitted: number;
+      /** When this was last read. */
+      at: string;
+    } | null;
+    /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+    pullRequest: {
+      /** The address, kept and opened exactly as given. Only http and https. */
+      url: string;
+      number: number;
+      title: string;
+      state: "open" | "merged" | "closed" | "draft";
+    } | null;
+    /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+    gone: string | null;
+  }[];
 }
 ```
 
@@ -1729,6 +1901,40 @@ An API token needs the scope `sessions:write`.
       } | null;
       at: string;
     } | null;
+    work: {
+      id: string;
+      /** The top folder of the checkout. */
+      folder: string;
+      /** The branch that was checked out there. Null where none was: a commit by itself. */
+      branch: string | null;
+      /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+      startCommit: string;
+      /** What differs, as last read; null before the first reading. */
+      counts: {
+        /** Files that differ: changed, new or gone, committed or not. */
+        files: number;
+        /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+        added: number;
+        /** Lines removed, over those files. */
+        removed: number;
+        /** Commits made since the start. */
+        commits: number;
+        /** Of those files, how many hold work that is in no commit. */
+        uncommitted: number;
+        /** When this was last read. */
+        at: string;
+      } | null;
+      /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+      pullRequest: {
+        /** The address, kept and opened exactly as given. Only http and https. */
+        url: string;
+        number: number;
+        title: string;
+        state: "open" | "merged" | "closed" | "draft";
+      } | null;
+      /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+      gone: string | null;
+    }[];
   };
   canvasId: string;
   node: {
@@ -1917,6 +2123,40 @@ An API token needs the scope `sessions:write`.
     } | null;
     at: string;
   } | null;
+  work: {
+    id: string;
+    /** The top folder of the checkout. */
+    folder: string;
+    /** The branch that was checked out there. Null where none was: a commit by itself. */
+    branch: string | null;
+    /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+    startCommit: string;
+    /** What differs, as last read; null before the first reading. */
+    counts: {
+      /** Files that differ: changed, new or gone, committed or not. */
+      files: number;
+      /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+      added: number;
+      /** Lines removed, over those files. */
+      removed: number;
+      /** Commits made since the start. */
+      commits: number;
+      /** Of those files, how many hold work that is in no commit. */
+      uncommitted: number;
+      /** When this was last read. */
+      at: string;
+    } | null;
+    /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+    pullRequest: {
+      /** The address, kept and opened exactly as given. Only http and https. */
+      url: string;
+      number: number;
+      title: string;
+      state: "open" | "merged" | "closed" | "draft";
+    } | null;
+    /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+    gone: string | null;
+  }[];
 }
 ```
 
@@ -2100,6 +2340,40 @@ An API token needs the scope `sessions:write`.
       } | null;
       at: string;
     } | null;
+    work: {
+      id: string;
+      /** The top folder of the checkout. */
+      folder: string;
+      /** The branch that was checked out there. Null where none was: a commit by itself. */
+      branch: string | null;
+      /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+      startCommit: string;
+      /** What differs, as last read; null before the first reading. */
+      counts: {
+        /** Files that differ: changed, new or gone, committed or not. */
+        files: number;
+        /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+        added: number;
+        /** Lines removed, over those files. */
+        removed: number;
+        /** Commits made since the start. */
+        commits: number;
+        /** Of those files, how many hold work that is in no commit. */
+        uncommitted: number;
+        /** When this was last read. */
+        at: string;
+      } | null;
+      /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+      pullRequest: {
+        /** The address, kept and opened exactly as given. Only http and https. */
+        url: string;
+        number: number;
+        title: string;
+        state: "open" | "merged" | "closed" | "draft";
+      } | null;
+      /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+      gone: string | null;
+    }[];
   };
   canvasId: string;
   node: {
@@ -11781,6 +12055,120 @@ curl -H "Authorization: Bearer $TOKEN" \
      http://127.0.0.1:4600/v1/sessions/<sessionId>/environment/difference?file=text
 ```
 
+### getSessionChanges
+
+`GET /v1/sessions/{sessionId}/changes`: What a session changed: every checkout and branch it worked in, and the files that differ in each.
+
+Read afresh. A place is a checkout and a branch the session was seen to work in: the folder it is in, a branch it moved to there, another working tree of the same repository its agent ran commands in. For each: the commit it is told against, how many files and lines differ, the files by name, and the pull request of the branch where the owner’s own `gh` tool told one. While the branch is checked out there, work that is in no commit is counted; otherwise only what the branch holds. It is told from the files, not from who wrote them: two sessions in one folder are told the same. No content. A session may read this about itself.
+
+For a session's own token, about that session; or an API token with the scope `read`, about any session.
+
+| Parameter | In | Type | Required | |
+|---|---|---|---|---|
+| `sessionId` | path | `string` | yes | An ID. |
+
+**Answer** `200`:
+
+```ts
+{
+  places: {
+    place: {
+      id: string;
+      /** The top folder of the checkout. */
+      folder: string;
+      /** The branch that was checked out there. Null where none was: a commit by itself. */
+      branch: string | null;
+      /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+      startCommit: string;
+      /** What differs, as last read; null before the first reading. */
+      counts: {
+        /** Files that differ: changed, new or gone, committed or not. */
+        files: number;
+        /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+        added: number;
+        /** Lines removed, over those files. */
+        removed: number;
+        /** Commits made since the start. */
+        commits: number;
+        /** Of those files, how many hold work that is in no commit. */
+        uncommitted: number;
+        /** When this was last read. */
+        at: string;
+      } | null;
+      /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+      pullRequest: {
+        /** The address, kept and opened exactly as given. Only http and https. */
+        url: string;
+        number: number;
+        title: string;
+        state: "open" | "merged" | "closed" | "draft";
+      } | null;
+      /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+      gone: string | null;
+    };
+    /** True while that branch is what is checked out in that folder: uncommitted work is then counted too. False: only what the branch holds in commits. */
+    current: boolean;
+    /** The files that differ from the start, at most 500. */
+    files: {
+      /** From the top of the checkout. */
+      path: string;
+      state: "changed" | "added" | "removed";
+      /** False when the file holds work that is in no commit. */
+      committed: boolean;
+      /** Lines added. Null for a file that is not text, or that was not counted. */
+      added: number | null;
+      /** Lines removed. Null for a file that is not text, or that was not counted. */
+      removed: number | null;
+    }[];
+    /** True when there are more files than are listed. */
+    filesCut: boolean;
+  }[];
+}
+```
+
+**Errors:** 400, 401, 403, 404, 413, 429.
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" \
+     http://127.0.0.1:4600/v1/sessions/<sessionId>/changes
+```
+
+### getSessionChangesDifference
+
+`GET /v1/sessions/{sessionId}/changes/difference`: The difference of one file in one of the places a session worked in, as text.
+
+What is in the files: content, like what a terminal shows. So it needs the scope for reading terminals, with a reach that covers the session, and is closed by "people only". Only a file that place lists as different is read. Bounded: a long difference is cut and says so; a file that is not text, or is very large, is not drawn.
+
+An API token needs the scope `terminal:read`.
+
+| Parameter | In | Type | Required | |
+|---|---|---|---|---|
+| `sessionId` | path | `string` | yes | An ID. |
+| `place` | query | `string` | yes | One of the places the session lists. |
+| `file` | query | `string` | yes | One of the files that place lists as different. |
+
+**Answer** `200`:
+
+```ts
+{
+  file: string;
+  state: "changed" | "added" | "removed";
+  /** The difference in the usual form of lines with `+` and `-`. Empty when it is not drawn. */
+  text: string;
+  /** True when the text was longer than is given. */
+  cut: boolean;
+  /** Why there is no text: the file is not text, or is too large. */
+  notDrawn: string | null;
+}
+```
+
+**Errors:** 400, 401, 403, 404, 409, 413, 429.
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" \
+     http://127.0.0.1:4600/v1/sessions/<sessionId>/changes/difference?place=<place>&file=text
+```
+
 ## Terminals
 
 ### getScreen
@@ -12235,6 +12623,40 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
     } | null;
     at: string;
   } | null;
+  work: {
+    id: string;
+    /** The top folder of the checkout. */
+    folder: string;
+    /** The branch that was checked out there. Null where none was: a commit by itself. */
+    branch: string | null;
+    /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+    startCommit: string;
+    /** What differs, as last read; null before the first reading. */
+    counts: {
+      /** Files that differ: changed, new or gone, committed or not. */
+      files: number;
+      /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+      added: number;
+      /** Lines removed, over those files. */
+      removed: number;
+      /** Commits made since the start. */
+      commits: number;
+      /** Of those files, how many hold work that is in no commit. */
+      uncommitted: number;
+      /** When this was last read. */
+      at: string;
+    } | null;
+    /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+    pullRequest: {
+      /** The address, kept and opened exactly as given. Only http and https. */
+      url: string;
+      number: number;
+      title: string;
+      state: "open" | "merged" | "closed" | "draft";
+    } | null;
+    /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+    gone: string | null;
+  }[];
 }
 ```
 
@@ -12414,6 +12836,40 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
     } | null;
     at: string;
   } | null;
+  work: {
+    id: string;
+    /** The top folder of the checkout. */
+    folder: string;
+    /** The branch that was checked out there. Null where none was: a commit by itself. */
+    branch: string | null;
+    /** The commit "what changed" is told against: what was checked out when the terminal was first seen there, or where the branch left the others. */
+    startCommit: string;
+    /** What differs, as last read; null before the first reading. */
+    counts: {
+      /** Files that differ: changed, new or gone, committed or not. */
+      files: number;
+      /** Lines added, over those files. A file that is not text counts as a file and adds no lines. */
+      added: number;
+      /** Lines removed, over those files. */
+      removed: number;
+      /** Commits made since the start. */
+      commits: number;
+      /** Of those files, how many hold work that is in no commit. */
+      uncommitted: number;
+      /** When this was last read. */
+      at: string;
+    } | null;
+    /** The pull request of the branch, as the owner's own `gh` tool told it. Never fetched by the server itself. */
+    pullRequest: {
+      /** The address, kept and opened exactly as given. Only http and https. */
+      url: string;
+      number: number;
+      title: string;
+      state: "open" | "merged" | "closed" | "draft";
+    } | null;
+    /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
+    gone: string | null;
+  }[];
 }
 ```
 
@@ -13567,6 +14023,7 @@ For a session's own token, about that session. No API token may call this.
 |---|---|---|---|
 | `event` | `"start" \| "stop" \| "tool"` | yes |  |
 | `again` | `boolean` | no | For `stop`: the agent is stopping after having been told once already in this turn. |
+| `folder` | `string` | no | For `tool`: the folder the agent ran its command in. Looked at only where it is a checkout of the repository the terminal already works in. |
 
 **Answer** `200`:
 

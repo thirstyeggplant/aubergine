@@ -202,6 +202,9 @@ export interface AppStore {
   /** The environment whose changes are being read: a working copy's panel. */
   viewingEnvironment: string | null;
   viewEnvironment: (environmentId: string | null) => void;
+  /** The terminal whose changes are being read: every branch it worked in, the files and their differences. */
+  viewingChanges: string | null;
+  viewChanges: (sessionId: string | null) => void;
   load: () => Promise<void>;
   /** A change. With its number when it came from the server's stream; without, when the page applies the answer to its own request. */
   apply: (event: ChangeEvent, revision?: number) => void;
@@ -335,6 +338,8 @@ export const useApp = create<AppStore>((set, get) => ({
   chooseStart: (startingTerminal) => set({ startingTerminal }),
   viewingEnvironment: null,
   viewEnvironment: (viewingEnvironment) => set({ viewingEnvironment }),
+  viewingChanges: null,
+  viewChanges: (viewingChanges) => set({ viewingChanges }),
 
   editWorkflow: (editingWorkflow) => set({ editingWorkflow }),
   startRun: (startingRun) => set({ startingRun }),
@@ -763,6 +768,7 @@ const NOTHING_OF_A_SERVER = {
   choosingAgentTools: false,
   startingTerminal: false,
   viewingEnvironment: null,
+  viewingChanges: null,
   reviewWanted: null,
   addingDevice: false,
   settingsAt: null,

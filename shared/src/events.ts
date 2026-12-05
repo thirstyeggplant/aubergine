@@ -4,6 +4,7 @@ import { SessionEnvironment } from './environment';
 import { z } from 'zod';
 import { Found, LINKS_MAX, SessionLink, Suggested, Written } from './links';
 import { ThemeId } from './themes';
+import { SessionWork } from './work';
 import { GroupName } from './groups';
 import {
   AgentInfo,
@@ -97,6 +98,8 @@ export const ChangeEvent = z.discriminatedUnion('type', [
     lastOutputAt: Timestamp.optional(),
   }),
   z.object({ type: z.literal('session.tagged'), sessionId: Id, tags: Tags }),
+  /** What the terminal changed was read again and differs: its places, as a whole list, with their counts and pull requests. */
+  z.object({ type: z.literal('session.work'), sessionId: Id, work: SessionWork }),
   /** The fields of the session were replaced, as a whole list: by the owner, or one of them by the agent in it. */
   z.object({ type: z.literal('session.fields'), sessionId: Id, fields: TerminalFields }),
   /** The terminal's own color theme was chosen, or cleared (null: the default for terminals). */
@@ -299,6 +302,8 @@ export function applyEvent(state: AppState, event: ChangeEvent): AppState {
       });
     case 'session.tagged':
       return patchSession(state, event.sessionId, { tags: event.tags });
+    case 'session.work':
+      return patchSession(state, event.sessionId, { work: event.work });
     case 'session.fields':
       return patchSession(state, event.sessionId, { fields: event.fields });
     case 'session.themed':

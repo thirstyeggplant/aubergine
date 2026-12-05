@@ -91,6 +91,7 @@ registerTemplatePart({ name: 'command', kind: 'words', where: both, says: 'What 
 registerTemplatePart({ name: 'folder', kind: 'words', where: both, says: 'Its folder, the last two parts; the whole path when pointed at.' });
 registerTemplatePart({ name: 'step', kind: 'step', where: both, says: 'The step of the run it is on, and how many there are: pressed for the whole run.' });
 registerTemplatePart({ name: 'copy', kind: 'mark', where: title, says: 'The working copy it works in: its branch and how many files changed, pressed for what changed.' });
+registerTemplatePart({ name: 'changes', kind: 'mark', where: both, says: 'What it changed, where anything differs: the lines added and removed over every branch it worked in, and its pull requests; pressed for the files and their differences.' });
 registerTemplatePart({ name: 'list', kind: 'mark', where: both, says: 'A list its agent handed in, and how much of it is ticked: pressed to open it.' });
 registerTemplatePart({ name: 'standing', kind: 'words', where: both, says: 'Whether it is parked or its shell has ended, and the agent a terminal read in from a file was meant for.' });
 registerTemplatePart({ name: 'time', kind: 'time', where: both, says: 'When it was last typed into or last printed, whichever is later: 4m ago.' });
@@ -118,9 +119,9 @@ export const TemplateText = z.string().max(TEMPLATE_MAX).regex(TEMPLATE_LINE, 'A
  * What a terminal's title says after its name, by default: exactly what it said before there were templates, in the
  * same order. Spaces between placeholders draw nothing of their own.
  */
-export const DEFAULT_TITLE_FORMAT = '{state} {exit} {untold} {messages} {activity} {copy} {list} {typed-by} {desktop} {resume} {people-only} {links} {tags}';
+export const DEFAULT_TITLE_FORMAT = '{state} {exit} {untold} {messages} {activity} {copy} {changes} {list} {typed-by} {desktop} {resume} {people-only} {links} {tags}';
 /** What a row of the list says on its second line, by default: what it said before there were templates. */
-export const DEFAULT_ROW_FORMAT = '{state} {step} {standing} {time} {people-only} {typed-by} {tags}';
+export const DEFAULT_ROW_FORMAT = '{state} {step} {changes} {standing} {time} {people-only} {typed-by} {tags}';
 export const DEFAULT_FORMAT: Record<TemplateWhere, string> = { title: DEFAULT_TITLE_FORMAT, row: DEFAULT_ROW_FORMAT };
 
 /** A piece of a template as written: text, or a placeholder (with the label of `{field:<label>}`). */

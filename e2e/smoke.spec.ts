@@ -2717,6 +2717,114 @@ test("working copies: two terminals on one repository change the same file apart
   }
 });
 
+test('what a terminal changed: a badge with the lines added and removed, a place for each branch it worked in with its pull request, and the difference of each file', async ({ page }) => {
+  const { execFileSync } = await import('node:child_process');
+  const { realpathSync } = await import('node:fs');
+  const repo = realpathSync(mkdtempSync(path.join(tmpdir(), 'aubergine-e2e-changes-')));
+  const git = (...args: string[]): string =>
+    execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: process.env.PATH ?? '', HOME: repo, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null', GIT_AUTHOR_NAME: 'An Owner', GIT_AUTHOR_EMAIL: 'owner@example.invalid', GIT_COMMITTER_NAME: 'An Owner', GIT_COMMITTER_EMAIL: 'owner@example.invalid' } }).trim();
+  writeFileSync(path.join(repo, 'retry.js'), 'export const tries = 3;\n');
+  git('init', '--quiet', '--initial-branch=main');
+  git('add', '-A');
+  git('commit', '--quiet', '-m', 'First');
+  // What the stand-in for the pull request tool reads is the test's own file, and no part of the work.
+  writeFileSync(path.join(repo, '.git', 'info', 'exclude'), '.stand-in-pull-request.json\n');
+  const pullRequest = (number: number, title: string): void => writeFileSync(path.join(repo, '.stand-in-pull-request.json'), JSON.stringify({ number, url: `https://github.com/acme/shop/pull/${number}`, title, state: 'OPEN', isDraft: false }));
+
+  try {
+    const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+    await page.goto(`/auth?token=${token}`);
+    await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+    const origin = new URL(page.url()).origin;
+    await page.getByRole('button', { name: 'New canvas' }).click();
+    const node = page.getByTestId('terminal-node');
+    await expect(node).toHaveCount(0);
+    await page.getByTestId('toolbar-new-more').click();
+    await page.getByTestId('toolbar-new-in').click();
+    const dialog = page.getByTestId('start-dialog');
+    await dialog.getByTestId('where-folder').fill(repo);
+    await dialog.getByTestId('start-name').fill('changer');
+    await dialog.getByTestId('start-go').click();
+    await expect(dialog).toHaveCount(0);
+    await expect(node).toHaveCount(1);
+    const row = page.getByTestId('list-row').filter({ has: page.getByTestId('list-name').getByText('changer', { exact: true }) });
+    const id = (await row.getAttribute('data-session')) ?? '';
+    const inTerminal = async (command: string): Promise<string> => {
+      const answer = await page.request.post(`/v1/sessions/${id}/run`, { headers: { origin }, data: { command, timeoutSeconds: 30 } });
+      expect(answer.status()).toBe(200);
+      return ((await answer.json()) as { output: string }).output;
+    };
+    await expect.poll(async () => inTerminal('pwd'), { timeout: 30_000 }).toContain(repo);
+    // The terminal was looked at when it was made: where it started is known before anything is changed.
+    await expect.poll(async () => ((await (await page.request.get(`/v1/sessions/${id}/changes`, { headers: { origin } })).json()) as { places: unknown[] }).places.length, { timeout: 30_000 }).toBe(1);
+    // Nothing differs yet, so nothing is said: no badge on the terminal or on its row.
+    await expect(node.getByTestId('changes-badge')).toHaveCount(0);
+    await expect(row.getByTestId('changes-badge')).toHaveCount(0);
+
+    // What an agent would do: a branch, a changed file in a commit, and a new file in none.
+    await inTerminal(`git checkout -q -b fix-retry && printf 'export const tries = 5;\\nexport const wait = 100;\\n' > retry.js && git -c user.name=One -c user.email=one@example.invalid commit -qam "Five tries" && printf 'a\\nb\\n' > notes.txt && echo written`);
+    // The badge comes by itself, once the command has ended: on the terminal's title and on its row.
+    const badge = node.getByTestId('changes-badge');
+    await expect(badge).toHaveAttribute('data-added', '4', { timeout: 30_000 });
+    await expect(badge).toHaveAttribute('data-removed', '1');
+    await expect(badge).toHaveAttribute('data-files', '2');
+    await expect(badge).toContainText('+4');
+    await expect(badge).toContainText('−1');
+    await expect(badge).toHaveAttribute('title', /\+4 −1 in 2 files · 1 not committed/);
+    await expect(row.getByTestId('changes-badge')).toContainText('+4');
+
+    // Pressed: the branch, its pull request as the tool tells it, the files, and each difference as text.
+    pullRequest(41, 'Five tries');
+    await badge.click();
+    const panel = page.getByTestId('changes-panel');
+    await expect(panel).toBeVisible();
+    const places = panel.getByTestId('changes-place');
+    await expect(places).toHaveCount(1);
+    await expect(places.first()).toHaveAttribute('data-branch', 'fix-retry');
+    await expect(places.first().getByTestId('changes-counts')).toContainText('+4 −1 in 2 files, 1 commit, 1 not committed');
+    await expect(places.first().getByTestId('changes-pull-request')).toContainText('PR 41');
+    await expect(places.first().getByTestId('changes-file')).toHaveText([/notes\.txt.*\+2.*not committed/, /retry\.js.*\+2 −1/]);
+    await places.first().getByTestId('changes-file').filter({ hasText: 'retry.js' }).click();
+    await expect(panel.getByTestId('difference-text')).toContainText('-export const tries = 3;');
+    await expect(panel.getByTestId('difference-text')).toContainText('+export const wait = 100;');
+    await places.first().getByTestId('changes-file').filter({ hasText: 'notes.txt' }).click();
+    await expect(panel.getByTestId('difference-text')).toContainText('+b');
+    expect(await measureLook(page), 'what a terminal changed').toEqual([]);
+    expect(await onTop(page, 'changes-panel'), 'what a terminal changed is on top').toBe(true);
+    // Escape closes it, from the keyboard.
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(badge).toHaveAttribute('data-pull-requests', '1');
+    await expect(badge).toContainText('PR 41');
+
+    // The agent goes on to a second branch from main, with a pull request of its own: the terminal has both.
+    await inTerminal(`git stash -q -u && git checkout -q main && git checkout -q -b add-docs && printf 'docs\\n' > docs.md && git add docs.md && git -c user.name=One -c user.email=one@example.invalid commit -qm "Docs" && echo second`);
+    pullRequest(42, 'Docs');
+    await expect(badge).toHaveAttribute('data-added', '3', { timeout: 30_000 });
+    await badge.click();
+    await expect(places).toHaveCount(2);
+    await expect(places.nth(0)).toHaveAttribute('data-branch', 'fix-retry');
+    await expect(places.nth(0)).toHaveAttribute('data-current', 'false');
+    await expect(places.nth(0).getByTestId('changes-pull-request')).toContainText('PR 41');
+    await expect(places.nth(0).getByTestId('changes-file')).toHaveText([/retry\.js/]);
+    await expect(places.nth(1)).toHaveAttribute('data-branch', 'add-docs');
+    await expect(places.nth(1)).toHaveAttribute('data-current', 'true');
+    await expect(places.nth(1).getByTestId('changes-pull-request')).toContainText('PR 42');
+    // A branch that is not checked out is read from what it holds.
+    await places.nth(0).getByTestId('changes-file').first().click();
+    await expect(panel.getByTestId('difference-text')).toContainText('+export const tries = 5;');
+    await panel.getByTestId('changes-close').click();
+    await expect(panel).toHaveCount(0);
+    await expect(badge).toHaveAttribute('data-pull-requests', '2');
+    await expect(badge).toContainText('2 PRs');
+    await expect(badge).toHaveAttribute('title', /on 2 branches · 2 pull requests/);
+    // Reading never moved the checkout: it is where the agent left it.
+    expect(git('symbolic-ref', '--short', 'HEAD')).toBe('add-docs');
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
+
 test('the queue and For you: tasks start when the owner says and no more than the limit, an agent proposes and asks, lines of a checklist are sent to the queue, and a rule notifies', async ({ page }) => {
   // The browser's own notifications, stood in for: what the page asks to show is kept, and permission is the owner's click.
   await page.addInitScript(() => {

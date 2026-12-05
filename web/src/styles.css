@@ -4120,4 +4120,30 @@ tr[data-status='expired'] strong {
   margin: var(--space-2) 0 0;
   padding-left: var(--space-4);
 }
+
+/* What a terminal changed: where its places and their files stand in the panel. The badge is a piece. */
+.changes-places {
+  max-height: 60vh;
+  overflow: auto;
+}
+.changes-places ul {
+  max-height: none;
+  overflow: visible;
+}
+.changes-place + .changes-place {
+  margin-top: var(--space-4);
+}
+.changes-branch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-body);
+  font-weight: var(--weight-strong);
+}
+.changes-branch-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 }

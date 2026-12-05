@@ -368,6 +368,9 @@ export const api = guardAll({
   /** Where a new session in a folder could work: each kind, whether it can be had there, and what to know first. */
   environmentOffers: (folder: string | undefined) => v1.getEnvironmentOffers({ query: folder ? { folder } : {} }),
   environment: (environmentId: string) => v1.getEnvironment({ environmentId }),
+  /** What a terminal changed: every checkout and branch it worked in, with the files of each by name; and one file's difference. */
+  sessionChanges: (sessionId: string) => v1.getSessionChanges({ sessionId }),
+  sessionChangesDifference: (sessionId: string, place: string, file: string) => v1.getSessionChangesDifference({ sessionId, query: { place, file } }),
   environmentDifference: (environmentId: string, file: string) => v1.getEnvironmentDifference({ environmentId, query: { file } }),
   environmentEndings: (environmentId: string) => v1.getEnvironmentEndings({ environmentId }),
   endEnvironment: (environmentId: string, choice: string, confirm: boolean) => v1.endEnvironment({ environmentId, body: { choice, confirm } }),

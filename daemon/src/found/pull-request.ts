@@ -8,8 +8,8 @@ import { FoundPullRequest } from '@aubergine/shared';
  * is null and nothing is said.
  */
 export interface PullRequestFinder {
-  /** The pull request of the branch checked out in `folder`, or null. Never throws. */
-  find(folder: string): Promise<FoundPullRequest | null>;
+  /** The pull request of the branch checked out in `folder`, or of another branch of that repository where one is named; or null. Never throws. */
+  find(folder: string, branch?: string): Promise<FoundPullRequest | null>;
 }
 
 /** Which program is the tool. A test, or a server that must start nothing, points this at a stand-in or at nothing. */
@@ -41,9 +41,11 @@ export function readPullRequest(printed: string): FoundPullRequest | null {
  */
 export function ghFinder(bin: () => string = ghBin, timeoutMs = 8000): PullRequestFinder {
   return {
-    find: (folder) =>
+    find: (folder, branch) =>
       new Promise((resolve) => {
         if (process.env.VITEST && !process.env.AUBERGINE_GH_BIN) return resolve(null);
+        // A branch's name is an argument after `--`, and never one that could be read as anything else.
+        if (branch !== undefined && !/^(?!-)[^\s\p{Cc}]{1,250}$/u.test(branch)) return resolve(null);
         let out = '';
         let done = false;
         const finish = (found: FoundPullRequest | null): void => {
@@ -52,7 +54,7 @@ export function ghFinder(bin: () => string = ghBin, timeoutMs = 8000): PullReque
           resolve(found);
         };
         try {
-          const child = spawn(bin(), ['pr', 'view', '--json', 'number,url,title,state,isDraft'], {
+          const child = spawn(bin(), ['pr', 'view', '--json', 'number,url,title,state,isDraft', ...(branch === undefined ? [] : ['--', branch])], {
             cwd: folder,
             stdio: ['ignore', 'pipe', 'ignore'],
             env: { ...process.env, GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1', NO_COLOR: '1' },

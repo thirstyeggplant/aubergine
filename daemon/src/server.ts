@@ -120,6 +120,7 @@ import { Library } from './library';
 import { Environments } from './environments';
 import { Desktop } from './desktop';
 import { Described } from './described';
+import { Work } from './work';
 import type { PullRequestFinder } from './found/pull-request';
 import type { FolderFacts } from './found/folder';
 import { inProject } from './project-context';
@@ -387,6 +388,8 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
   // What a terminal says about itself: its links, who wrote its name and summary, what is found by looking.
   const described = new Described(hub, sessions, { runtime: options.runtime, finder: options.pullRequests ?? null, ...(options.folderFacts ? { facts: options.folderFacts } : {}), settings: options.settings, onError: (error) => console.error('Could not look at a terminal\u2019s folder:', error) });
   described.start();
+  // What each terminal changed: the checkouts and branches it was seen in, read on a moment and never on a timer.
+  const work = new Work(hub, sessions, { finder: options.pullRequests ?? null, settings: options.settings, onError: (error) => console.error('Could not read what a terminal changed:', error) });
   // Schedules, and the one timer that starts something. It is on only while a schedule is switched on.
   const schedules = new Schedules(hub, queue, {
     clock: options.scheduleClock ?? REAL_CLOCK,
@@ -1188,6 +1191,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
   app.addHook('onClose', async () => away.close());
   app.addHook('onClose', async () => messages.close());
   app.addHook('onClose', async () => environments.close());
+  app.addHook('onClose', async () => work.close());
   app.addHook('onClose', async () => {
     desktop.close();
     schedules.close();
@@ -1394,6 +1398,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     messages,
     library,
     environments,
+    work,
     queue,
     schedules,
     desktop,

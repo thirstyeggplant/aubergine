@@ -431,6 +431,17 @@ export const COMMANDS: readonly Command[] = [
     },
   },
   {
+    id: 'changes.show',
+    title: 'What this terminal changed…',
+    description: 'Every branch a terminal was seen to work in, with the pull request of each, the files that differ from where it started there and the difference of each.',
+    group: 'Terminals',
+    available: (state) => targetSession(state) !== null,
+    run: (state) => {
+      const target = targetSession(state);
+      if (target) state.viewChanges(target.id);
+    },
+  },
+  {
     id: 'agent.switchedOn',
     title: 'How this agent is set up…',
     description: 'Shows the MCP servers, plugins, hooks, skills and settings files the agent in this terminal is configured with, and what Aubergine added. Read only.',
@@ -1137,11 +1148,12 @@ export const COMMANDS: readonly Command[] = [
     title: 'Close panels',
     description: 'Closes whatever panel is open; else returns the keyboard from a button to the canvas; else clears the selection.',
     group: 'Panels',
-    available: (state) => state.picker || state.page !== null || state.choosingAgentTools || state.viewingEnvironment !== null || state.inventoryFor !== null || state.historyView !== null || state.describing !== null || state.editingElement !== null || state.viewingRun !== null || state.startingRun !== null || state.editingWorkflow !== null || state.addingDevice || state.panel !== null || state.drawer !== null || state.selected !== null || onControl(),
+    available: (state) => state.picker || state.page !== null || state.choosingAgentTools || state.viewingEnvironment !== null || state.viewingChanges !== null || state.inventoryFor !== null || state.historyView !== null || state.describing !== null || state.editingElement !== null || state.viewingRun !== null || state.startingRun !== null || state.editingWorkflow !== null || state.addingDevice || state.panel !== null || state.drawer !== null || state.selected !== null || onControl(),
     run: (state) => {
       if (state.picker) state.setPicker(false);
       else if (state.choosingAgentTools) state.chooseAgentTools(false);
       else if (state.viewingEnvironment !== null) state.viewEnvironment(null);
+      else if (state.viewingChanges !== null) state.viewChanges(null);
       else if (state.inventoryFor !== null) state.showInventory(null);
       else if (state.historyView !== null) state.openHistory(null);
       else if (state.describing !== null) state.describe(null);

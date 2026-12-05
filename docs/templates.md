@@ -38,6 +38,7 @@ Whatever a template says: the name comes first, and in a title the dot of its st
 | `{folder}` | title, row | words | Its folder, the last two parts; the whole path when pointed at. |
 | `{step}` | title, row | a step | The step of the run it is on, and how many there are: pressed for the whole run. |
 | `{copy}` | title | a mark | The working copy it works in: its branch and how many files changed, pressed for what changed. |
+| `{changes}` | title, row | a mark | What it changed, where anything differs: the lines added and removed over every branch it worked in, and its pull requests; pressed for the files and their differences. |
 | `{list}` | title, row | a mark | A list its agent handed in, and how much of it is ticked: pressed to open it. |
 | `{standing}` | title, row | words | Whether it is parked or its shell has ended, and the agent a terminal read in from a file was meant for. |
 | `{time}` | title, row | a time | When it was last typed into or last printed, whichever is later: 4m ago. |
@@ -59,8 +60,8 @@ Whatever a template says: the name comes first, and in a title the dot of its st
 
 They draw what a title and a row drew before there were templates:
 
-- Title: `{state} {exit} {untold} {messages} {activity} {copy} {list} {typed-by} {desktop} {resume} {people-only} {links} {tags}`
-- Row: `{state} {step} {standing} {time} {people-only} {typed-by} {tags}`
+- Title: `{state} {exit} {untold} {messages} {activity} {copy} {changes} {list} {typed-by} {desktop} {resume} {people-only} {links} {tags}`
+- Row: `{state} {step} {changes} {standing} {time} {people-only} {typed-by} {tags}`
 
 ## Examples
 
