@@ -32,7 +32,7 @@ import {
   GroupColor,
 } from './entities';
 import { ApiToken } from './tokens';
-import { Device } from './devices';
+import { Device, PersonName } from './devices';
 import { Id } from './ids';
 import { TerminalFields } from './fields';
 import { SessionMessages } from './messages';
@@ -176,6 +176,8 @@ export const ChangeEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('device.revoked'), deviceId: Id, at: Timestamp }),
   /** Recorded at most about once a minute per device. */
   z.object({ type: z.literal('device.used'), deviceId: Id, at: Timestamp }),
+  /** Who a device is for was written again by the owner. A word about the device: what it may do is as it was. */
+  z.object({ type: z.literal('device.person'), deviceId: Id, person: PersonName.nullable() }),
   /** A workflow was created, or saved as a new version. */
   z.object({ type: z.literal('workflow.changed'), workflow: Workflow }),
   z.object({ type: z.literal('workflow.removed'), workflowId: Id }),
@@ -435,6 +437,8 @@ export function applyEvent(state: AppState, event: ChangeEvent): AppState {
       return { ...state, devices: state.devices.map((d) => (d.id === event.deviceId && d.revokedAt === null ? { ...d, revokedAt: event.at } : d)) };
     case 'device.used':
       return { ...state, devices: state.devices.map((d) => (d.id === event.deviceId ? { ...d, lastUsedAt: event.at } : d)) };
+    case 'device.person':
+      return { ...state, devices: state.devices.map((d) => (d.id === event.deviceId ? { ...d, person: event.person } : d)) };
     case 'workflow.changed':
       return { ...state, workflows: [...state.workflows.filter((w) => w.id !== event.workflow.id), event.workflow] };
     case 'workflow.removed':

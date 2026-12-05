@@ -1,5 +1,5 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { DEVICE_PREFIX, deviceStatus, newId, type Device, type DeviceKind, type DeviceRole, type DeviceStatus } from '@aubergine/shared';
+import { DEVICE_PREFIX, deviceStatus, newId, type Device, type DeviceKind, type DeviceRole, type ProjectReach, type DeviceStatus } from '@aubergine/shared';
 import type { StateHub } from './state-hub';
 import { LAST_USED_INTERVAL_MS, hashSecret } from './tokens';
 
@@ -37,7 +37,7 @@ export class Devices {
   }
 
   /** Makes a device. The secret in the answer exists nowhere else: it is not stored and cannot be shown again. */
-  create(input: { name: string; kind: DeviceKind; origin?: string | null; person?: string | null; role?: DeviceRole }): { device: Device; secret: string } {
+  create(input: { name: string; kind: DeviceKind; origin?: string | null; person?: string | null; role?: DeviceRole; projects?: ProjectReach; directory?: string | null }): { device: Device; secret: string } {
     const secret = newDeviceSecret();
     const device: Device = {
       id: newId(),
@@ -47,6 +47,8 @@ export class Devices {
       hash: hashSecret(secret),
       person: input.person ?? null,
       role: input.role ?? 'owner',
+      projects: input.projects ?? { kind: 'all' },
+      directory: input.directory ?? null,
       createdAt: new Date(this.now()).toISOString(),
       lastUsedAt: null,
       revokedAt: null,
@@ -60,6 +62,14 @@ export class Devices {
     const device = this.find(deviceId);
     if (!device) throw new DeviceNotFoundError(`No device ${deviceId}`);
     if (device.revokedAt === null) this.hub.emit({ type: 'device.revoked', deviceId, at: new Date(this.now()).toISOString() });
+    return this.find(deviceId) ?? device;
+  }
+
+  /** Writes again who a device is for. A word about it: nothing it may do changes. */
+  setPerson(deviceId: string, person: string | null): Device {
+    const device = this.find(deviceId);
+    if (!device) throw new DeviceNotFoundError(`No device ${deviceId}`);
+    if (device.person !== person) this.hub.emit({ type: 'device.person', deviceId, person });
     return this.find(deviceId) ?? device;
   }
 

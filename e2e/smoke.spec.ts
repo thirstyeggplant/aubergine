@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { createHmac } from 'node:crypto';
+import { createHmac, sign as signWith } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { e2e, second } from '../playwright.config';
+import { e2e, second, standInDirectory } from '../playwright.config';
 import { ATTRIBUTE_HOOKS, PART_NAMES } from '../shared/src/hooks';
 
 const repoRoot = path.resolve(e2e.dataDir, '..');
@@ -8684,6 +8684,130 @@ test('groups of terminals: a terminal is put into a group from its title with th
   await expect(nodes).toHaveCount(3);
 });
 
+test('a directory’s word: signed in to a directory, a server that believes it is linked without a code, as a watcher, and a word it does not believe is refused', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+  await page.goto(`/auth?token=${token}`);
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+  const origin = new URL(page.url()).origin;
+  const secondOrigin = `http://127.0.0.1:${second.port}`;
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  // Every request, to see where the directory's token and the statement go.
+  const seen: Promise<{ url: string; headers: Record<string, string>; body: string }>[] = [];
+  page.on('request', (request) => seen.push(request.allHeaders().then((headers) => ({ url: request.url(), headers, body: request.postData() ?? '' }))));
+
+  // The stand-in directory: it asks who you are, lists the second server, and gives statements signed with the
+  // run's key, which the second server's settings name. All of it is served by this test.
+  const directoryAt = `${standInDirectory.address}/aubergine-directory.json`;
+  const vouchesAt = `${standInDirectory.address}/vouch`;
+  const directoryToken = 'made-up-directory-token-9876543210';
+  const cors = { 'access-control-allow-origin': origin, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST' };
+  const b64 = (text: string | Buffer): string => Buffer.from(text).toString('base64url');
+  let counter = 0;
+  /** How the directory answers the next ask for a statement. */
+  let answers: 'signed' | 'by-a-stranger' | 'not-a-member' = 'by-a-stranger';
+  const statements: string[] = [];
+  await context.route(directoryAt, (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (request.headers().authorization === `Bearer ${directoryToken}`) {
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ aubergineDirectory: 1, name: 'Signed Works', vouches: vouchesAt, servers: [{ label: 'Cloud by word', address: secondOrigin, organization: 'Payments' }] }) });
+    }
+    return route.fulfill({ status: 401, contentType: 'application/json', headers: cors, body: JSON.stringify({ aubergineDirectory: 1, signIn: `${standInDirectory.address}/sign-in` }) });
+  });
+  await context.route(`${standInDirectory.address}/sign-in**`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: `<!doctype html><title>Sign in</title><script>
+        const asked = new URL(location.href).searchParams;
+        opener.postMessage({ aubergineDirectory: 1, request: asked.get('request'), token: '${directoryToken}' }, asked.get('page'));
+      </script>`,
+    }),
+  );
+  await context.route(vouchesAt, (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (request.headers().authorization !== `Bearer ${directoryToken}`) return route.fulfill({ status: 401, contentType: 'application/json', headers: cors, body: JSON.stringify({ aubergineDirectory: 1, signIn: `${standInDirectory.address}/sign-in` }) });
+    if (answers === 'not-a-member') return route.fulfill({ status: 403, contentType: 'application/json', headers: cors, body: JSON.stringify({ aubergineDirectory: 1 }) });
+    const asked = JSON.parse(request.postData() ?? '{}') as { server: string; page: string };
+    const now = Math.floor(Date.now() / 1000);
+    const body = b64(JSON.stringify({ aubergineStatement: 1, directory: standInDirectory.address, server: asked.server, page: asked.page, person: 'Ada Example', role: 'owner', id: `fromthebrowsertest${String((counter += 1)).padStart(4, '0')}`, from: now - 5, until: now + 110 }));
+    // A stranger's key signs other bytes: here, the right key over text the server does not check against.
+    const signed = answers === 'signed' ? `aubergine-statement.v1.${body}` : `not-what-is-signed.${body}`;
+    const statement = `v1.${body}.${b64(signWith(null, Buffer.from(signed, 'ascii'), standInDirectory.privateKey))}`;
+    statements.push(statement);
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ aubergineDirectory: 1, statement }) });
+  });
+
+  await page.getByTestId('project-switcher').click();
+  await page.getByTestId('project-menu').getByTestId('server-link').click();
+  const dialog = page.getByTestId('link-server-dialog');
+  await dialog.getByTestId('link-directory-add').click();
+  await dialog.getByTestId('link-directory-address').fill(directoryAt);
+  await dialog.getByTestId('link-directory-address').press('Enter');
+  const listed = dialog.getByTestId('link-directory');
+  // Not signed in: nothing is listed, so nothing is offered.
+  await expect(listed.getByTestId('link-directory-asks')).toBeVisible();
+  await expect(dialog.getByTestId('link-directory-on-word')).toHaveCount(0);
+  await listed.getByTestId('link-directory-sign-in').click();
+  await expect(listed.getByTestId('link-directory-server')).toHaveText(/Cloud by word/);
+  const onWord = listed.getByTestId('link-directory-on-word');
+  await expect(onWord).toHaveText('Link without a code');
+  expect(await page.evaluate(() => document.querySelectorAll('[data-testid="link-server-dialog"] button.primary').length)).toBe(1);
+  expect(await measureLook(page)).toEqual([]);
+
+  // The directory does not vouch for this person there: its own refusal, as a sentence, and nothing is linked.
+  answers = 'not-a-member';
+  await onWord.click();
+  await expect(listed.getByTestId('link-directory-word-said')).toContainText('does not vouch for you at that server');
+  // A statement the server cannot check against the key its owner wrote: the server's one refusal, as a sentence.
+  answers = 'by-a-stranger';
+  await onWord.click();
+  await expect(listed.getByTestId('link-directory-word-said')).toContainText('did not take signed.example.test’s word');
+  expect(await page.evaluate(() => localStorage.getItem('aubergine.servers'))).toBeNull();
+  expect(atSecond('device', 'list')).not.toContain('Ada Example');
+
+  // Signed with the key the second server's settings name: linked, with no code, and shown.
+  answers = 'signed';
+  await onWord.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/s\/[a-z0-9]{8}\//);
+  // The directory asked for the owner's rights; that server's entry gives a watcher's, and no more.
+  await expect(page.getByTestId('watching')).toBeVisible();
+  const devices = atSecond('device', 'list');
+  expect(devices).toMatch(/Linked page +Ada Example +page \S+, watcher +active/);
+  expect(errors).toEqual([]);
+
+  // Where things went: the directory's token to the directory alone, each statement to that server alone, and
+  // neither into anything this browser keeps.
+  const all = await Promise.all(seen);
+  for (const request of all) {
+    const carriesToken = JSON.stringify([request.url, request.headers, request.body]).includes(directoryToken);
+    if (carriesToken) expect(new URL(request.url).origin, request.url).toBe(standInDirectory.address);
+    for (const statement of statements) {
+      if (JSON.stringify([request.url, request.headers, request.body]).includes(statement)) expect(`${new URL(request.url).origin}${new URL(request.url).pathname}`, request.url).toBe(`${secondOrigin}/auth/vouch`);
+    }
+    // The page's own server is told nothing of the directory or the server linked.
+    if (new URL(request.url).origin === origin) expect(JSON.stringify([request.url, request.body])).not.toContain('signed.example.test');
+  }
+  const kept = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, location.href]));
+  expect(kept).not.toContain(directoryToken);
+  for (const statement of statements) expect(kept).not.toContain(statement);
+  // The statement that was taken is taken once: handed in again from the page, it is refused.
+  const again = await page.evaluate(async ([address, statement]) => (await fetch(`${address}/auth/vouch`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ statement, name: 'Again' }), credentials: 'omit' })).status, [secondOrigin, statements.at(-1) as string]);
+  expect(again).toBe(401);
+
+  // Unlinked, and the directory removed: the device there is revoked.
+  await page.getByTestId('project-switcher').click();
+  await page.getByTestId('project-menu').getByTestId('server-unlink').first().click();
+  await page.getByTestId('unlink-server-go').click();
+  await expect(page.getByText('its device there is revoked')).toBeVisible();
+  expect(atSecond('device', 'list')).toMatch(/Linked page +Ada Example +page \S+, watcher +revoked/);
+  await page.evaluate(() => localStorage.removeItem('aubergine.directories'));
+});
+
 test('a watcher: a page linked with a look-only code shows the server, says it is watching, sees a terminal and cannot type into it or make one', async ({ page }) => {
   test.setTimeout(120_000);
   const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
@@ -8719,10 +8843,11 @@ test('a watcher: a page linked with a look-only code shows the server, says it i
   expect(refused).toEqual([]);
   expect(errors).toEqual([]);
 
-  // What it tries to change is refused by that server, in the server's own sentence.
-  await page.getByTestId('new-terminal').locator('button').first().click();
-  await expect(page.getByText('This device may look and change nothing: it is a watcher.')).toBeVisible();
-  expect(refused).toEqual(['POST /api/v1/sessions 403']);
+  // What a watcher cannot use is left out: no New terminal, no New canvas, and the details have no Type tab.
+  // (That the server refuses each is the server's own test, and what the palette offers the commands' own.)
+  await expect(page.getByTestId('new-terminal')).toHaveCount(0);
+  await expect(page.getByTestId('tabbar-new-canvas')).toHaveCount(0);
+  expect(refused).toEqual([]);
 
   // A terminal made on that server by its own command: the watcher sees it, live.
   expect(atSecond('new', 'watched one')).toContain('Started "watched one"');

@@ -73,11 +73,11 @@ describe('a page that may show this server', () => {
 
 describe('the settings', () => {
   it('have no outside address unless one is written, and a list that is not a list counts as empty', () => {
-    expect(Settings.parse({}).access).toEqual({ addresses: [], pages: [] });
-    expect(Settings.parse({ access: { addresses: ['https://a.example.test'] } }).access).toEqual({ addresses: ['https://a.example.test'], pages: [] });
+    expect(Settings.parse({}).access).toEqual({ addresses: [], pages: [], directories: [] });
+    expect(Settings.parse({ access: { addresses: ['https://a.example.test'] } }).access).toEqual({ addresses: ['https://a.example.test'], pages: [], directories: [] });
     // The rest of the file still counts.
     expect(Settings.parse({ theme: 'light', access: { addresses: 'https://a.example.test' } })).toMatchObject({ theme: 'light', access: { addresses: [] } });
-    expect(Settings.parse({ theme: 'dark', access: 'everyone' })).toMatchObject({ theme: 'dark', access: { addresses: [], pages: [] } });
+    expect(Settings.parse({ theme: 'dark', access: 'everyone' })).toMatchObject({ theme: 'dark', access: { addresses: [], pages: [], directories: [] } });
   });
 });
 

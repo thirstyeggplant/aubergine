@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { findServer, hostOf, loadServers, storageUsable } from '../servers';
 import { useApp } from '../store';
 import { Button, Row, ScreenHead, SectionTitle } from '../ui';
-import { SIGN_IN_WAITING, checkDirectory, directoryHost, directoryRows, fetchDirectory, forgetDirectoryToken, loadDirectories, removeDirectory, saveDirectories, signInEndedWords, signInToDirectory, type DirectoryKnown, type KeptDirectory } from './directories';
-import { linkServer, unlinkServer } from './linking';
+import { SIGN_IN_WAITING, askForWord, checkDirectory, directoryHost, directoryRows, fetchDirectory, forgetDirectoryToken, loadDirectories, removeDirectory, saveDirectories, signInEndedWords, signInToDirectory, type DirectoryKnown, type KeptDirectory } from './directories';
+import { linkServer, unlinkServer, linkOnWord } from './linking';
 
 /** A question over the page or the canvas: closed by its button, by Escape, or by pressing beside it. */
 function Dialog({ label, testid, close, children }: { label: string; testid: string; close: () => void; children: ReactNode }) {
@@ -122,8 +122,13 @@ function LinkServer({ close }: { close: () => void }) {
 /**
  * The directories of this browser, over the fields: each a list of servers by organization, read when the dialog
  * opens and when one is added, and held only while the dialog is open. Pressing a server writes its address and its
- * name into the fields and nothing more: it is linked, as any server is, with a code made there.
+ * name into the fields and nothing more: it is linked, as any server is, with a code made there. Where a directory
+ * gives its word and this page is signed in to it, a server may also be linked without a code: the directory signs
+ * who the person is for that one server, and the server lets them in only if its owner named that directory.
  */
+/** A try at linking on a directory's word that has not ended. */
+const ASKING = '\u0000asking';
+
 function Directories({ pick }: { pick: (server: { address: string; label: string }) => void }) {
   const [kept, setKept] = useState<KeptDirectory[]>(loadDirectories);
   const [known, setKnown] = useState<Record<string, DirectoryKnown>>({});
@@ -183,6 +188,23 @@ function Directories({ pick }: { pick: (server: { address: string; label: string
     });
   };
 
+  /** Linking on a directory's word: what is said about each try, by the server's address. */
+  const [asking, setAsking] = useState<Record<string, string>>({});
+  const onWord = (address: string, vouches: string, server: { address: string; label: string }): void => {
+    setAsking((now) => ({ ...now, [server.address]: ASKING }));
+    void (async () => {
+      const word = await askForWord(address, vouches, server.address);
+      const said = word.ok ? await linkOnWord(server, word.statement, directoryHost(address)) : word.words;
+      // Linked: the dialog is closed and the server shown. Otherwise the sentence stays under its row.
+      if (!alive.current) return;
+      setAsking((now) => {
+        const { [server.address]: _gone, ...rest } = now;
+        return said === null ? rest : { ...rest, [server.address]: said };
+      });
+      if (!word.ok && word.signedOut) read(address);
+    })();
+  };
+
   const remove = (address: string): void => {
     forgetDirectoryToken(address);
     const next = removeDirectory(loadDirectories(), address);
@@ -239,11 +261,30 @@ function Directories({ pick }: { pick: (server: { address: string; label: string
                 <div key={group.organization ?? ''} className="link-directory-group" role="group" aria-label={group.organization ?? 'No organization'}>
                   <h4 className="ui-meta link-directory-organization">{group.organization ?? 'No organization'}</h4>
                   {group.rows.map((row) => (
-                    <Row key={row.server.address} className="link-directory-row" disabled={row.own || row.linkedAs !== null} title={row.server.note ?? undefined} onClick={() => pick(row.server)} data-testid="link-directory-server">
-                      <span className="link-directory-name">{row.server.label}</span>
-                      <span className="ui-meta">{row.host}</span>
-                      {row.own ? <span className="ui-meta link-directory-known">this server</span> : row.linkedAs !== null ? <span className="ui-meta link-directory-known">linked as “{row.linkedAs}”</span> : null}
-                    </Row>
+                    <div key={row.server.address} className="link-directory-line">
+                      <Row className="link-directory-row" disabled={row.own || row.linkedAs !== null} title={row.server.note ?? undefined} onClick={() => pick(row.server)} data-testid="link-directory-server">
+                        <span className="link-directory-name">{row.server.label}</span>
+                        <span className="ui-meta">{row.host}</span>
+                        {row.own ? <span className="ui-meta link-directory-known">this server</span> : row.linkedAs !== null ? <span className="ui-meta link-directory-known">linked as “{row.linkedAs}”</span> : null}
+                      </Row>
+                      {/* Where the directory gives its word and this page is signed in to it: linked without a code, if that server believes the directory. */}
+                      {state.vouches !== null && !row.own && row.linkedAs === null && (
+                        <Button
+                          kind="quiet"
+                          busy={asking[row.server.address] === ASKING}
+                          title={`Ask ${host} to say who you are to this server. It lets you in without a code only where its owner named ${host} in its settings.`}
+                          onClick={() => onWord(directory.address, state.vouches as string, row.server)}
+                          data-testid="link-directory-on-word"
+                        >
+                          Link without a code
+                        </Button>
+                      )}
+                      {asking[row.server.address] !== undefined && asking[row.server.address] !== ASKING && (
+                        <p className="dialog-error link-directory-word-said" role="alert" data-testid="link-directory-word-said">
+                          {asking[row.server.address]}
+                        </p>
+                      )}
+                    </div>
                   ))}
                 </div>
               ))}

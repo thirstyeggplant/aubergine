@@ -359,6 +359,12 @@ export function TabBar() {
  * button does. The bar scrolls sideways, so the menu is placed against the window, under the button.
  */
 function NewCanvas() {
+  // A watcher makes no canvas.
+  const watching = useApp((s) => s.watching);
+  return watching ? null : <NewCanvasButton />;
+}
+
+function NewCanvasButton() {
   const [menu, setMenu] = useState<{ left: number; top: number } | null>(null);
   const root = useRef<HTMLSpanElement>(null);
   const list = useRef<HTMLSpanElement>(null);
@@ -635,6 +641,7 @@ function CanvasList({
  * by the accent line), and a plus for a new canvas.
  */
 function FoldedColumn({ canvases, current, setCanvas }: { canvases: readonly Canvas[]; current: string | null; setCanvas: (id: string) => void }) {
+  const watching = useApp((s) => s.watching);
   const app = useApp((s) => s.app);
   if (!app) return null;
   return (
@@ -670,9 +677,11 @@ function FoldedColumn({ canvases, current, setCanvas }: { canvases: readonly Can
           );
         })}
       </div>
-      <IconButton className="quiet tabbar-rail-new" label="New canvas" title={hint('canvas.new')} onClick={() => runCommand('canvas.new')} data-testid="tabbar-rail-new">
-        +
-      </IconButton>
+      {!watching && (
+        <IconButton className="quiet tabbar-rail-new" label="New canvas" title={hint('canvas.new')} onClick={() => runCommand('canvas.new')} data-testid="tabbar-rail-new">
+          +
+        </IconButton>
+      )}
     </nav>
   );
 }
