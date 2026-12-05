@@ -8,6 +8,7 @@ import { recapTitle } from '../../Recap';
 import { colorClass, colorStyle } from '../../color';
 import { toggleGroupFold } from '../../group-actions';
 import { api, isSuperseded } from '../../api';
+import { arrangeTerminals } from '../../arrange';
 import { orderAfterDrop } from '../../terminal-list';
 import { hint } from '../../shortcuts';
 import { atThisComputer, currentCanvas, useApp } from '../../store';
@@ -526,13 +527,6 @@ interface RowProps {
   /** Opens a terminal's details, and leaves them open when they already are: what a double click on a row does. */
   onDetails: (sessionId: string) => void;
   onTag: (tag: string) => void;
-}
-
-/** Writes a canvas's terminals in the order given (empty: reading order again). A failure is said in the notice. */
-function arrangeTerminals(canvasId: string, terminalOrder: string[]): void {
-  void api.updateCanvas(canvasId, { terminalOrder }).catch((error: unknown) => {
-    if (!isSuperseded(error)) useApp.getState().setNotice(`Could not change the order of the terminals: ${(error as Error).message}`);
-  });
 }
 
 /** What a row tells the list while it is dragged: `over` answers whether it may be dropped there. `after`: on the lower half of the row. */

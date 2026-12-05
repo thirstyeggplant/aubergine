@@ -89,6 +89,10 @@ export const COMMAND_IDS = [
   'priority.down',
   'priority.first',
   'priority.show',
+  'terminal.moveUp',
+  'terminal.moveDown',
+  'canvas.moveLeft',
+  'canvas.moveRight',
   'panel.toggle',
   'list.scope.toggle',
   'list.search',
@@ -190,6 +194,11 @@ const PLAIN_DEFAULTS: Defaults = {
   // Back and forward over the terminals that were gone to, as an editor goes over the places that were looked at.
   'terminal.back': [','],
   'terminal.forward': ['.'],
+  // Arranging by one step: a terminal among those under its heading in the list, a canvas among the tabs.
+  'terminal.moveUp': ['Shift+K'],
+  'terminal.moveDown': ['Shift+J'],
+  'canvas.moveLeft': ['{'],
+  'canvas.moveRight': ['}'],
   'outside.open': ['O'],
   'board.open': ['Shift+B'],
   'queue.open': ['Q'],
