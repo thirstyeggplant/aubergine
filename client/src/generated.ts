@@ -2410,7 +2410,7 @@ export type CreateWorkflowBody = {
   elements: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id?: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind?: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -2494,7 +2494,7 @@ export type CreateWorkflowResult = {
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -2570,7 +2570,7 @@ export type GetWorkflowResult = {
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -2633,7 +2633,7 @@ export type UpdateWorkflowBody = {
   elements?: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id?: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind?: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -2707,7 +2707,7 @@ export type UpdateWorkflowResult = {
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -2788,7 +2788,7 @@ export type CopyWorkflowResult = {
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -2862,7 +2862,7 @@ export type ListWorkflowVersionsResult = {
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -2941,7 +2941,7 @@ export type ListWorkflowTemplatesResult = {
       elements: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -3022,7 +3022,7 @@ export type UseWorkflowTemplateResult = {
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -3127,6 +3127,7 @@ export type ListRunsResult = {
           name?: string;
         } | null;
         sessionId: string | null;
+        otherRunId: string | null;
         sentBack: {
           comment: string;
           fromElementId: string;
@@ -3215,6 +3216,7 @@ export type StartRunResult = {
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -3290,6 +3292,7 @@ export type GetRunResult = {
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -3387,6 +3390,7 @@ export type ReportRunResult = {
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -3469,6 +3473,7 @@ export type ApproveRunResult = {
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -3551,6 +3556,7 @@ export type SendBackRunResult = {
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -3650,6 +3656,7 @@ export type StartRunsResult = {
             name?: string;
           } | null;
           sessionId: string | null;
+          otherRunId: string | null;
           sentBack: {
             comment: string;
             fromElementId: string;
@@ -3882,6 +3889,7 @@ export type StartSessionRunResult = {
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -3955,7 +3963,7 @@ export type ListDraftsResult = {
       elements: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -3999,7 +4007,7 @@ export type ListDraftsResult = {
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -4066,7 +4074,7 @@ export type ListDraftsResult = {
         elements: {
           /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
           id: string;
-          /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+          /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
           kind: string;
           /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
           name: string;
@@ -4110,7 +4118,7 @@ export type ListDraftsResult = {
       element: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -4176,7 +4184,7 @@ export type ProposeDraftBody = {
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id?: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind?: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -4218,7 +4226,7 @@ export type ProposeDraftBody = {
   element?: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id?: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind?: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -4276,7 +4284,7 @@ export type ProposeDraftResult = {
       elements: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -4320,7 +4328,7 @@ export type ProposeDraftResult = {
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -4387,7 +4395,7 @@ export type ProposeDraftResult = {
         elements: {
           /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
           id: string;
-          /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+          /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
           kind: string;
           /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
           name: string;
@@ -4431,7 +4439,7 @@ export type ProposeDraftResult = {
       element: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -4498,7 +4506,7 @@ export type GetDraftResult = {
       elements: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -4542,7 +4550,7 @@ export type GetDraftResult = {
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -4609,7 +4617,7 @@ export type GetDraftResult = {
         elements: {
           /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
           id: string;
-          /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+          /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
           kind: string;
           /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
           name: string;
@@ -4653,7 +4661,7 @@ export type GetDraftResult = {
       element: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -4725,7 +4733,7 @@ export type ReviseDraftBody = {
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id?: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind?: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -4767,7 +4775,7 @@ export type ReviseDraftBody = {
   element?: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id?: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind?: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -4825,7 +4833,7 @@ export type ReviseDraftResult = {
       elements: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -4869,7 +4877,7 @@ export type ReviseDraftResult = {
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -4936,7 +4944,7 @@ export type ReviseDraftResult = {
         elements: {
           /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
           id: string;
-          /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+          /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
           kind: string;
           /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
           name: string;
@@ -4980,7 +4988,7 @@ export type ReviseDraftResult = {
       element: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -5052,7 +5060,7 @@ export type AcceptDraftBody = {
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id?: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind?: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -5094,7 +5102,7 @@ export type AcceptDraftBody = {
   element?: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id?: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind?: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -5157,7 +5165,7 @@ export type ReturnDraftResult = {
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -5201,7 +5209,7 @@ export type ReturnDraftResult = {
   element: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -5268,7 +5276,7 @@ export type ReturnDraftResult = {
       elements: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -5312,7 +5320,7 @@ export type ReturnDraftResult = {
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -5421,7 +5429,7 @@ export type RequestDraftResult = {
       elements: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -5465,7 +5473,7 @@ export type RequestDraftResult = {
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -5532,7 +5540,7 @@ export type RequestDraftResult = {
         elements: {
           /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
           id: string;
-          /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+          /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
           kind: string;
           /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
           name: string;
@@ -5576,7 +5584,7 @@ export type RequestDraftResult = {
       element: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -6320,7 +6328,7 @@ export type ListElementsResult = {
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -6367,7 +6375,7 @@ export type ListElementsResult = {
       element: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -6422,7 +6430,7 @@ export type ListElementsResult = {
 export type CreateElementBody = {
   /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
   id?: string;
-  /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+  /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
   kind?: string;
   /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
   name: string;
@@ -6466,7 +6474,7 @@ export type CreateElementResult = {
   element: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -6513,7 +6521,7 @@ export type CreateElementResult = {
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -6586,7 +6594,7 @@ export type UpdateElementResult = {
   element: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -6633,7 +6641,7 @@ export type UpdateElementResult = {
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -6689,7 +6697,7 @@ export type CopyElementResult = {
   element: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -6736,7 +6744,7 @@ export type CopyElementResult = {
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -6807,7 +6815,7 @@ export type ListElementVersionsResult = {
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -6883,7 +6891,7 @@ export type RetireElementResult = {
   element: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -6930,7 +6938,7 @@ export type RetireElementResult = {
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -6986,7 +6994,7 @@ export type RestoreElementResult = {
   element: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -7033,7 +7041,7 @@ export type RestoreElementResult = {
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -7119,7 +7127,7 @@ export type UpdateFromShelfResult = {
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -7209,6 +7217,7 @@ export type RunElementResult = {
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -7293,6 +7302,7 @@ export type TickRunItemResult = {
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -7410,7 +7420,7 @@ export type GetRepositoryWorkflowResult = {
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -7532,6 +7542,7 @@ export type RunRepositoryWorkflowResult = {
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -10055,6 +10066,7 @@ export type GetSessionRunResult = {
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -11315,6 +11327,7 @@ export type ReportSessionRunResult = {
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -11394,7 +11407,7 @@ export type ListSessionDraftsResult = {
       elements: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -11438,7 +11451,7 @@ export type ListSessionDraftsResult = {
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -11505,7 +11518,7 @@ export type ListSessionDraftsResult = {
         elements: {
           /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
           id: string;
-          /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+          /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
           kind: string;
           /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
           name: string;
@@ -11549,7 +11562,7 @@ export type ListSessionDraftsResult = {
       element: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -11615,7 +11628,7 @@ export type ProposeSessionDraftBody = {
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id?: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind?: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -11657,7 +11670,7 @@ export type ProposeSessionDraftBody = {
   element?: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id?: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind?: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -11714,7 +11727,7 @@ export type ProposeSessionDraftResult = {
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -11758,7 +11771,7 @@ export type ProposeSessionDraftResult = {
   element: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -11825,7 +11838,7 @@ export type ProposeSessionDraftResult = {
       elements: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -11869,7 +11882,7 @@ export type ProposeSessionDraftResult = {
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;

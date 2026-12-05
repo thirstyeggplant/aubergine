@@ -3,7 +3,10 @@ import {
   WORKFLOW_TEMPLATES,
   WORKFLOW_VERSIONS_KEPT,
   WorkflowContent,
+  doneByAnother,
   elementIdFor,
+  placeOfSession,
+  stepForAnother,
   inputProblems,
   isLive,
   kickoffLine,
@@ -86,6 +89,13 @@ const OURS = (message: string | null | undefined): boolean => message?.startsWit
 export class Workflows {
   /** Runs being written to the archive right now: nothing more may be reported on them. */
   private readonly ending = new Set<string>();
+  /** Runs whose current step is being given to another terminal right now: it is given once. */
+  private readonly giving = new Set<string>();
+  /**
+   * Told when a step is given to another terminal: first of the terminal made for it, then of its run. Whoever keeps
+   * what comes about because of such a run from setting anything off (the queue, for the rules) listens here.
+   */
+  given: ((made: { sessionId: string; runId: string | null; projectId: string }) => void) | null = null;
   private readonly unsubscribe: () => void;
 
   constructor(
@@ -117,6 +127,84 @@ export class Workflows {
     }
     // A workflow that existed only to run one element goes with its run.
     for (const workflow of this.hub.state.workflows) this.dropIfSpent(workflow.id);
+    // A step another terminal was doing when the server stopped: what it handed in meanwhile is taken now. Nothing is started here.
+    for (const run of [...this.hub.state.runs]) await this.settle(run, false).catch(this.options.onError ?? (() => {}));
+  }
+
+  /* ---------- A step that another terminal does ---------- */
+
+  /**
+   * Looks at a run that stands on a step another terminal does, and does the one thing that is due: gives the step
+   * to a new agent terminal in the folder of the run's own (`mayStart`), takes what that terminal handed in, or says
+   * that it cannot go on. Asked whenever such a run moved and whenever a run ended; doing it twice changes nothing.
+   *
+   * The other terminal is started by the existing start of one step, arranged by the owner in the workflow. It reads
+   * and hands in a list; that it changes nothing is said in its step, and only said: an agent runs as the owner.
+   */
+  private async settle(run: Run, mayStart: boolean): Promise<void> {
+    const now = this.live(run.id);
+    if (!now || now.status !== 'running' || now.currentElementId === null || this.giving.has(now.id)) return;
+    const version = this.versionFor(now);
+    const element = version.elements.find((e) => e.id === now.currentElementId);
+    if (!element || !doneByAnother(element.kind)) return;
+    const entry = now.elements.find((e) => e.elementId === element.id);
+    const person: Actor = { kind: 'person' };
+    const stuck = (why: string): Promise<unknown> => this.apply(now, { type: 'blocked', reason: `“${element.name}” is done by another terminal, and ${why} Jump to a step to go on without it, or stop the run.`.slice(0, 2000) }, person);
+
+    if (entry?.otherRunId) {
+      if (this.live(entry.otherRunId)) return;
+      const other = await this.archive.get(entry.otherRunId);
+      if (!this.live(now.id)) return;
+      if (other?.run.status !== 'finished') return void (await stuck('that terminal stopped without handing anything in.'));
+      const handed = other.run.elements[0];
+      await this.apply(now, { type: 'handed-in', elementId: element.id, runId: entry.otherRunId, note: handed?.note ?? '', output: handed?.output ?? null }, { kind: 'agent' });
+      // The run's own agent is told to read its status again, by the fixed sentence, where it is there to read it.
+      const after = this.live(now.id);
+      if (after && after.sessionId !== null && after.status === 'running') await this.tellAgent(after.sessionId);
+      return;
+    }
+
+    if (!mayStart) return void (await stuck('it was not given to one before the server stopped.'));
+    const own = now.sessionId !== null && this.sessions.has(now.sessionId) ? this.sessions.get(now.sessionId) : null;
+    if (!own) return void (await stuck('this run has no terminal of its own to start one beside.'));
+    const step = stepForAnother(version, now, element.id);
+    const canvasId = placeOfSession(this.hub.state, own.id)?.canvas.id ?? own.parkedFrom?.canvasId ?? this.hub.state.canvases.find((canvas) => canvas.projectId === own.projectId)?.id;
+    if (!step || canvasId === undefined) return void (await stuck('there is no canvas to put its terminal on.'));
+    this.giving.add(now.id);
+    try {
+      this.sessions.here(own.id);
+      const made = await this.sessions.create({ agent: 'claude-code', agentArgs: [kickoffLine()], canvasId, ...(own.cwd ? { cwd: own.cwd } : {}), name: element.name.slice(0, 60), uniqueName: true });
+      this.given?.({ sessionId: made.session.id, runId: null, projectId: made.session.projectId });
+      // A new agent is told in its first prompt, so nothing is typed.
+      const other = await this.startElement(step, { sessionId: made.session.id, inputs: { task: now.inputs.task ?? 'the work of this run' }, replace: false, typeKickoff: false }, person);
+      this.given?.({ sessionId: made.session.id, runId: other.run.id, projectId: made.session.projectId });
+      this.giving.delete(now.id);
+      const still = this.live(now.id);
+      if (still) await this.apply(still, { type: 'given', elementId: element.id, runId: other.run.id, sessionId: made.session.id }, person);
+    } catch (error) {
+      this.giving.delete(now.id);
+      if (!(error instanceof NotFoundError || error instanceof ConflictError || error instanceof BadInputError)) this.options.onError?.(error);
+      const still = this.live(now.id);
+      if (still) await this.apply(still, { type: 'blocked', reason: `“${element.name}” is done by another terminal, and one could not be started: ${(error as Error).message} Jump to a step to go on without it, or stop the run.`.slice(0, 2000) }, person).catch(() => {});
+    } finally {
+      this.giving.delete(now.id);
+    }
+  }
+
+  /** A run ended: where it was a step done for another run, that run takes what it handed in, and its terminal is put away. */
+  private afterOther(ended: Run): void {
+    const waiting = this.hub.state.runs.find((run) => run.elements.some((e) => e.elementId === run.currentElementId && e.otherRunId === ended.id));
+    if (!waiting) return;
+    if (ended.sessionId !== null && this.sessions.has(ended.sessionId)) {
+      // Its work is handed in: it asks nothing of the owner, and leaves the canvas. Its shell is not ended.
+      try {
+        this.sessions.setAttention(ended.sessionId, 'none');
+        if (this.sessions.get(ended.sessionId).state === 'open') this.sessions.park(ended.sessionId);
+      } catch (error) {
+        this.options.onError?.(error);
+      }
+    }
+    void this.settle(waiting, false).catch(this.options.onError ?? (() => {}));
   }
 
   /* ---------- Workflows ---------- */
@@ -550,6 +638,7 @@ export class Workflows {
       this.hub.emit({ type: 'run.finished', run: next });
       this.afterEnd(version, next);
       this.dropIfSpent(next.workflowId);
+      this.afterOther(next);
       return this.detailOfArchived(entry);
     } finally {
       this.ending.delete(run.id);
@@ -558,6 +647,8 @@ export class Workflows {
 
   /** A blocked run asks for the owner, naming the element; one that moves on stops asking. */
   private afterMove(version: WorkflowVersion, before: Run | null, after: Run): void {
+    // On a step another terminal does: it is given to one, or what that one handed in is taken.
+    if (after.status === 'running' && doneByAnother(version.elements.find((e) => e.id === after.currentElementId)?.kind ?? '')) void this.settle(after, true).catch(this.options.onError ?? (() => {}));
     const sessionId = after.sessionId;
     if (sessionId === null || !this.sessions.has(sessionId)) return;
     const name = version.elements.find((e) => e.id === after.currentElementId)?.name ?? '';

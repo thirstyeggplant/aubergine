@@ -58,6 +58,8 @@ const runtime = {
   typeLine: async (id: string, line: string) => {
     typed.push([id, line]);
   },
+  // A new terminal, as a record: enough for a step that is given to another one.
+  create: async (options: { id: string }) => ({ id: options.id, cwd: null, command: null, activityAt: null }),
 } as unknown as SessionRuntime;
 
 async function start(): Promise<void> {
@@ -497,6 +499,108 @@ describe('runs', () => {
   });
 });
 
+describe('a step that another terminal does', () => {
+  const WITH_REVIEW = {
+    name: 'Build with a second look',
+    elements: [
+      { name: 'Build', instructions: 'Build {{task}}.', doneWhen: 'It builds.' },
+      { name: 'Second look', kind: 'review', instructions: 'Read the change for {{task}} and list what you find. Change nothing.', doneWhen: 'A list is handed in.', produces: 'checklist' },
+      { name: 'Fix', instructions: 'Fix what was found.', doneWhen: 'Fixed.' },
+    ],
+  };
+  const FOUND = { items: [{ text: 'The cache is never cleared' }, { text: 'No test for the empty case' }] };
+  const until = async (what: string, check: () => boolean): Promise<void> => {
+    for (let tries = 0; tries < 200 && !check(); tries += 1) await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(check(), what).toBe(true);
+  };
+  const liveRun = (runId: string) => hub.state.runs.find((r) => r.id === runId);
+  const agentIn = (name: string): Session => fakeSession(name, { agent: { kind: 'claude-code', conversationId: null, program: 'the-agent' }, status: { ...NO_STATUS, state: 'busy' } });
+
+  /** A run that stands on its review, given to a second terminal. */
+  async function atReview(): Promise<{ first: Session; runId: string; reviewer: Session; otherRunId: string }> {
+    const workflow = await makeWorkflow(WITH_REVIEW);
+    const first = agentIn('builder');
+    const run = await startRun(workflow.id, first.id);
+    expect((await ownReport(first, { type: 'done', note: 'Built it; the cache is new.' })).status).toBe(200);
+    await until('the step is given to another terminal', () => liveRun(run.run.id)?.elements[1]?.otherRunId != null);
+    const entry = liveRun(run.run.id)!.elements[1]!;
+    return { first, runId: run.run.id, reviewer: hub.state.sessions.find((s) => s.id === entry.sessionId)!, otherRunId: entry.otherRunId! };
+  }
+
+  it('is given to a new agent terminal on the same canvas, which is told the step and what was handed in before; the run waits', async () => {
+    const { first, runId, reviewer, otherRunId } = await atReview();
+    expect(reviewer).toMatchObject({ name: 'Second look', projectId: first.projectId, state: 'open' });
+    expect(reviewer.id).not.toBe(first.id);
+    expect(hub.state.canvases[0]!.layout.nodes.map((n) => n.sessionId)).toContain(reviewer.id);
+    // The second terminal is on a run of that one step: an ordinary step, with the inputs filled in.
+    const told = await call(sessionToken(ownerToken, reviewer.id), 'GET', `/v1/sessions/${reviewer.id}/run`);
+    expect(told.body.run.id).toBe(otherRunId);
+    expect(told.body.text).toContain('Read the change for the login bug and list what you find. Change nothing.');
+    expect(told.body.text).toContain('Built it; the cache is new.');
+    expect(told.body.text).toContain('aubergine workflow done');
+    // It is not among the workflows, and nothing was typed for it: a new agent is told in its first prompt.
+    expect((await asOwner('GET', '/v1/workflows')).body.items.map((w: { name: string }) => w.name)).toEqual(['Build with a second look']);
+    expect(typed).toEqual([[first.id, kickoffLine()]]);
+
+    // The run stays where it is, working, and its own agent is told to stop and wait.
+    const waiting = await call(sessionToken(ownerToken, first.id), 'GET', `/v1/sessions/${first.id}/run`);
+    expect(waiting.body.run).toMatchObject({ status: 'running', currentElementId: 'second-look' });
+    expect(waiting.body.text).toContain('ANOTHER AGENT IS DOING THIS STEP');
+    expect(waiting.body.text).toContain('STOP and wait');
+    // It cannot finish the step, nor jump off it or (from before it) over it.
+    const done = await ownReport(first, { type: 'done', note: 'Looks fine to me.' });
+    expect(done.status).toBe(409);
+    expect(done.body.error.message).toContain('done by another agent');
+    expect((await ownReport(first, { type: 'goto', elementId: 'fix' })).status).toBe(409);
+    expect(liveRun(runId)).toMatchObject({ status: 'running', currentElementId: 'second-look' });
+  });
+
+  it('goes on with what the other terminal handed in, tells its own agent, and puts the other terminal away', async () => {
+    const { first, runId, reviewer } = await atReview();
+    expect((await ownReport(reviewer, { type: 'done', note: 'Two things.', output: FOUND })).status).toBe(200);
+    await until('the run goes on', () => liveRun(runId)?.currentElementId === 'fix');
+    const run = liveRun(runId)!;
+    expect(run.elements[1]).toMatchObject({ state: 'done', note: 'Two things.', output: FOUND, by: { kind: 'agent' }, sessionId: reviewer.id });
+    // Its own agent is told to read its status again, by the fixed sentence; what was found is shown there as another's words.
+    await until('the agent is told', () => typed.length === 2);
+    expect(typed).toEqual([[first.id, kickoffLine()], [first.id, kickoffLine()]]);
+    const told = await call(sessionToken(ownerToken, first.id), 'GET', `/v1/sessions/${first.id}/run`);
+    expect(told.body.text).toContain('"Second look", the step before, was done by another agent');
+    expect(told.body.text).toContain('The cache is never cleared');
+    // The other terminal is parked, not ended, and asks nothing of the owner.
+    expect(hub.state.sessions.find((s) => s.id === reviewer.id)).toMatchObject({ state: 'parked', attention: { state: 'none' } });
+    // And the owner's list from the review can be ticked on the run.
+    expect((await asOwner('POST', `/v1/runs/${runId}/ticks`, { elementId: 'second-look', item: 0, ticked: true })).status).toBe(200);
+  });
+
+  it('says it cannot go on when the other terminal stops without handing in, and is given again after a jump back', async () => {
+    const { first, runId, reviewer, otherRunId } = await atReview();
+    expect((await asOwner('POST', `/v1/runs/${otherRunId}/report`, { type: 'stop' })).status).toBe(200);
+    await until('the run is blocked', () => liveRun(runId)?.status === 'blocked');
+    expect(liveRun(runId)?.blockedReason).toContain('stopped without handing anything in');
+    expect(hub.state.sessions.find((s) => s.id === first.id)?.attention.state).toBe('waiting');
+    // The owner sends it round again: back to Build, done again, and a new terminal is given the step.
+    expect((await asOwner('POST', `/v1/runs/${runId}/report`, { type: 'goto', elementId: 'build' })).status).toBe(200);
+    expect((await ownReport(first, { type: 'done', note: 'Built again.' })).status).toBe(200);
+    await until('it is given again', () => liveRun(runId)?.elements[1]?.otherRunId != null && liveRun(runId)?.elements[1]?.otherRunId !== otherRunId);
+    expect(liveRun(runId)?.elements[1]?.sessionId).not.toBe(reviewer.id);
+  });
+
+  it('takes what was handed in while the server was stopped, and starts nothing at a start', async () => {
+    const { runId, reviewer } = await atReview();
+    const before = hub.state.sessions.length;
+    await stop();
+    // Handed in while nobody listened: the other run is in the archive as finished, and still in the state file.
+    const archive = new FileRunArchive(dir);
+    const other = hub.state.runs.find((r) => r.sessionId === reviewer.id)!;
+    await archive.append({ run: { ...other, status: 'finished', currentElementId: null, finishedAt: new Date().toISOString(), elements: [{ ...other.elements[0]!, state: 'done', note: 'One thing.', output: { items: [{ text: 'A typo' }] } }] }, workflowName: 'Second look', elements: [{ id: other.elements[0]!.elementId, name: 'Second look', produces: 'checklist' }] });
+    await start();
+    await until('the run goes on', () => liveRun(runId)?.currentElementId === 'fix');
+    expect(liveRun(runId)?.elements[1]).toMatchObject({ state: 'done', note: 'One thing.' });
+    expect(hub.state.sessions).toHaveLength(before);
+  });
+});
+
 describe('editing a workflow while a run is going', () => {
   it('does not move the run or change what it is told; the next run gets the new version', async () => {
     const workflow = await makeWorkflow();
@@ -781,7 +885,7 @@ describe('at scale: a thousand runs over, thirty going', () => {
           inputs: { task: `old task ${n}` },
           status: n % 10 === 0 ? 'stopped' : 'finished',
           currentElementId: null,
-          elements: version.elements.map((e) => ({ elementId: e.id, state: 'done' as const, startedAt: at(n), finishedAt: at(n), note: `note ${n}`, output: null, ticks: [], by: { kind: 'agent' as const }, sessionId: null, sentBack: null })),
+          elements: version.elements.map((e) => ({ elementId: e.id, state: 'done' as const, startedAt: at(n), finishedAt: at(n), note: `note ${n}`, output: null, ticks: [], by: { kind: 'agent' as const }, sessionId: null, otherRunId: null, sentBack: null })),
           blockedReason: null,
           pausedFrom: null,
           history: [],

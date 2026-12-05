@@ -544,12 +544,14 @@ describe('JsonStore', () => {
     // And a project's line for accepted tasks: none.
     const settingsBefore = Object.fromEntries(Object.entries(before.queue.settings as Record<string, object>).map(([project, settings]) => [project, { ...settings, line: null }]));
     const queueBefore = { ...before.queue, settings: settingsBefore, rules: (before.queue.rules as object[]).map((rule) => ({ ...rule, problem: null })) };
+    // And a step of a run that another terminal does: no step of the file was given to one.
+    const runsBefore = (before.runs as { elements: object[] }[]).map((run) => ({ ...run, elements: run.elements.map((element) => ({ ...element, otherRunId: null })) }));
     // And a canvas's terminals arranged by hand: each canvas of the file has them in reading order.
     expect(state.canvases.map((canvas) => canvas.terminalOrder)).toEqual(before.canvases.map(() => []));
     const canvasesBefore = (before.canvases as object[]).map((canvas) => ({ ...canvas, terminalOrder: [], pinned: false }));
     // And themes proposed by agents: none wait.
     expect(state.themeProposals).toEqual({ waiting: [], decided: [] });
-    expect({ ...state, devices: undefined, themeProposals: undefined }).toEqual({ ...before, sessions: sessionsBefore, canvases: canvasesBefore, queue: queueBefore, devices: undefined, themeProposals: undefined });
+    expect({ ...state, devices: undefined, themeProposals: undefined }).toEqual({ ...before, sessions: sessionsBefore, runs: runsBefore, canvases: canvasesBefore, queue: queueBefore, devices: undefined, themeProposals: undefined });
 
     await store.save(state);
     const raw = JSON.parse(await readFile(store.file, 'utf8'));

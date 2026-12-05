@@ -169,6 +169,11 @@ export class Queue {
     this.terminals = new Map(hub.state.sessions.map((session) => [session.id, terminalBefore(session)]));
     this.webhooks = new Map((options.webhooks ?? []).map((entry) => [entry.name, entry]));
     this.unsubscribe = hub.subscribe((event) => this.on(event));
+    // A step given to another terminal was arranged in its workflow: what comes about because of it sets off no rule, like a rule's own run.
+    workflows.given = ({ sessionId, runId, projectId }) => {
+      this.unheard.add(sessionId);
+      if (runId !== null) this.emitSettings(projectId, { ruleRuns: [...this.queue.ruleRuns, runId].slice(-200) });
+    };
   }
 
   close(): void {

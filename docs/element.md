@@ -13,7 +13,7 @@ A step is one piece of work for an agent: text it reads and follows, and a line 
 | `doneWhen` | by you | One line: how to tell that the step is finished. The agent is told to report done when this is true. |
 | `needs` | by you | What whoever does it must have and Aubergine does not supply: an MCP server, a command, access to something. Shown before a run, with what the agent's setup has; nothing here is checked or installed. |
 | `produces` | by you | What it hands over when it is done: `note` (a few words, which every step can hand over) or `checklist` (a list the next step and you can tick). |
-| `kind` | for you | What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. |
+| `kind` | for you | What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. |
 | `ask` | by you | For an approval: what the person is asked to decide, in plain text. It is shown to the person beside the buttons; an approval has no instructions for an agent. |
 | `lookAt` | by you | For an approval, if you like: what the person should look at before deciding. |
 | `origin` | for you | Where it came from: made here, a template, a file, a draft an agent wrote, a repository. Kept for you to see; nothing is decided by it. |

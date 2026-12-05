@@ -63,3 +63,43 @@ registerElementView({
     </div>
   ),
 });
+
+/** A review: instructions for a second agent, which does the step in a terminal of its own while the run waits. */
+registerElementView({
+  kind: 'review',
+  Editor: ({ element, onChange }) => (
+    <>
+      <p className="sheet-note">
+        A run waits here while a second agent does this step in a new terminal, in the same folder. What it hands in is shown to the first agent, which then goes on. The second agent is told to read and not to change anything; that is a
+        sentence, not a lock.
+      </p>
+      <label className="wf-field">
+        <span>What the second agent is to do</span>
+        <textarea
+          rows={7}
+          value={element.instructions}
+          placeholder="Written for an agent that knows nothing of the work so far. {{task}} becomes the task of the run."
+          onChange={(e) => onChange({ ...element, instructions: e.target.value })}
+          data-testid="element-instructions"
+        />
+      </label>
+      <label className="wf-field">
+        <span>Done when</span>
+        <input value={element.doneWhen} maxLength={500} placeholder="One line: how to tell it is finished" onChange={(e) => onChange({ ...element, doneWhen: e.target.value })} data-testid="element-done-when" />
+      </label>
+    </>
+  ),
+  Detail: ({ element, inputs }) => (
+    <div className="wf-element-text" data-testid="review-step">
+      <p>
+        <strong>Another agent does this,</strong> in a terminal of its own.
+      </p>
+      <pre>{fillInputs(element.instructions.trim(), inputs)}</pre>
+      {element.doneWhen && (
+        <p>
+          <strong>Done when:</strong> {fillInputs(element.doneWhen, inputs)}
+        </p>
+      )}
+    </div>
+  ),
+});

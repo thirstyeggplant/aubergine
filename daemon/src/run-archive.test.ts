@@ -20,7 +20,7 @@ function entry(n: number, more: { sessionId?: string; workflowId?: string; statu
       inputs: { task: `task ${n}` },
       status: more.status ?? 'finished',
       currentElementId: null,
-      elements: [{ elementId: 'one', state: 'done', startedAt: at, finishedAt: at, note: `note ${n}`, output: null, ticks: [], by: { kind: 'agent' }, sessionId: id(800_001), sentBack: null }],
+      elements: [{ elementId: 'one', state: 'done', startedAt: at, finishedAt: at, note: `note ${n}`, output: null, ticks: [], by: { kind: 'agent' }, sessionId: id(800_001), otherRunId: null, sentBack: null }],
       blockedReason: null,
       pausedFrom: null,
       history: [],

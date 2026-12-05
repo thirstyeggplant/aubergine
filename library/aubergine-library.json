@@ -95,7 +95,7 @@
       "id": "issue-to-pull-request",
       "kind": "workflow",
       "name": "Issue to pull request",
-      "description": "For one issue, from reading it to a pull request: plan, stop for your yes, build, check, open a draft pull request, stop for your look, hand over. The agent pushes and opens the pull request with its own tools and your access; nothing is merged. The approvals are checkpoints for you, not locks.",
+      "description": "From an issue to a pull request: plan, your yes, build, check, a second agent reads the change, a draft pull request, your look, hand over. The agent pushes and opens it with its own tools; nothing is merged. The approvals are checkpoints for you, not locks.",
       "version": "1",
       "path": "workflows/issue-to-pull-request.json"
     }

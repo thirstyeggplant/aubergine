@@ -70,7 +70,7 @@
         "format": 1,
         "workflow": {
           "name": "Issue to pull request",
-          "description": "For one issue, from reading it to a pull request someone can merge: plan, stop for a person's yes, build, check, open the pull request as a draft, stop for a person's look, hand over. The agent pushes and opens the pull request with its own tools; nothing is merged.",
+          "description": "For one issue, from reading it to a pull request someone can merge: plan, stop for a person's yes, build, check, a second agent reads the change, open the pull request as a draft, stop for a person's look, hand over. The agent pushes and opens the pull request with its own tools; nothing is merged.",
           "standing": "Work on this one issue only, on the branch you were started on. Do not merge anything and do not push to the main branch. When something is unclear or would be expensive to undo, report blocked and ask instead of guessing.",
           "elements": [
             {
@@ -97,6 +97,20 @@
               "name": "Check",
               "instructions": "Run the project's own checks, all of them, the way its own instructions say to.\n\nRead what they print; do not assume. Fix what fails and run them again. Then read your whole difference against the main branch once, as if someone else had written it. Say exactly which commands you ran and how each ended. If a check cannot be run here, say which and why.",
               "doneWhen": "The note says which checks were run and that each passed, or names the ones that did not and why."
+            },
+            {
+              "id": "second-look",
+              "kind": "review",
+              "name": "Second look",
+              "instructions": "Read a change that another agent made in this folder, and say what you found. The issue it is for: {{task}}\n\nRead the difference of this branch against the main branch, every file. Look for what is wrong, what is missing a test, and what is not needed. Keep what must be fixed apart from what is a matter of taste. Run the tests around the change if you can, and say whether you did.\n\nYou are reading, not changing: do not edit, commit or push anything.",
+              "doneWhen": "A list is handed in: one line for each thing found, with where it is, what must be fixed first. One line saying so if nothing was found.",
+              "produces": "checklist"
+            },
+            {
+              "id": "take-in-the-review",
+              "name": "Take in the review",
+              "instructions": "A second agent read your change; what it found is shown to you with this step. It is another reader's view, to weigh, not an order.\n\nFix what must be fixed, with a test where one was missing. For each thing found, say in your note what you did, or why you left it. Then run the checks again and say how they ended.",
+              "doneWhen": "Each thing found is fixed or answered in the note, and the checks were run again."
             },
             {
               "id": "open-the-pull-request",

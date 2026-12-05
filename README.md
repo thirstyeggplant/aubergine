@@ -689,7 +689,7 @@ A file is other people's instructions for agents. The review is where you read t
 **Templates** are the same file, marked as a template: **Save as template** on the Projects page keeps one (without the pinned notes) in `templates/` in the data folder, and **New project from a template…** in the switcher lists yours and the three that come with Aubergine:
 
 - **Feature work**: one piece of work on one repository. Two agent terminals (one builds, one reviews), a plain shell, a workflow that stops for your approval before finishing, and a rule that notifies you when a task needs you.
-- **Factory**: issues in, pull requests out, with you at the gates. An agent terminal that brings issues in as proposed tasks (on a schedule, which arrives switched off), a plain shell, the workflow **Issue to pull request** (plan, your yes, build, check, a draft pull request, your look, hand over) and the step **Review the change** for a second agent. Say yes to a task, give it that workflow and a new terminal of its own, and it works in a working copy of its own. The agents push and open pull requests with their own tools and your access; Aubergine pushes and merges nothing. No real agent has gone through it yet.
+- **Factory**: issues in, pull requests out, with you at the gates. An agent terminal that brings issues in as proposed tasks (on a schedule, which arrives switched off), a plain shell, the workflow **Issue to pull request** (plan, your yes, build, check, a second agent's look in a terminal of its own, a draft pull request, your look, hand over) and the step **Review the change** for a second agent. Say yes to a task, give it that workflow and a new terminal of its own, and it works in a working copy of its own. The agents push and open pull requests with their own tools and your access; Aubergine pushes and merges nothing. No real agent has gone through it yet.
 - **Morning list**: a list of what is open for you every weekday at 08:30. One agent terminal, the step that gathers the list, and its schedule. The agent there needs whatever connections your list comes from; the template brings none.
 
 A project from a template goes through the same review, and starts nothing either.
@@ -1315,6 +1315,19 @@ The run is named by its ID or by the name of its terminal.
 **Who can approve.** Only you. No API token can, whatever its scopes, and neither can the token a terminal's agent has; both are also kept from jumping a run over an approval. This is decided in the server and does not depend on the agent behaving.
 
 **What this does not stop.** An agent in your terminal runs as you. It can run `aubergine` the way you do, or read your sign-in from Aubergine's data folder, and approve as you. The `approve` and `send-back` commands refuse to work inside a canvas terminal, which is a sentence in an agent's way and not a lock. A decision made from a command line, by anyone, is written in the activity log as coming from outside the browser, so it can be seen afterwards. A program with a token that may stop runs and start runs can also stop the waiting run and start another without the approval; that shows on the board and in the run's record, and it is not an approval. If an agent must not be able to do something, do not give it the means to do it: an approval is a place where a well-behaved agent stops and you look, not a wall around one that does not.
+
+### A second pair of eyes: a step another agent does
+
+A workflow can have a step that the run's own agent does not do. **Add review by another agent** in the editor makes one: instructions for a second agent, and what it hands in (a checklist, usually).
+
+When a run reaches such a step:
+
+- A **new agent terminal** is started on the same canvas, in the folder the first terminal is in, named after the step. It is on a run of that one step: it is told the step's instructions with the run's inputs filled in, and what the step before handed in, marked as another agent's words.
+- The run stays on the step, working. Its own agent is told to stop and wait; `aubergine workflow done` is refused there, and so is jumping off the step or over it, for an agent and for a token. You can jump, as on any run.
+- When the second agent reports done, what it handed in becomes what the step handed in: the next step shows it to the first agent as another agent's words, to weigh and not as orders, and a list can be ticked on the run like any other. The first agent is told to read its status again with the same fixed sentence that starts a run. The second terminal is parked: its shell is not ended, and it is on no canvas until you put it back.
+- If the second terminal is ended or its run is stopped before it handed in, or it could not be started, the run is **blocked** and says why. Jump back to an earlier step to have it done again (a new terminal is given the step), jump past it, or stop the run. Nothing tries again by itself.
+
+**What this is not.** The second agent works in the same folder as the first, as you, with everything an agent in your terminal can do. Its step tells it to read and to change nothing; that is a sentence, and nothing enforces it. It sees uncommitted work, since it is the same folder. What it starts sets off no rule, like a run a rule started, and it does not count against the limit of tasks that run at once. So far it is Claude Code that is started, as for a task's new terminal. No real agent has done such a step yet: it was run in tests with stand-ins.
 
 ### By step (the board)
 

@@ -229,7 +229,7 @@ describe('inputs', () => {
 
 describe('step kinds', () => {
   it('has the two kinds there are', () => {
-    expect(elementKindNames()).toEqual(['instructions', 'approval']);
+    expect(elementKindNames()).toEqual(['instructions', 'approval', 'review']);
   });
 
   it('takes another kind without anything that validates, renders or steps being touched', () => {
