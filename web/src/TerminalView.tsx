@@ -35,6 +35,8 @@ type Link = 'connecting' | 'open' | 'reconnecting' | 'ended';
 export function TerminalView({ sessionId, interactive, zoom, chords = true }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const terminal = useRef<Terminal | null>(null);
+  /** Fits the terminal to its element again; set while it is mounted. */
+  const refit = useRef<() => void>(() => {});
   const interactiveRef = useRef(interactive);
   const chordsRef = useRef(chords);
   chordsRef.current = chords;
@@ -108,6 +110,7 @@ export function TerminalView({ sessionId, interactive, zoom, chords = true }: Pr
       }
     };
     fitNow();
+    refit.current = fitNow;
 
     const connect = (): void => {
       const query = `?cols=${term.cols}&rows=${term.rows}`;
@@ -202,6 +205,12 @@ export function TerminalView({ sessionId, interactive, zoom, chords = true }: Pr
     term.options.cursorBlink = appearance.cursorBlink;
     term.options.theme = terminalColorsOf(theme, appearance.colors, userThemes);
   }, [font, theme, appearance, userThemes]);
+
+  // Another size or font is another size of a cell: the columns and rows are worked out again for the same box,
+  // which no resize of the element would say.
+  useEffect(() => {
+    refit.current();
+  }, [font]);
 
   // Input is accepted while the terminal is the live one.
   useEffect(() => {

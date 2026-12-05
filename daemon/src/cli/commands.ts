@@ -105,6 +105,7 @@ export type Command =
   /** Runs a command at a session's prompt and waits for it. */
   | { name: 'run'; query: string; command: string; timeout: number | null }
   | { name: 'protect'; query: string; peopleOnly: boolean }
+  | { name: 'end'; query: string; yes: boolean }
   | { name: 'token-create'; tokenName: string; scopes: string[]; expires: string | null; /** `all`, `canvas:<name>` or `tag:<tag>`: which sessions the terminal scopes reach. */ reach: string | null; /** False with `--no-review`: the token may change workflows directly. */ review: boolean }
   | { name: 'token-list' }
   | { name: 'token-revoke'; query: string }
@@ -298,6 +299,8 @@ export const USAGE = `Usage: aubergine <command>
   run <session> [--timeout s] -- <command>   Run a command at its shell prompt, wait, and print the output and exit code
   protect <session>          Mark it "people only": no API token may read it or type into it
   unprotect <session>        Open it to API tokens again (those whose scopes and reach allow)
+  end <session>              End it for good: its shell and what runs in it stop, which frees its memory, and the
+                             terminal is removed. It cannot be undone; asks first unless --yes
   library list               What the library offers, from every source, and what of it is installed
   library show <item>        One item in full: everything an agent would be told by it, and where it comes from
   library install <item>     Shows all of it, asks, and installs exactly what was shown. Nothing installs unasked
@@ -357,7 +360,7 @@ export const USAGE = `Usage: aubergine <command>
 new, here and import take --canvas <name>. Without it they use the canvas you looked at most recently
 in a browser, or the first one when no browser is open.
 
-The server must be running for list, new, canvas, copies, project, task, todo, ask, rule, schedule, token, device, workflow, element, library, board, wait, events, screen, output, send, run, protect, attach, here, scan, import, move, tell, inbox, reply, note, attention and open.
+The server must be running for list, new, canvas, copies, project, task, todo, ask, rule, schedule, token, device, workflow, element, library, board, wait, events, screen, output, send, run, protect, end, attach, here, scan, import, move, tell, inbox, reply, note, attention and open.
 guide works without it, and then prints every part.`;
 
 export class UsageError extends Error {}
@@ -542,6 +545,13 @@ export function parseCommand(argv: readonly string[]): Command {
       if (unknown) throw new UsageError(`${command} does not know ${unknown}`);
       if (rest.length === 0) throw new UsageError(`${command} needs a session name`);
       return { name: 'protect', query: rest.join(' '), peopleOnly: command === 'protect' };
+    }
+    case 'end': {
+      const words = rest.filter((word) => word !== '--yes' && word !== '-y');
+      const unknown = words.find((word) => word.startsWith('-'));
+      if (unknown) throw new UsageError(`end does not know ${unknown}`);
+      if (words.length === 0) throw new UsageError('end needs a session name');
+      return { name: 'end', query: words.join(' '), yes: words.length !== rest.length };
     }
     case 'workflow':
     case 'workflows':

@@ -4,8 +4,9 @@ import { runCommand } from './commands';
 import { hint } from './shortcuts';
 import { recapTitle } from './Recap';
 import { useApp } from './store';
+import { parkedAt } from './terminal-rows';
 
-/** Sessions taken off the canvas whose shells are still running. */
+/** Sessions taken off this canvas whose shells are still running, and the ones whose canvas is gone. */
 export function ParkedList() {
   const sessions = useApp((s) => s.app?.sessions);
   const askToClose = useApp((s) => s.askToClose);
@@ -15,8 +16,10 @@ export function ParkedList() {
   };
   const root = useRef<HTMLDivElement>(null);
 
-  const parked = (sessions ?? []).filter((s) => s.state === 'parked');
   const canvases = useApp((s) => s.app?.canvases);
+  const canvasId = useApp((s) => s.canvasId);
+  // A terminal parked from another canvas is listed there, not here.
+  const parked = sessions && canvases ? parkedAt({ sessions, canvases }, canvasId) : [];
   /** Where a parked session came from, if that canvas still exists. */
   const fromCanvas = (id: string | undefined): string | null => {
     const canvas = canvases?.find((c) => c.id === id);
@@ -66,7 +69,7 @@ export function ParkedList() {
               <button type="button" onClick={() => restore(session.id)}>
                 Restore
               </button>
-              <button type="button" className="quiet" onClick={() => askToClose(session.id)}>
+              <button type="button" className="quiet" title="End: ends its shell and what runs in it, which frees its memory. Asks first." onClick={() => askToClose(session.id)}>
                 End
               </button>
             </div>

@@ -290,6 +290,8 @@ function currentTty(): string | null {
 function ask(question: string): Promise<string> {
   const prompt = createInterface({ input: process.stdin, output: process.stdout });
   return new Promise((resolve) => {
+    // Input that ends before a line is no answer, and so a no: otherwise the command would end as if all went well.
+    prompt.once('close', () => resolve(''));
     prompt.question(question, (answer) => {
       prompt.close();
       resolve(answer);
@@ -706,6 +708,23 @@ async function main(): Promise<number> {
         return 124;
       }
       return result.exitCode ?? 0;
+    }
+
+    // Ending a terminal for good: its shell and what runs in it stop. It cannot be undone, so it asks first.
+    case 'end': {
+      const { state } = StateResponse.parse(await call(config, 'GET', paths.state));
+      const session = resolveSession(state.sessions, command.query);
+      if (session.state !== 'exited' && !command.yes) {
+        if (!process.stdin.isTTY) throw new UsageError('end asks before ending anything; run it in a terminal, or add --yes.');
+        const answer = await ask(`End "${showControl(session.name)}"? This ends its shell and anything still running in it, and cannot be undone. [y/N] `);
+        if (!/^y(es)?$/i.test(answer.trim())) {
+          console.log('Nothing was ended.');
+          return 0;
+        }
+      }
+      await v1(config, (client) => client.endSession({ sessionId: session.id }));
+      console.log(session.state === 'exited' ? `Removed "${showControl(session.name)}": its shell had already ended.` : `Ended "${showControl(session.name)}". Its shell and what ran in it are stopped, and the terminal is removed.`);
+      return 0;
     }
 
     case 'board': {

@@ -113,6 +113,12 @@ describe('generated settings', () => {
     );
   });
 
+  it('puts the flags in as they are, whatever a replacement would make of a $', () => {
+    expect(claudeLaunchLine('/d/s.json', { command: 'wrap {flags} --tail', args: ['-p', 'say $$5 and $& ok'] })).toBe(
+      "wrap -p 'say $$5 and $& ok' --settings '/d/s.json' --tail",
+    );
+  });
+
   it('quotes pass-through arguments so they stay one word each', () => {
     expect(claudeLaunchLine('/d/s.json', { args: ['--append-system-prompt', 'be brief; no tables', '$(whoami)'] })).toBe(
       "claude --append-system-prompt 'be brief; no tables' '$(whoami)' --settings '/d/s.json'",

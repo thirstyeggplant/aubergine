@@ -28,6 +28,7 @@ import {
 import { api, isSuperseded } from './api';
 import { OutsidePanel } from './OutsidePanel';
 import { ParkedList } from './ParkedList';
+import { parkedAt } from './terminal-rows';
 import { atThisComputer, currentLayout, useApp } from './store';
 import { canvasActions } from './canvas-actions';
 import { runCommand } from './commands';
@@ -101,7 +102,7 @@ const NARROW_CANVAS = 640;
  * that are not on this canvas.
  */
 function NarrowMenu() {
-  const parked = useApp((s) => (s.app?.sessions ?? []).filter((session) => session.state === 'parked').length);
+  const parked = useApp((s) => parkedAt(s.app, s.canvasId).length);
   const here = useApp(atThisComputer);
   if (!here && parked === 0) return null;
   return (
@@ -516,7 +517,8 @@ export function Canvas() {
       // A request is used once. Left in place it would be replayed on every later change of
       // canvas, and would bring back a session the user has parked since.
       const done = (): void => useApp.getState().shown(show.tick);
-      const session = store.app?.sessions.find((x) => x.id === show.sessionId);
+      // Looked for among everything: `app` is the project being looked at, and the terminal asked for may be in another.
+      const session = (store.whole ?? store.app)?.sessions.find((x) => x.id === show.sessionId);
       if (!session) return done();
       if (session.state === 'parked') {
         // A parked session comes back onto the canvas being looked at.
