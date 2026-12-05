@@ -953,6 +953,10 @@ These work for parked and off-screen terminals too. Other shells run normally bu
 
 How it works: a terminal starts zsh with `ZDOTDIR` pointing at a small folder inside the data folder. The files there load your own `.zshenv`, `.zprofile`, `.zshrc` and `.zlogin` exactly as usual and then add two hooks. Your dotfiles are never edited, and `ZDOTDIR` is back to your own value once the shell has started.
 
+### On a phone
+
+A window narrower than 640px is laid out as one column, so the page can be used from a phone you paired. The side panel lies over the canvas at the whole width, a terminal's details over the panel, and in a terminal's own tab each of its columns over the terminal, one at a time; the top bar is two rows; the columns of Runs stand one under another. Nothing scrolls sideways but what has more columns than fit (By step, a row of canvas tabs). Going to a terminal from the list folds the panel, since it lay over the canvas. The canvas itself is as at a desk: a terminal is wider than the window and you pan. This was measured in Chromium at a phone's size only: no real phone, no touch and no Safari were tried, and a field may make a phone's browser zoom when it is typed into.
+
 ### Agents: who is waiting for you?
 
 **+ Claude Code** starts `claude` in a new terminal with a settings file that Aubergine generates in its data folder. Your own Claude Code configuration is not touched. The hooks in that file tell the canvas what the agent is doing:
