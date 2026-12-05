@@ -15,6 +15,9 @@ import {
   firstProject,
   HistoryList,
   RECAP_MAX,
+  DOCUMENT_TEXT_MAX,
+  DOCUMENT_TITLE_MAX,
+  DocumentTitle,
   RECAP_WANTED,
   renderInbox,
   sentWords,
@@ -962,6 +965,25 @@ async function main(): Promise<number> {
     case 'field-remove':
     case 'field-list': {
       for (const line of await fieldCommand(command, agentClient())) console.log(line);
+      return 0;
+    }
+
+    case 'doc-add': {
+      // For the agent in a session. The file is read here and sent as text: the server is given no path.
+      const env = process.env;
+      const url = env[SESSION_ENV.url];
+      const sessionId = env[SESSION_ENV.sessionId];
+      const token = env[SESSION_ENV.token];
+      if (!url || !sessionId || !token) throw new UsageError('doc add only works inside an Aubergine session (its environment is not set here).');
+      const text = await readFile(command.file === '-' ? '/dev/stdin' : command.file, 'utf8').catch(() => {
+        throw new UsageError(`Could not read ${command.file === '-' ? 'standard input' : command.file}.`);
+      });
+      if (text.trim() === '') throw new UsageError('There is nothing in it: an empty document is not handed in.');
+      if (text.length > DOCUMENT_TEXT_MAX) throw new UsageError(`That is ${text.length} characters; a document is at most ${DOCUMENT_TEXT_MAX}. Hand in a shorter one, or several.`);
+      const title = DocumentTitle.safeParse(command.title ?? path.basename(command.file));
+      if (!title.success) throw new UsageError(`A title is one line of plain text, at most ${DOCUMENT_TITLE_MAX} characters. Give one with --title.`);
+      const added = await createClient({ baseUrl: url, token }).addSessionDocument({ sessionId, body: { title: title.data, text } });
+      console.log(`Handed in as "${showControl(added.title)}". Your owner reads it among the documents.`);
       return 0;
     }
 

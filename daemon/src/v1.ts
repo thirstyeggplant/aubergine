@@ -53,6 +53,7 @@ import {
 } from '@aubergine/shared';
 import type { ActivityLog } from './activity';
 import type { Principal, Resource } from './auth';
+import type { Documents } from './documents';
 import { IdempotencyStore, idempotencyKey, paginate, sendRemembered } from './public-api';
 import type { RateLimiter } from './rate-limit';
 import type { Sessions } from './sessions';
@@ -113,6 +114,7 @@ export interface PublicRouteDeps {
   knowsTheme: (id: string, kind?: 'light' | 'dark', field?: string) => Promise<void>;
   projects: Projects;
   projectFiles: ProjectFiles;
+  documents: Documents;
   activity: ActivityLog;
   viewers: Viewers;
   limiter: RateLimiter;
@@ -375,6 +377,15 @@ export function registerPublicRoutes(app: FastifyInstance, deps: PublicRouteDeps
         text: body.text,
       }),
     }),
+
+    /* ---------- Documents ---------- */
+
+    // Anything that is not the owner in the browser is a program, as for a note.
+    addSessionDocument: ({ params, body, principal }) => deps.documents.add(params.sessionId, body, principal.kind === 'user' ? 'user' : 'agent'),
+    // The owner's own: `authorize` has refused everyone else.
+    listDocuments: ({ query, project }) => paginate(deps.documents.list(project.scope), (d) => d.id, query),
+    getDocument: ({ params }) => deps.documents.get(params.documentId),
+    removeDocument: ({ params }) => deps.documents.remove(params.documentId),
 
     /* ---------- Layout ---------- */
 

@@ -32,6 +32,7 @@ export * from './themes';
 export * from './templates';
 export * from './theme-files';
 export * from './theme-proposals';
+export * from './documents';
 export * from './hooks';
 export * from './custom-css';
 export * from './plugins';

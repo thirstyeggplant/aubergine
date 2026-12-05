@@ -245,6 +245,17 @@ export const TOOLS: readonly Tool[] = [
     },
   }),
   define({
+    name: 'document_add',
+    title: 'Hand in a document',
+    description: "Hands in a longer piece of writing from a session for the owner to keep: a report, a plan, findings. It is kept as text with its title and the session it came from, and the owner reads the documents of every session in one list. The session's note log says that one was handed in. Use the note log for a line or two, and this for what is longer. Never put a secret in one.",
+    uses: ['addSessionDocument'],
+    input: z.object({ session: sessionArg, title: z.string().trim().min(1).max(120).describe('What it is called: one line of plain text.'), text: z.string().min(1).max(200_000).describe('The text: plain text or Markdown, kept as it is sent.') }),
+    run: async ({ session, title, text }, context) => {
+      const added = await context.client.addSessionDocument({ sessionId: await sessionOf(context, session), body: { title, text } });
+      return { text: `Handed in as "${showControl(added.title)}". The owner reads it among the documents.`, data: { documentId: added.id } };
+    },
+  }),
+  define({
     name: 'describe_self',
     title: 'Name this terminal and say what it is doing',
     description: "Names the terminal this agent runs in after the work, and replaces the summary of its note with what is being done, in a few lines. Send either or both. What the owner wrote in their own hand is not replaced: yours is kept beside it as a suggestion, and the answer says so.",
