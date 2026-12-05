@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Frame, LayoutNode } from '@aubergine/shared';
-import { listGroups, listOrder, readingOrder, stepInList } from './terminal-list';
+import { listGroups, listOrder, orderAfterDrop, readingOrder, stepInList } from './terminal-list';
 
 const node = (sessionId: string, x: number, y: number, width = 100, height = 60): LayoutNode => ({
   id: `node-${sessionId}`,
@@ -61,6 +61,31 @@ describe('listGroups', () => {
 
   it('is empty for an empty canvas', () => {
     expect(listGroups({ frames: [], nodes: [] })).toEqual([]);
+  });
+
+  it('puts the terminals arranged by hand first under each heading, and the others after them in reading order', () => {
+    // An ID that is on no canvas says nothing; a frame keeps its own terminals whatever the order names.
+    expect(listOrder(layout, ['loose-2', 'db', 'gone', 'half'])).toEqual(['web', 'db', 'api', 'loose-2', 'half', 'loose-1']);
+    expect(listGroups(layout, ['loose-2']).map((g) => g.frame?.label ?? null)).toEqual(['Web', 'Backend', null]);
+  });
+});
+
+describe('orderAfterDrop', () => {
+  const order = ['a', 'b', 'c', 'd'];
+
+  it('puts the moved terminal just before or just after the one it was dropped on', () => {
+    expect(orderAfterDrop(order, 'd', 'b', false)).toEqual(['a', 'd', 'b', 'c']);
+    expect(orderAfterDrop(order, 'a', 'c', true)).toEqual(['b', 'c', 'a', 'd']);
+    expect(orderAfterDrop(order, 'a', 'd', true)).toEqual(['b', 'c', 'd', 'a']);
+    expect(orderAfterDrop(order, 'd', 'a', false)).toEqual(['d', 'a', 'b', 'c']);
+  });
+
+  it('is null where nothing would change or a terminal is not among them', () => {
+    expect(orderAfterDrop(order, 'b', 'b', true)).toBeNull();
+    expect(orderAfterDrop(order, 'b', 'c', false)).toBeNull();
+    expect(orderAfterDrop(order, 'b', 'a', true)).toBeNull();
+    expect(orderAfterDrop(order, 'x', 'a', true)).toBeNull();
+    expect(orderAfterDrop(order, 'a', 'x', true)).toBeNull();
   });
 });
 

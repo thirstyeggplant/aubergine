@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useApp } from './store';
 import { runCommand } from './commands';
 import { hint, keysOf } from './shortcuts';
 
@@ -29,7 +30,13 @@ function useAdding(): boolean {
  * it opens out to the whole button while the pointer or the keyboard is on it, or while its menu is open. The menu is
  * placed against the window: the list scrolls, and the rail is narrow.
  */
-export function NewTerminal({ compact = false }: { compact?: boolean }) {
+export function NewTerminal(props: { compact?: boolean }) {
+  // A watcher makes nothing: the button is left out, since the server would refuse it.
+  const watching = useApp((s) => s.watching);
+  return watching ? null : <NewTerminalButton {...props} />;
+}
+
+function NewTerminalButton({ compact = false }: { compact?: boolean }) {
   const busy = useAdding();
   const [menu, setMenu] = useState<{ left: number; top: number } | null>(null);
   const root = useRef<HTMLSpanElement>(null);

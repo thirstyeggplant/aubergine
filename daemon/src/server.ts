@@ -1,7 +1,9 @@
 import { packageRoot } from './package-root';
-import { CUSTOM_CSS_PATH, NO_PLUGINS_ANSWER, PLUGIN_FILES_PATH, DEVICE_UNUSED_DAYS, LINKED_PAGE_HEADERS, asksPlain, customCssHref, PROJECT_HEADER, PairRequest, PairingCodeRequest, TICKET_PARAM, accessEntries, accessProblem, webhookEntries, webhooksShown, deviceStatus, isLocalHost, themeOf, viewOfDevice, type ChangeAppearanceRequest, type DeviceList, type OpenedOnDesktop, type PairedPage, type PairingCodeAnswer, type RevokedDevice, type SocketTicket } from '@aubergine/shared';
+import { CUSTOM_CSS_PATH, NO_PLUGINS_ANSWER, PLUGIN_FILES_PATH, DEVICE_UNUSED_DAYS, LINKED_PAGE_HEADERS, asksPlain, customCssHref, PROJECT_HEADER, ChangeDeviceRequest, PairRequest, PairingCodeRequest, VouchRequest, trustedDirectories, TICKET_PARAM, accessEntries, accessProblem, webhookEntries, webhooksShown, deviceStatus, isLocalHost, themeOf, viewOfDevice, type ChangeAppearanceRequest, type DeviceList, type OpenedOnDesktop, type PairedPage, type PairingCodeAnswer, type ProjectReach, type RevokedDevice, type SocketTicket } from '@aubergine/shared';
 import { DeviceNotFoundError, Devices } from './devices';
+import { ProjectMemory, projectOfId, withinReach } from './project-reach';
 import { Pairing } from './pairing';
+import { Vouching } from './vouching';
 import { SocketTickets } from './socket-tickets';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -97,6 +99,7 @@ import { TokenNotFoundError, Tokens } from './tokens';
 import { BadCursorError } from './public-api';
 import { registerPublicRoutes } from './v1';
 import { Viewers } from './viewers';
+import { Lookers } from './lookers';
 import type { StateHub } from './state-hub';
 import type { Outside } from './migrate/outside';
 import { SessionNotFoundError, type Attachment, type SessionRuntime } from './runtime/runtime';
@@ -117,6 +120,7 @@ import { Library } from './library';
 import { Environments } from './environments';
 import { Desktop } from './desktop';
 import { Described } from './described';
+import { Work } from './work';
 import type { PullRequestFinder } from './found/pull-request';
 import type { FolderFacts } from './found/folder';
 import { inProject } from './project-context';
@@ -331,6 +335,10 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
   // The origins of linked pages: pages of another Aubergine that may show this server. Read once, at start, like the addresses.
   const pageOrigins = new Set(accessEntries('pages', (await options.settings()).access.pages).entries.map((entry) => entry.origin));
   const outsideOrigins = new Set(outsideAddresses.map((entry) => entry.origin));
+  // The directories whose word lets a person in, with the keys they sign with: written by hand, read once, at start.
+  const vouching = new Vouching(trustedDirectories((await options.settings()).access.directories).entries, clock);
+  /** The origin each request came in under, as the hook worked it out from Host. */
+  const cameInUnder = new WeakMap<FastifyRequest, string>();
   const devices = new Devices(hub, clock);
   const pairing = new Pairing(clock);
   const tickets = new SocketTickets(clock);
@@ -380,6 +388,8 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
   // What a terminal says about itself: its links, who wrote its name and summary, what is found by looking.
   const described = new Described(hub, sessions, { runtime: options.runtime, finder: options.pullRequests ?? null, ...(options.folderFacts ? { facts: options.folderFacts } : {}), settings: options.settings, onError: (error) => console.error('Could not look at a terminal\u2019s folder:', error) });
   described.start();
+  // What each terminal changed: the checkouts and branches it was seen in, read on a moment and never on a timer.
+  const work = new Work(hub, sessions, { finder: options.pullRequests ?? null, settings: options.settings, onError: (error) => console.error('Could not read what a terminal changed:', error) });
   // Schedules, and the one timer that starts something. It is on only while a schedule is switched on.
   const schedules = new Schedules(hub, queue, {
     clock: options.scheduleClock ?? REAL_CLOCK,
@@ -431,6 +441,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
   const principals = new WeakMap<FastifyRequest, Principal>();
   /** The browser tabs that are connected, and which canvas each is showing. */
   const viewers = options.viewers ?? new Viewers();
+  const lookers = new Lookers();
 
   /** Refuses the request unless its principal may do `action` on the session. */
   const allowOn = (request: FastifyRequest, action: Action, resource: Resource): Principal => {
@@ -597,6 +608,19 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
   const WATCHER_REFUSED = 'This device may look and change nothing: it is a watcher.';
   const closedToWatcher = (request: FastifyRequest, pathname: string): boolean =>
     isWatcher(principals.get(request)) && (pathname.startsWith('/api/') || pathname.startsWith('/ws/')) && !WATCHER_MAY.has(`${request.method} ${request.routeOptions?.url ?? ''}`);
+  /** The projects a watcher is limited to, or null for one that sees every project. */
+  const watcherLimit = (principal: Principal): ProjectReach | null => (principal.kind === 'token' && principal.projects && principal.projects.kind !== 'all' ? principal.projects : null);
+  /** Which project each ID was last of, for the streams of watchers limited to some projects: made when the first one listens. */
+  let watcherProjects: ProjectMemory | null = null;
+  const watcherMemory = (): ProjectMemory => {
+    if (watcherProjects === null) {
+      const memory = new ProjectMemory(() => hub.state);
+      memory.note(hub.state);
+      hub.subscribe((event) => memory.note(event));
+      watcherProjects = memory;
+    }
+    return watcherProjects;
+  };
   /** Whether a watcher may read what one terminal shows: never one that is people only. */
   const watcherReads = (principal: Principal, sessionId: string): boolean => authorize(principal, 'terminal.read', resourceOf(sessionId));
 
@@ -638,6 +662,8 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
       return reply.code(403).send(errorBody('forbidden', 'Host not allowed'));
     }
     cameIn.set(request, place);
+    // The origin it came in under: the outside address, or this computer's own name as it was asked for.
+    cameInUnder.set(request, place === 'outside' ? (outsideOrigin as string) : `http://${host as string}`);
     // An outside address is HTTPS: every answer under it says so, refusals included.
     if (place === 'outside') void reply.header('strict-transport-security', 'max-age=31536000');
     const origin = request.headers.origin;
@@ -667,6 +693,8 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
       void reply.header('access-control-expose-headers', 'retry-after');
       // A code is the sign-in: the route takes only a code made for this very origin.
       if (pathname === paths.pair) return;
+      // So is a directory's word: the route takes only a statement that names this very origin and this server.
+      if (pathname === paths.vouch) return;
       // A WebSocket cannot carry a header: a ticket in its address, made for a page device of this origin, spent here.
       if (pathname.startsWith('/ws/')) {
         const offered = isUpgrade ? new URLSearchParams(request.url.slice(written.length)).get(TICKET_PARAM) : null;
@@ -835,7 +863,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
   /** When a try refused for being one too many was last written to the activity log. */
   let limitedSaidAt = Number.NEGATIVE_INFINITY;
   /** One line in the activity log about devices and codes. Who, what and how it ended: never a code, never a secret, never a body. */
-  const recordDevices = (request: FastifyRequest, line: { caller: 'owner' | 'owner-cli' | 'device' | 'pairing'; action: string; status: number; outcome: 'ok' | 'denied' | 'limited'; device?: { id: string; name: string } }): void => {
+  const recordDevices = (request: FastifyRequest, line: { caller: 'owner' | 'owner-cli' | 'device' | 'pairing'; action: string; status: number; outcome: 'ok' | 'denied' | 'limited'; device?: { id: string; name: string }; directory?: string; person?: string }): void => {
     void activity.append({
       at: new Date(clock()).toISOString(),
       caller: line.caller,
@@ -843,6 +871,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
       tokenName: '',
       byDeviceId: line.caller === 'device' ? (deviceOf.get(request) ?? null) : null,
       ...(line.caller === 'device' && personOf(request) !== null ? { byPerson: personOf(request) } : {}),
+      ...(line.directory !== undefined ? { directory: line.directory, byPerson: line.person ?? null } : {}),
       deviceId: line.device?.id ?? null,
       deviceName: line.device?.name ?? null,
       client: clientOf(request),
@@ -882,17 +911,48 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
       return reply.code(401).send(PAIRING_REFUSED);
     }
     if (tried.kind === 'page') {
-      const { device, secret } = devices.create({ name: tried.name, kind: 'page', origin: tried.origin, person: tried.person, role: tried.role });
+      const { device, secret } = devices.create({ name: tried.name, kind: 'page', origin: tried.origin, person: tried.person, role: tried.role, projects: tried.projects });
       recordDevices(request, { caller: 'pairing', action: 'devices.pair', status: 200, outcome: 'ok', device: { id: device.id, name: device.name } });
       // The credential's one way out of the server: in this answer, never in a cookie, never again.
       const paired: PairedPage = { credential: secret, device: { id: device.id, name: device.name, role: device.role }, protocolVersion: PROTOCOL_VERSION };
       return reply.code(200).send(paired);
     }
-    const { device, secret } = devices.create({ name: tried.name, kind: tried.kind, person: tried.person, role: tried.role });
+    const { device, secret } = devices.create({ name: tried.name, kind: tried.kind, person: tried.person, role: tried.role, projects: tried.projects });
     recordDevices(request, { caller: 'pairing', action: 'devices.pair', status: 204, outcome: 'ok', device: { id: device.id, name: device.name } });
     setDeviceCookie(reply, secret, place);
     return reply.code(204).send();
   }
+
+  /** The one answer to every statement that was not taken, whatever the reason. */
+  const VOUCH_REFUSED = errorBody('unauthorized', 'That did not work. A directory’s word is taken once, for two minutes, for one server, and only from a directory this server’s owner named. Ask the directory again, or ask for a code made where this server runs.');
+  let vouchLimitedSaidAt = Number.NEGATIVE_INFINITY;
+
+  // A directory's word: a statement signed by a directory the owner named in access.directories, handed in by a
+  // linked page. Needs no sign-in: the statement is the sign-in, as a code is. Taken only from a linked page (an
+  // origin in access.pages), only for the origin this request came in under, and once. Every failure is one answer.
+  app.post(paths.vouch, async (request, reply) => {
+    void reply.header('cache-control', 'no-store');
+    const body = VouchRequest.safeParse(request.body);
+    const page = fromLinkedPage.has(request) ? (request.headers.origin ?? null) : null;
+    // Tried all the same where nothing can come of it, so that the work done does not say why.
+    const tried = vouching.try(body.success ? body.data.statement : undefined, { server: cameInUnder.get(request) ?? '', page: page ?? '' });
+    if (tried.result === 'limited') {
+      if (clock() - vouchLimitedSaidAt >= 60_000) {
+        vouchLimitedSaidAt = clock();
+        recordDevices(request, { caller: 'pairing', action: 'devices.vouch', status: 429, outcome: 'limited' });
+      }
+      return reply.code(429).header('retry-after', String(tried.retryAfterSeconds)).send(errorBody('rate_limited', `Too many tries in a minute. Try again in ${tried.retryAfterSeconds} s.`));
+    }
+    if (tried.result === 'wrong' || page === null || !body.success) {
+      recordDevices(request, { caller: 'pairing', action: 'devices.vouch', status: 401, outcome: 'denied' });
+      return reply.code(401).send(VOUCH_REFUSED);
+    }
+    const { device, secret } = devices.create({ name: body.data.name, kind: 'page', origin: page, person: tried.person, role: tried.role, directory: tried.directory });
+    // Who, on whose word, and which device it became: never the statement.
+    recordDevices(request, { caller: 'pairing', action: 'devices.vouch', status: 200, outcome: 'ok', device: { id: device.id, name: device.name }, directory: tried.directory, person: tried.person });
+    const paired: PairedPage = { credential: secret, device: { id: device.id, name: device.name, role: device.role }, protocolVersion: PROTOCOL_VERSION };
+    return reply.code(200).send(paired);
+  });
 
   // Needs no sign-in: a code is the sign-in. The hook has checked Host and Origin as for every request.
   app.post(paths.pair, async (request, reply) => {
@@ -906,6 +966,18 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     return { devices: devices.list().map((device) => viewOfDevice(device, now, deviceOf.get(request) ?? null)) };
   });
 
+  /**
+   * Which projects the device of a code will see. Only a watcher is limited: a device that is the owner reaches
+   * everything whatever is written, so naming projects for one is refused rather than taken for a limit it is not.
+   */
+  const projectsOf = (body: PairingCodeRequest): ProjectReach => {
+    if (body.projects === undefined || body.projects.kind === 'all') return { kind: 'all' };
+    if ((body.role ?? 'owner') !== 'watcher') throw new HttpError(400, 'bad_request', 'Only a device that looks and changes nothing can be limited to some projects. A device that can do everything reaches every project.');
+    const known = new Set(hub.state.projects.map((project) => project.id));
+    if (body.projects.projectIds.some((id) => !known.has(id))) throw new HttpError(400, 'bad_request', 'One of those projects is not a project of this server.');
+    return { kind: 'projects', projectIds: [...new Set(body.projects.projectIds)] };
+  };
+
   app.post(paths.pairingCodes, async (request, reply): Promise<PairingCodeAnswer> => {
     allowOn(request, 'devices.manage', {});
     const body = parse(PairingCodeRequest, request.body);
@@ -914,10 +986,10 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
       // Only a page at an origin the owner wrote down can use it. Two servers on one computer link under their own names, so no outside address is needed.
       const checked = accessProblem('pages', body.origin);
       if (!checked.ok || !pageOrigins.has(checked.origin)) throw new HttpError(409, 'conflict', 'That origin is not written in access.pages in config.json, so a page there could not use a code. Write it there, start the server again, and ask for a code then.');
-      made = pairing.make(body.name, 'page', checked.origin, body.person ?? null, body.role ?? 'owner');
+      made = pairing.make(body.name, 'page', checked.origin, body.person ?? null, body.role ?? 'owner', projectsOf(body));
     } else {
       if (outsideAddresses.length === 0) throw new HttpError(409, 'conflict', 'No outside address is written in the settings, so a code could not be used anywhere. Write one in access.addresses in config.json, start the server again, and ask for a code then.');
-      made = pairing.make(body.name, 'browser', null, body.person ?? null, body.role ?? 'owner');
+      made = pairing.make(body.name, 'browser', null, body.person ?? null, body.role ?? 'owner', projectsOf(body));
     }
     recordDevices(request, { caller: ownerOnDevices(request), action: 'devices.manage', status: 201, outcome: 'ok' });
     // Shown once, and never kept anywhere on the way.
@@ -937,6 +1009,17 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     const made = tickets.make(deviceId, origin);
     void reply.code(201).header('cache-control', 'no-store');
     return { ticket: made.ticket, expiresAt: new Date(made.expiresAt).toISOString() };
+  });
+
+  // Who a device is for, written again: the owner's, and the one thing about a device that changes after it is made.
+  // What it may do is not in the body, so nothing sent here makes a watcher more or an owner less.
+  app.patch(paths.device(':deviceId'), async (request): Promise<RevokedDevice> => {
+    allowOn(request, 'devices.manage', {});
+    const deviceId = parse(Id, (request.params as { deviceId?: string }).deviceId);
+    const body = parse(ChangeDeviceRequest, request.body);
+    const device = devices.setPerson(deviceId, body.person);
+    recordDevices(request, { caller: ownerOnDevices(request), action: 'devices.manage', status: 200, outcome: 'ok', device: { id: device.id, name: device.name } });
+    return { device: viewOfDevice(device, clock(), deviceOf.get(request) ?? null) };
   });
 
   app.delete(paths.device(':deviceId'), async (request): Promise<RevokedDevice> => {
@@ -966,15 +1049,22 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
       // setting but how the page looks, nothing of the owner's own page (stylesheet, plugins, webhooks, the settings
       // file), and nothing a terminal shows where the watcher may not read that terminal.
       const looks = { theme: settingsNow.theme, appearance: settingsNow.appearance, font: settingsNow.font, shortcuts: settingsNow.shortcuts, shortcutsInAppWindow: settingsNow.shortcutsInAppWindow };
+      const everything = withoutTerminalContent({ ...hub.state, tokens: [], devices: [] }, (sessionId) => watcherReads(watcher, sessionId));
+      // One limited to some projects: everything of another project is left out, as it is for a token limited so.
+      const limit = watcherLimit(watcher);
+      const seen = limit === null ? everything : withinReach(everything, limit, (id) => projectOfId(hub.state, id));
+      if (seen === null) throw new HttpError(404, 'not_found', 'Nothing here is this device’s to see.');
+      const usual = sessions.defaultCanvasId();
       return {
         protocolVersion: PROTOCOL_VERSION,
         runtime: runtimeNow,
         settings: { ...Settings.parse({}), ...looks, webhooks: [] },
         webhooks: [],
-        state: withoutTerminalContent({ ...hub.state, tokens: [], devices: [] }, (sessionId) => watcherReads(watcher, sessionId)),
+        state: seen,
         epoch: hub.epoch,
         revision: hub.revision,
-        defaultCanvasId: sessions.defaultCanvasId(),
+        // Where the page begins: a canvas the watcher sees.
+        defaultCanvasId: seen.canvases.some((canvas) => canvas.id === usual) ? usual : (seen.canvases[0]?.id ?? usual),
         here: false,
         watching: true,
         themes: themesNow.themes,
@@ -1101,6 +1191,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
   app.addHook('onClose', async () => away.close());
   app.addHook('onClose', async () => messages.close());
   app.addHook('onClose', async () => environments.close());
+  app.addHook('onClose', async () => work.close());
   app.addHook('onClose', async () => {
     desktop.close();
     schedules.close();
@@ -1307,6 +1398,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     messages,
     library,
     environments,
+    work,
     queue,
     schedules,
     desktop,
@@ -1407,6 +1499,14 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     const forWatcher = (event: ChangeEvent, who: { principal: Principal; deviceId: string }): ChangeEvent => {
       const nothing: ChangeEvent = { type: 'device.used', deviceId: who.deviceId, at: new Date(clock()).toISOString() };
       if (event.type.startsWith('token.') || event.type.startsWith('device.')) return nothing;
+      const limit = watcherLimit(who.principal);
+      if (limit !== null) {
+        // As a token limited to some projects hears: nothing of another project, and no project or sharing change by change.
+        if (event.type.startsWith('project.') || event.type.startsWith('sharing.') || event.type === 'canvas.project') return nothing;
+        const within = withinReach(event, limit, (id) => watcherMemory().of(id));
+        if (within === null) return nothing;
+        event = within;
+      }
       const about = 'sessionId' in event && typeof event.sessionId === 'string' ? event.sessionId : 'session' in event ? event.session.id : null;
       if (about !== null && isTerminalContentEvent(event) && !watcherReads(who.principal, about)) return nothing;
       return withoutTerminalContent(event, (sessionId) => watcherReads(who.principal, sessionId));
@@ -1420,11 +1520,21 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     );
     // A watcher's tab is never asked to show anything, and what it looks at decides nothing for anyone.
     const viewer = watching ? null : viewers.add(send);
+    // Who else shows a canvas: every signed-in tab is counted, and only the owner's are told.
+    const lookingAs = watching ? watching.deviceId : (deviceOf.get(request) ?? null);
+    const looker = lookers.add(
+      () => {
+        const device = lookingAs === null ? undefined : hub.state.devices.find((one) => one.id === lookingAs);
+        return { device: device?.name ?? null, person: device?.person ?? null, watching: watching !== null };
+      },
+      watching ? null : (list) => send({ type: 'looking', lookers: list }),
+    );
     // Closed at once if the device it was opened with is revoked.
     const release = holdOpen(request, () => closeAtOnce(socket));
     const leave = (): void => {
       unsubscribe();
       if (viewer !== null) viewers.remove(viewer);
+      lookers.remove(looker);
       release();
     };
     socket.on('close', leave);
@@ -1437,7 +1547,12 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
       } catch {
         return; // Not something this version understands; a newer page may send more.
       }
-      if (viewer !== null && hub.state.canvases.some((c) => c.id === message.canvasId)) viewers.viewing(viewer, message.canvasId);
+      const canvas = hub.state.canvases.find((c) => c.id === message.canvasId);
+      if (canvas === undefined) return;
+      if (viewer !== null) viewers.viewing(viewer, canvas.id);
+      // A watcher limited to some projects is at a canvas only where it sees that canvas.
+      const limit = watching ? watcherLimit(watching.principal) : null;
+      if (limit === null || limit.kind === 'all' || limit.projectIds.includes(canvas.projectId)) lookers.looking(looker, canvas.id);
     });
     send({ type: 'hello', protocolVersion: PROTOCOL_VERSION });
   });

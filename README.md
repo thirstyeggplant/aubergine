@@ -128,6 +128,7 @@ Already have terminals open elsewhere? Click **Open elsewhere** in the toolbar (
 | Use workflows others made | Browse the library and install | [The library](#the-library) |
 | Line up work for agents | The queue (`Q`) | [The queue, and "For you"](#the-queue-and-for-you) |
 | Run something every morning | A schedule | [Schedules](#schedules-at-these-times-run-this-there) |
+| See what each agent changed | The badge on its terminal, and the panel behind it | [What each terminal changed](#what-each-terminal-changed) |
 | Run two agents on one repository | A working copy for each | [Working copies](#working-copies-two-agents-on-one-repository) |
 | Let agents talk to each other | Messages | [Messages between terminals](#messages-between-terminals) |
 | Run it on a server, in a container | An image and a web server for HTTPS in `docker/`, run once on a Mac with Colima | [In a container](docs/remote.md#in-a-container) |
@@ -186,7 +187,7 @@ Every command is listed under [Command line](#command-line). These are the every
 | `aubergine here` | Put the terminal you are in on the canvas (`--claude` starts Claude Code in it) |
 | `aubergine scan` | List open terminals that are not on the canvas yet |
 | `aubergine attach <name>` | Show one of the canvas's terminals in this window of your terminal application |
-| `aubergine note "…"` | Inside a terminal: add a line to its notes |
+| `aubergine note "…"` | Inside a terminal: add a line to its notes (`--decision` first marks it as a decision) |
 
 **Workflows**
 
@@ -960,6 +961,14 @@ A terminal's notes sit beside its terminal, to the right, and are open unless yo
 aubergine note "migrations done, starting the backfill"
 ```
 
+An entry can be marked as a decision: what was chosen, and why. An agent does it from inside its terminal (the guide for agents tells it to), and the log says "agent decided":
+
+```sh
+aubergine note --decision "Kept the old parser: the new one fails on nested lists."
+```
+
+**Log**, in the side panel's menu, is the log of every terminal of the project in one list, the newest first: who wrote each entry, in which terminal, and when. **Decisions** there lists the decisions alone. The name of a terminal on an entry opens that terminal's details. It lists the newest 200 entries; each terminal's own log has all of its own. A log belongs to its terminal: ending a terminal for good removes its log with it, and parking a terminal keeps it. What an agent writes into files stays where the agent wrote it; Aubergine has no folder of its own for documents.
+
 The palette searches both the summary and the log.
 
 ### What a terminal says about itself: links
@@ -1112,6 +1121,18 @@ aubergine schedule off "My morning list"
 aubergine schedule run "My morning list"
 aubergine schedule remove "My morning list"
 ```
+
+## What each terminal changed
+
+A terminal whose folder is in a Git repository carries a small badge once anything differs there: the lines added and removed (`+120 −14`) and its pull requests (`PR 41`, or `2 PRs`). It is on the terminal's title and on its row in the list, and it comes by itself when a command ends or the agent goes idle. Press it (or run "What this terminal changed…" from the palette) for the panel: every branch the terminal worked in, each with its pull request, the files that differ and, for the file you choose, its difference as text.
+
+- **Several branches, several pull requests.** A place is a checkout and a branch. A terminal that moves to another branch has a place for each; a branch that is not checked out any more is read from the commits it holds. Another working tree of the same repository becomes a place when the agent's hook reports a command run there (Claude Code's hooks do, for commands that commit, push or change a branch).
+- **Against where it started.** The first place is told against the commit that was checked out when the terminal was made; a branch the terminal moved to later, against where that branch began. A terminal in a working copy of its own is told against the commit the copy started from.
+- **Pull requests** come from your own `gh` tool, where it is installed and signed in, asked when you open the panel and at most once a minute for a branch. Aubergine itself asks nothing of a network. Switch it off with `describe.pullRequests`.
+- **It is told from the files, not from who wrote them.** Two terminals in the same folder show the same, and what you pulled or changed there yourself after the start is counted too. For work that is kept apart, start the terminal in a working copy (below).
+- **It only reads.** No checkout is switched, nothing is stashed, committed or fetched.
+
+The badge is the placeholder `{changes}` in the templates of titles and rows (Settings → Appearance → Titles and rows), so it can be moved or left out. For programs: `GET /v1/sessions/<id>/changes` (names and counts) and `GET /v1/sessions/<id>/changes/difference` (content: it needs the scope for reading terminals).
 
 ## Working copies: two agents on one repository
 
@@ -1531,7 +1552,7 @@ aubergine device revoke "Phone"  # signed out at once; what it has open is close
 
 A device that is not used for 90 days stops working. More in [Pairing a browser](docs/remote.md#pairing-a-browser).
 
-Where several people use one server, `aubergine device add --name "Laptop" --person "Ada"` (or "Who it is for" in **Add a device**) says whose device it is: the list of devices and **Activity** then say so. **The name limits nothing: every device is the whole owner**, unless it was made with `--watch` (**Look only** in the dialog): a watcher sees every canvas and what every terminal shows, except a terminal that is people only, and can type nothing, start nothing and change nothing. See [Several people on one server](docs/remote.md#several-people-on-one-server).
+Where several people use one server, `aubergine device add --name "Laptop" --person "Ada"` (or "Who it is for" in **Add a device**) says whose device it is: the list of devices and **Activity** then say so. **The name limits nothing: every device is the whole owner**, unless it was made with `--watch` (**Look only** in the dialog): a watcher sees every canvas and what every terminal shows, except a terminal that is people only, and can type nothing, start nothing and change nothing. See [Several people on one server](docs/remote.md#several-people-on-one-server). While another signed-in tab shows the canvas you are looking at, the top bar says who ("Ada is here"): which tabs are open, by the names their devices were given, kept nowhere.
 
 ### Letting another Aubergine's page show this server
 
@@ -1564,7 +1585,7 @@ To link one, the other server must already be reachable over HTTPS, or be on the
 2. Run `aubergine device add --page <that origin>` there. It prints a code.
 3. In this page, choose **Link a server…** at the foot of the project menu, and give the other Aubergine's address, a name for it here, and the code.
 
-Where a company has several, someone can keep a **directory**: a JSON file that lists them by organization. **Add a directory…** in the same dialog takes the file's address and lists its servers over the fields; pressing one fills in its address and name. A directory gives no access: each server is still linked with a code made there. A directory may ask who you are first: **Sign in** then opens its own sign-in page in a window. The format is in [A directory of servers](docs/remote.md#a-directory-of-servers).
+Where a company has several, someone can keep a **directory**: a JSON file that lists them by organization. **Add a directory…** in the same dialog takes the file's address and lists its servers over the fields; pressing one fills in its address and name. A directory gives no access: each server is still linked with a code made there. A directory may ask who you are first: **Sign in** then opens its own sign-in page in a window. A server's owner can also name a directory in `access.directories`, with its public key: a person that directory vouches for then links with **Link without a code**, as a watcher unless the owner wrote `owner`. Whoever holds that directory's key can let anyone in with that role. The format is in [A directory of servers](docs/remote.md#a-directory-of-servers).
 
 **Unlink…**, in that server's part of the menu, forgets it in this browser and asks it to revoke this page's device. Everything else (what you see afterwards, what stays this page's own, what it does not do) is in [Two servers in one page](docs/remote.md#two-servers-in-one-page) in the guide.
 
@@ -1619,6 +1640,8 @@ aubergine token revoke <name>  revoke a token; it stops working at once
 aubergine device add [--name <name>]   pair another device: a code that works once, for three minutes, with a link and a QR
 aubergine device add --page <origin> [--name <name>]   let another Aubergine's page at that origin (in access.pages) show this server
 aubergine device list          the paired devices and linked pages: their kind, when each was added and last used, and its state
+aubergine device add --watch [--project <name|id>]…   a watcher: it looks and changes nothing; with --project, only at those projects
+aubergine device for <name|id> <who>|--nobody   write again who a device is for; what it may do stays
 aubergine device revoke <name|id>   sign a device out at once (--yes: do not ask)
 aubergine workflow list        the workflows, with their steps and how many runs are going
 aubergine workflow show <name> one workflow in full
@@ -1666,6 +1689,7 @@ aubergine tell <session> <text>   send a message to a terminal, for its agent to
 aubergine inbox                inside a session: its unread messages, which are then read
 aubergine reply <id> <text>    inside a session: answer a message it received
 aubergine note <text>          inside a session: add an entry to its note log
+aubergine note --decision <text>   the same, marked as a decision: what was chosen, and why
 aubergine describe [--name "…"] [--summary "…"]
                                inside a session: name its terminal after the work and keep its summary true
 aubergine link add <address> [--label "…"] [--kind <kind>] | remove <address or label> | list

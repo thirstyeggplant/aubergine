@@ -37,8 +37,68 @@ export interface Command {
 /** Said when such a command is asked for on another device. */
 export const NOT_AT_THIS_COMPUTER = 'Not available on this device: it acts on the desktop of the computer Aubergine runs on.';
 
-/** Whether a command is offered at all where the page is: everything at that computer, all but what acts on its desktop elsewhere. */
-export const offeredHere = (command: Pick<Command, 'atThisComputerOnly'>, state: Pick<AppStore, 'here'>): boolean => !command.atThisComputerOnly || atThisComputer(state);
+/** Said when a command that changes something is asked for on a device that may only look. */
+export const WATCHING_ONLY = 'Not available while watching: this device may look at this server and change nothing.';
+
+/**
+ * The commands a watcher is offered: the ones that look, move the view, or are about the page itself. Every other is
+ * left out of the palette and said not to be available if run, so that the page does not offer what the server
+ * refuses. A new command is closed to a watcher until it is written here. This is for the page's clarity; the
+ * server is what refuses.
+ */
+export const WATCHER_COMMANDS: ReadonlySet<string> = new Set([
+  'palette.toggle',
+  'canvas.show',
+  'queue.open',
+  'board.open',
+  'workflows.open',
+  'terminal.details',
+  'terminal.openInNewTab',
+  'terminal.enter',
+  'terminal.leave',
+  'notes.toggle',
+  'group.fold',
+  'attention.next',
+  'canvas.next',
+  'canvas.previous',
+  'canvas.openInNewTab',
+  'canvas.switchView',
+  'canvas.foldColumn',
+  'view.fit',
+  'view.actualSize',
+  'view.map',
+  'parked.open',
+  'panel.toggle',
+  'list.scope.toggle',
+  'list.search',
+  'list.filters.clear',
+  'list.grouping.toggle',
+  'list.byGroup',
+  'list.sort.cycle',
+  'list.density.toggle',
+  'controls.focus',
+  'workflow.view',
+  'tour.page',
+  'settings.show',
+  'settings.all',
+  'server.link',
+  'server.unlink',
+  'theme.choose',
+  'titles.format',
+  'appearance.stylesheet',
+  'plugins.show',
+  'help.show',
+  'shortcuts.show',
+  'panels.close',
+]);
+const looks = (id: string): boolean => WATCHER_COMMANDS.has(id) || id.startsWith('theme.use.');
+
+/** Why a command is not offered where the page is, or null where it is: what acts on the desktop only at that computer, what changes something never to a watcher. */
+export const notOffered = (command: Pick<Command, 'id' | 'atThisComputerOnly'>, state: Pick<AppStore, 'here' | 'watching'>): string | null =>
+  state.watching && !looks(command.id) ? WATCHING_ONLY : command.atThisComputerOnly && !atThisComputer(state) ? NOT_AT_THIS_COMPUTER : null;
+
+/** Whether a command is offered at all where the page is: everything at that computer, all but what acts on its desktop elsewhere, and to a watcher only what looks. */
+export const offeredHere = (command: Pick<Command, 'id' | 'atThisComputerOnly'>, state: Pick<AppStore, 'here' | 'watching'>): boolean => notOffered(command, state) === null;
 
 /** Runs something that talks to the server, and shows why if it fails. */
 function attempt(work: Promise<unknown>, what: string): void {
@@ -368,6 +428,17 @@ export const COMMANDS: readonly Command[] = [
       const target = targetSession(state);
       const found = target ? state.app?.environments.find((e) => e.sessionId === target.id) : undefined;
       if (found) state.viewEnvironment(found.id);
+    },
+  },
+  {
+    id: 'changes.show',
+    title: 'What this terminal changed…',
+    description: 'Every branch a terminal was seen to work in, with the pull request of each, the files that differ from where it started there and the difference of each.',
+    group: 'Terminals',
+    available: (state) => targetSession(state) !== null,
+    run: (state) => {
+      const target = targetSession(state);
+      if (target) state.viewChanges(target.id);
     },
   },
   {
@@ -1088,11 +1159,12 @@ export const COMMANDS: readonly Command[] = [
     title: 'Close panels',
     description: 'Closes whatever panel is open; else returns the keyboard from a button to the canvas; else clears the selection.',
     group: 'Panels',
-    available: (state) => state.picker || state.page !== null || state.choosingAgentTools || state.viewingEnvironment !== null || state.inventoryFor !== null || state.historyView !== null || state.describing !== null || state.editingElement !== null || state.viewingRun !== null || state.startingRun !== null || state.editingWorkflow !== null || state.addingDevice || state.panel !== null || state.drawer !== null || state.selected !== null || onControl(),
+    available: (state) => state.picker || state.page !== null || state.choosingAgentTools || state.viewingEnvironment !== null || state.viewingChanges !== null || state.inventoryFor !== null || state.historyView !== null || state.describing !== null || state.editingElement !== null || state.viewingRun !== null || state.startingRun !== null || state.editingWorkflow !== null || state.addingDevice || state.panel !== null || state.drawer !== null || state.selected !== null || onControl(),
     run: (state) => {
       if (state.picker) state.setPicker(false);
       else if (state.choosingAgentTools) state.chooseAgentTools(false);
       else if (state.viewingEnvironment !== null) state.viewEnvironment(null);
+      else if (state.viewingChanges !== null) state.viewChanges(null);
       else if (state.inventoryFor !== null) state.showInventory(null);
       else if (state.historyView !== null) state.openHistory(null);
       else if (state.describing !== null) state.describe(null);
@@ -1123,8 +1195,9 @@ export function commandById(id: CommandId): Command {
 export function runCommand(id: CommandId): boolean {
   const state = useApp.getState();
   const command = commandById(id);
-  if (!offeredHere(command, state)) {
-    state.setNotice(NOT_AT_THIS_COMPUTER);
+  const why = notOffered(command, state);
+  if (why !== null) {
+    state.setNotice(why);
     return false;
   }
   if (!command.available(state)) return false;

@@ -18,9 +18,10 @@ export const WATCHER_SCOPES: readonly Scope[] = ['read', 'terminal:read'];
 /**
  * A watcher as `authorize` judges it: exactly a token that holds `WATCHER_SCOPES` and reaches every terminal, so that
  * everything decided about tokens (what no token may do, people only, what of a terminal is content) is decided
- * about a watcher by the same lines. There is no rule for a watcher anywhere else.
+ * about a watcher by the same lines. There is no rule for a watcher anywhere else. One limited to some projects is
+ * a token limited to them: it reaches nothing of another.
  */
-export const watcherPrincipal = (device: { id: string; name: string }): Principal => ({ kind: 'token', tokenId: device.id, name: device.name, scopes: WATCHER_SCOPES, reviewWorkflows: true, reach: { kind: 'all' }, watcher: { deviceId: device.id } });
+export const watcherPrincipal = (device: { id: string; name: string; projects?: ProjectReach }): Principal => ({ kind: 'token', tokenId: device.id, name: device.name, scopes: WATCHER_SCOPES, reviewWorkflows: true, projects: device.projects ?? { kind: 'all' }, reach: { kind: 'all' }, watcher: { deviceId: device.id } });
 
 /** Whether a caller is a watcher. */
 export const isWatcher = (principal: Principal | null | undefined): boolean => principal?.kind === 'token' && principal.watcher !== undefined;

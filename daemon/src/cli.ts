@@ -343,7 +343,7 @@ async function runHook(event: HookEvent): Promise<number> {
       if (action.do === 'agent') await client.reportAgent('claude-code', action.conversationId).catch(() => {});
       else if (action.do === 'check') {
         // The one thing a hook may print: what the server says the agent is to be told. A check that fails says nothing.
-        const answer = await client.check(action.event, action.again).catch(() => null);
+        const answer = await client.check(action.event, action.again, action.folder).catch(() => null);
         const out = answer ? hookOutput(action.event, answer) : null;
         if (out !== null) process.stdout.write(`${out}\n`);
         // The agent was asked to go on: it has not finished, and nothing more is reported of this stop.
@@ -956,8 +956,8 @@ async function main(): Promise<number> {
     }
 
     case 'note': {
-      const entry = await agentClient().appendNote(command.text);
-      console.log(entry ? 'Noted.' : 'Not kept.');
+      const entry = await agentClient().appendNote(command.text, command.decision ? 'decision' : undefined);
+      console.log(entry ? (command.decision ? 'Noted as a decision.' : 'Noted.') : 'Not kept.');
       return 0;
     }
 

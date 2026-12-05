@@ -153,8 +153,16 @@ export const Settings = z.object({
     .object({
       addresses: z.array(z.unknown()).max(20).catch([]).default([]).describe('HTTPS origins this server also answers under, through something on this computer that carries HTTPS to it. Read when the server starts.'),
       pages: z.array(z.unknown()).max(20).catch([]).default([]).describe('Origins of the pages of another Aubergine that may show this server. Read when the server starts.'),
+      directories: z
+        .array(z.unknown())
+        .max(5)
+        .catch([])
+        .default([])
+        .describe(
+          'Directories whose word lets a person into this server without a code made here: each `{ "name", "address", "keys", "role" }`, with the directory’s origin, the public keys it signs with, and the most such a person may do ("watcher", the default, or "owner"). Whoever holds a directory’s signing key can let anyone in with that role; with "owner" that is a shell on this computer. Read when the server starts.',
+        ),
     })
-    .catch({ addresses: [], pages: [] })
+    .catch({ addresses: [], pages: [], directories: [] })
     .prefault({})
     .describe('Reaching this server from another device or page. Written by hand only; a wrong entry is reported and skipped.'),
   /**

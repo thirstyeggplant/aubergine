@@ -34,7 +34,7 @@ const CLAUDE_EVENT: Record<HookEvent, string> = {
 const CLAUDE_MATCHER: Partial<Record<HookEvent, string>> = { tool: 'Bash' };
 
 /** A command that makes or changes a branch or a pull request. Only this is told from the command: nothing of it is sent or kept. */
-const CHANGES_BRANCH = /(^|[\s;&|(])(git\s+(checkout|switch|branch|push|worktree|merge|rebase|pull)\b|gh\s+pr\b|glab\s+mr\b)/;
+const CHANGES_BRANCH = /(^|[\s;&|(])(git\s+(checkout|switch|branch|commit|push|worktree|merge|rebase|pull)\b|gh\s+pr\b|glab\s+mr\b)/;
 
 /** Notifications that mean the agent is blocked on a person. Others (sign-in results and so on) are ignored. */
 const NEEDS_USER = new Set(['permission_prompt', 'idle_prompt', 'elicitation_dialog', 'elicitation_url_dialog', 'agent_needs_input']);
@@ -45,7 +45,7 @@ export type HookAction =
   | { do: 'attention'; state: AttentionState; message?: string }
   | { do: 'note'; kind: NoteEntry['kind']; text: string }
   /** A moment the server is told of, which answers with what the agent is to be told, if anything. */
-  | { do: 'check'; event: 'start' | 'stop' | 'tool'; again?: boolean };
+  | { do: 'check'; event: 'start' | 'stop' | 'tool'; again?: boolean; folder?: string };
 
 function text(value: unknown, limit: number): string {
   return typeof value === 'string' ? value.trim().slice(0, limit) : '';
@@ -71,7 +71,9 @@ function eventActions(event: HookEvent, data: Record<string, unknown>): HookActi
       return [{ do: 'check', event: 'start' }];
     case 'tool': {
       const input = (typeof data.tool_input === 'object' && data.tool_input !== null ? data.tool_input : {}) as Record<string, unknown>;
-      return CHANGES_BRANCH.test(text(input.command, 20_000)) ? [{ do: 'check', event: 'tool' }] : [];
+      // Where the command ran: the server looks there only if it is a checkout of the repository the terminal works in.
+      const folder = typeof data.cwd === 'string' && data.cwd.startsWith('/') && data.cwd.length <= 4096 ? data.cwd : null;
+      return CHANGES_BRANCH.test(text(input.command, 20_000)) ? [{ do: 'check', event: 'tool', ...(folder !== null ? { folder } : {}) }] : [];
     }
     case 'prompt': {
       const prompt = text(data.prompt, 20_000);

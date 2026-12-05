@@ -26,6 +26,7 @@ import {
 import { ActivityEntry, AgentToolsChoice, TokenView } from './tokens';
 import { CanvasChanges, ChangeEvent } from './events';
 import { Id } from './ids';
+import { DeviceName, PersonName } from './devices';
 import { FieldsInput } from './fields';
 import { Settings, ThemeSetting } from './settings';
 import { WebhookShown } from './webhooks';
@@ -112,6 +113,8 @@ export const paths = {
   outsideMove: '/api/v1/outside/move',
   /** POST `{ code }`: a browser at an outside address becomes a device. Needs no sign-in. */
   pair: '/auth/pair',
+  /** POST `{ statement, name }`: a linked page hands in a statement signed by a directory this server's owner named, and becomes a device. Needs no sign-in. */
+  vouch: '/auth/vouch',
   /** GET: the devices paired with this server. The owner's alone. */
   devices: '/api/v1/devices',
   /** DELETE: revoke a device. Its open sockets are closed at once. The owner's alone. */
@@ -505,6 +508,23 @@ export type ErrorResponse = z.infer<typeof ErrorResponse>;
 
 /* ---------- Events WebSocket (daemon → browser, JSON text frames) ---------- */
 
+/** How many tabs are said at most. */
+export const LOOKERS_MAX = 50;
+
+/** A signed-in tab that shows a canvas: which tabs are open, not that anyone is in front of one. */
+export const Looker = z.object({
+  canvasId: Id,
+  /** The device's name; null for a tab signed in at the server's own computer. */
+  device: DeviceName.nullable(),
+  /** Who that device is for, where the owner said. */
+  person: PersonName.nullable(),
+  /** A device that looks and changes nothing. */
+  watching: z.boolean(),
+  /** The tab this is told to. */
+  you: z.boolean(),
+});
+export type Looker = z.infer<typeof Looker>;
+
 export const EventsServerMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('hello'), protocolVersion: z.literal(PROTOCOL_VERSION) }),
   /** A change, with its number in this run of the server: one more than the change before it. */
@@ -513,6 +533,8 @@ export const EventsServerMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('show'), sessionId: Id }),
   /** Likewise: a request to switch to a canvas. */
   z.object({ type: z.literal('show-canvas'), canvasId: Id }),
+  /** Likewise not a change of state, and memory only: which signed-in tabs show which canvas now. Told to the owner's pages alone. */
+  z.object({ type: z.literal('looking'), lookers: z.array(Looker).max(LOOKERS_MAX) }),
   /** Likewise not a change of state: a rule of the owner's asks the open page to notify them. Nothing of it leaves the computer. */
   z.object({ type: z.literal('notify'), title: z.string().max(200), body: z.string().max(600) }),
 ]);

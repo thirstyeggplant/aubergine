@@ -3,7 +3,7 @@ import type { NoteEntry } from '@aubergine/shared';
 import { api } from './api';
 import { useApp } from './store';
 import { WithLinks, hasAddress } from './links/LinkChip';
-import { logDays } from './note-log';
+import { logDays, whoWords } from './note-log';
 
 const SAVE_DELAY_MS = 500;
 const noEntries: NoteEntry[] = [];
@@ -37,6 +37,8 @@ export function NotePanel({
   const withSummary = parts !== 'log';
   const withLog = parts !== 'summary';
   const saved = useApp((s) => s.app?.sessions.find((x) => x.id === sessionId)?.note ?? '');
+  // A watcher reads the note and adds nothing to its log.
+  const watching = useApp((s) => s.watching);
   const [text, setText] = useState(saved);
   // Nothing is said until the summary was changed here: then whether that change is saved.
   const [status, setStatus] = useState<'saved' | 'unsaved' | 'failed' | null>(null);
@@ -133,7 +135,7 @@ export function NotePanel({
     const edges = element.offsetHeight - element.clientHeight;
     element.style.height = `${Math.max(element.scrollHeight + edges, embedded ? readHeight.current : 0)}px`;
   }, [text, editing, embedded, adding, reading]);
-  const who = (entry: NoteEntry): string => (entry.kind === 'prompt' ? 'you asked' : entry.author === 'agent' ? 'agent' : 'you');
+  const who = (entry: NoteEntry): string => whoWords(entry);
   // The time of day of an entry: its day is the heading it stands under.
   const when = (at: string): string => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const days = withLog ? logDays(log, new Date()) : [];
@@ -268,6 +270,7 @@ export function NotePanel({
           <div ref={logEnd} className="note-log-end" />
         </div>
         {/* Where the log is added to: under its last entry, and kept in view at the foot while the log is longer than its room. */}
+        {!watching && (
         <div className="note-add-row">
         {adding ? (
           <input
@@ -301,6 +304,7 @@ export function NotePanel({
           </button>
         )}
         </div>
+        )}
       </div>
       )}
     </aside>

@@ -423,6 +423,7 @@ describe.runIf(ZSH)('aubergine mcp, through the protocol', () => {
       await until('the new shell', async () => (await runtime.snapshot(startedSession.data.sessionId)).includes('ready>'));
       await ok('session_move', { session: 'made by a tool', canvas: 'Second' });
       expect(hub.state.canvases.find((c) => c.id === second.id)?.layout.nodes.map((n) => n.sessionId)).toContain(startedSession.data.sessionId);
+      await ok('session_group', { session: 'made by a tool', group: 'Made by tools' });
       await ok('session_park', { session: 'made by a tool' });
       expect(hub.state.sessions.find((s) => s.id === startedSession.data.sessionId)?.state).toBe('parked');
       await ok('session_group', { session: 'made by a tool', group: 'made up', color: 'teal' });

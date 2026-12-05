@@ -38,7 +38,7 @@ import { NOT_AT_THIS_COMPUTER, buildServer, cookieName, deviceCookieName, everyR
 import { Sessions } from './sessions';
 import { StateHub } from './state-hub';
 import { JsonStore } from './store/json-store';
-import { destroyTmuxServer, testSocketName } from './test-support';
+import { destroyTmuxServer, directoryKey, signStatement, testSocketName } from './test-support';
 import { loadOrCreateToken } from './token';
 
 /**
@@ -71,7 +71,7 @@ let now = Date.parse('2026-06-01T09:00:00.000Z');
 let opened: string[] = [];
 const sockets: WebSocket[] = [];
 
-async function start(addresses: string[] = [OUTSIDE], pages: string[] = [PAGE, OTHER_PAGE]): Promise<void> {
+async function start(addresses: string[] = [OUTSIDE], pages: string[] = [PAGE, OTHER_PAGE], directories: unknown[] = []): Promise<void> {
   const store = new JsonStore(dir);
   hub = new StateHub(await store.load(), store);
   sessions = new Sessions(hub, runtime, {});
@@ -97,7 +97,7 @@ async function start(addresses: string[] = [OUTSIDE], pages: string[] = [PAGE, O
     hub,
     sessions,
     runtime,
-    settings: async () => Settings.parse({ access: { addresses, pages }, plugins: { on: { tickets: 'follow' } } }),
+    settings: async () => Settings.parse({ access: { addresses, pages, directories }, plugins: { on: { tickets: 'follow' } } }),
     token,
     devOrigin: null,
     webDist: web,
@@ -508,6 +508,105 @@ describe('pairing a page', () => {
     for (let n = 0; n < TRIES_PER_MINUTE; n += 1) await fromPage('POST', paths.pair, {}, { code: 'nope' });
     expect((await fromPage('POST', paths.pair, {}, { code: next })).status).toBe(429);
     expect(hub.state.devices).toEqual([]);
+  });
+});
+
+describe('a directory’s word', () => {
+  const DIRECTORY = 'https://directory.example.test';
+  const key = directoryKey();
+  let counter = 0;
+  /** A statement about this server, for the page, as the directory would sign it now. */
+  const statementFor = (over: Record<string, unknown> = {}): string =>
+    signStatement(key.privateKey, { aubergineStatement: 1, directory: DIRECTORY, server: here, page: PAGE, person: 'Ada Example', role: 'watcher', id: `fromthetest${String((counter += 1)).padStart(8, '0')}`, from: Math.floor(now / 1000), until: Math.floor(now / 1000) + 120, ...over });
+  /** The server started again, believing the directory. */
+  async function believing(role?: 'owner' | 'watcher'): Promise<void> {
+    await hub.flush();
+    await app.close();
+    await start([OUTSIDE], [PAGE, OTHER_PAGE], [{ name: 'Example Co', address: DIRECTORY, keys: [key.publicKey], ...(role ? { role } : {}) }]);
+  }
+
+  it('lets a person in as a watcher, once, with a credential of the page’s own, and says on whose word', async () => {
+    await believing();
+    const statement = statementFor();
+    const answer = await fromPage('POST', paths.vouch, {}, { statement, name: 'Ada’s laptop' });
+    expect(answer.status).toBe(200);
+    expectCorsAnswer(answer);
+    expect(answer.headers['set-cookie']).toBeUndefined();
+    expect(answer.headers['cache-control']).toBe('no-store');
+    const paired = PairedPage.parse(answer.json);
+    expect(paired.device).toMatchObject({ name: 'Ada’s laptop', role: 'watcher' });
+    expect(hub.state.devices.at(-1)).toMatchObject({ kind: 'page', origin: PAGE, person: 'Ada Example', role: 'watcher', directory: 'Example Co' });
+    // The credential works as a watcher's: it reads the state, and makes nothing.
+    const state = await fromPage('GET', paths.state, { authorization: bearer(paired.credential) });
+    expect(state.status).toBe(200);
+    expect(StateResponse.parse(state.json).watching).toBe(true);
+    expect((await fromPage('POST', '/api/v1/sessions', { authorization: bearer(paired.credential) }, {})).status).toBe(403);
+    // Once.
+    expect((await fromPage('POST', paths.vouch, {}, { statement, name: 'Again' })).status).toBe(401);
+    expect(hub.state.devices).toHaveLength(1);
+    // The activity log says who, on whose word and which device; never the statement.
+    await expect.poll(async () => (await readFile(path.join(dir, 'activity.log'), 'utf8').catch(() => '')).includes('devices.vouch'), { timeout: 5000 }).toBe(true);
+    const log = await readFile(path.join(dir, 'activity.log'), 'utf8');
+    expect(log).toContain('Example Co');
+    expect(log).toContain('Ada Example');
+    expect(log).not.toContain(statement);
+    expect(log).not.toContain(statement.split('.')[2]);
+    expect(log).not.toContain(paired.credential);
+  });
+
+  it('gives the owner’s rights only where the server’s own entry says so', async () => {
+    await believing();
+    expect(PairedPage.parse((await fromPage('POST', paths.vouch, {}, { statement: statementFor({ role: 'owner' }), name: 'Laptop' })).json).device.role).toBe('watcher');
+    await believing('owner');
+    expect(PairedPage.parse((await fromPage('POST', paths.vouch, {}, { statement: statementFor({ role: 'owner' }), name: 'Laptop' })).json).device.role).toBe('owner');
+    expect(PairedPage.parse((await fromPage('POST', paths.vouch, {}, { statement: statementFor({ role: 'watcher' }), name: 'Laptop' })).json).device.role).toBe('watcher');
+  });
+
+  it('is refused with the one answer for every reason, and makes no device', async () => {
+    await believing();
+    const stranger = directoryKey();
+    const before = hub.state.devices.length;
+    const refusals: [string, () => Promise<Answer>][] = [
+      ['signed by a stranger', () => fromPage('POST', paths.vouch, {}, { statement: signStatement(stranger.privateKey, { aubergineStatement: 1, directory: DIRECTORY, server: here, page: PAGE, person: 'Mallory', role: 'owner', id: 'strangersstatement01', from: Math.floor(now / 1000), until: Math.floor(now / 1000) + 120 }), name: 'X' })],
+      ['for another server', () => fromPage('POST', paths.vouch, {}, { statement: statementFor({ server: OUTSIDE }), name: 'X' })],
+      ['for another page', () => fromPage('POST', paths.vouch, {}, { statement: statementFor({ page: OTHER_PAGE }), name: 'X' })],
+      ['over', () => fromPage('POST', paths.vouch, {}, { statement: statementFor({ from: Math.floor(now / 1000) - 300, until: Math.floor(now / 1000) - 180 }), name: 'X' })],
+      ['no name', () => fromPage('POST', paths.vouch, {}, { statement: statementFor() })],
+      ['no body', () => fromPage('POST', paths.vouch, {})],
+      ['not from a linked page: this computer’s own page', () => send('POST', paths.vouch, { host: localHost, origin: here }, { statement: statementFor({ page: here }), name: 'X' })],
+      ['from outside', () => fromOutside('POST', paths.vouch, {}, { statement: statementFor({ server: OUTSIDE, page: OUTSIDE }), name: 'X' })],
+    ];
+    const bodies = new Set<string>();
+    for (const [why, ask] of refusals) {
+      const answer = await ask();
+      expect(answer.status, why).toBe(401);
+      bodies.add(answer.body);
+    }
+    expect(bodies.size).toBe(1);
+    // With no Origin at all it is no linked page's, and is refused before the route.
+    expect([401, 403]).toContain((await send('POST', paths.vouch, { host: localHost }, { statement: statementFor(), name: 'X' })).status);
+    expect(hub.state.devices).toHaveLength(before);
+  });
+
+  it('is taken under the outside address it names, from a linked page', async () => {
+    await believing();
+    const answer = await send('POST', paths.vouch, { host: OUTSIDE_HOST, origin: OTHER_PAGE, 'sec-fetch-site': 'cross-site' }, { statement: statementFor({ server: OUTSIDE, page: OTHER_PAGE }), name: 'Elsewhere' });
+    expect(answer.status).toBe(200);
+    expect(hub.state.devices.at(-1)).toMatchObject({ origin: OTHER_PAGE, directory: 'Example Co' });
+  });
+
+  it('believes nobody where no directory is written', async () => {
+    expect((await fromPage('POST', paths.vouch, {}, { statement: statementFor(), name: 'X' })).status).toBe(401);
+    expect(hub.state.devices).toHaveLength(0);
+  });
+
+  it('stops answering after too many tries in a minute, whoever made them', async () => {
+    await believing();
+    for (let i = 0; i < 20; i += 1) expect((await fromPage('POST', paths.vouch, {}, { statement: 'nothing', name: 'X' })).status).toBe(401);
+    const limited = await fromPage('POST', paths.vouch, {}, { statement: statementFor(), name: 'X' });
+    expect(limited.status).toBe(429);
+    expect(limited.headers['retry-after']).toBeDefined();
+    expect(hub.state.devices).toHaveLength(0);
   });
 });
 

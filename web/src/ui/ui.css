@@ -4391,3 +4391,24 @@ div.note-summary-read {
   font-size: var(--font-body);
   font-weight: var(--weight-strong);
 }
+
+/* What a terminal changed: the chip piece, with its added lines in the ok color and its removed lines in the danger
+   color, each said with its sign as well. On a row of the list it is words that can be pressed, not a pill. */
+.changes-badge .changes-added {
+  color: var(--ok-text);
+}
+.changes-badge .changes-removed {
+  color: var(--danger-text);
+}
+.changes-badge .changes-requests {
+  color: var(--text-muted);
+}
+.list-row button.copy-chip.changes-badge.is-row,
+.list-row button.copy-chip.changes-badge.is-row:hover:not(:disabled) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.list-row button.copy-chip.changes-badge.is-row:hover {
+  text-decoration: underline;
+}

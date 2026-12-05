@@ -169,6 +169,8 @@ export function Details({ id, onClose, standalone = false, noteElsewhere = false
   // On its messages where those were asked for, or are what it waits with; on its log otherwise.
   const asked = useApp((s) => (s.drawer?.id === id ? s.drawer.part : undefined));
   const [chosen, setChosen] = useState<'note' | 'messages' | 'type'>(asked === 'messages' ? 'messages' : 'note');
+  // A watcher types nothing: the tab is left out.
+  const watching = useApp((s) => s.watching);
   useEffect(() => {
     if (asked === 'messages') setChosen('messages');
   }, [asked]);
@@ -270,7 +272,7 @@ export function Details({ id, onClose, standalone = false, noteElsewhere = false
             tabs={[
               { value: 'note', label: `Log${tab !== 'note' && unseen > 0 ? ` ${unseen}` : ''}`, testid: 'details-tab-note' },
               { value: 'messages', label: `Messages${forOwner > 0 ? ` ${forOwner}` : ''}`, testid: 'details-tab-messages' },
-              ...(standalone ? [] : [{ value: 'type' as const, label: 'Type', testid: 'details-tab-type' }]),
+              ...(standalone || watching ? [] : [{ value: 'type' as const, label: 'Type', testid: 'details-tab-type' }]),
             ]}
           />
         </div>

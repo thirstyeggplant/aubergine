@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { createHmac } from 'node:crypto';
+import { createHmac, sign as signWith } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { e2e, second } from '../playwright.config';
+import { e2e, second, standInDirectory } from '../playwright.config';
 import { ATTRIBUTE_HOOKS, PART_NAMES } from '../shared/src/hooks';
 
 const repoRoot = path.resolve(e2e.dataDir, '..');
@@ -2029,7 +2029,7 @@ test('the side panel shows one section at a time with all of its height, says ho
   await expect(page.getByTestId('panel-switcher-count')).not.toHaveText('0');
   await head.click();
   const menu = page.getByTestId('panel-menu');
-  expect(await menu.getByTestId('panel-tab').evaluateAll((all) => all.map((t) => (t as HTMLElement).dataset.section))).toEqual(['terminals', 'for-you', 'workflows', 'copies', 'messages']);
+  expect(await menu.getByTestId('panel-tab').evaluateAll((all) => all.map((t) => (t as HTMLElement).dataset.section))).toEqual(['terminals', 'for-you', 'workflows', 'copies', 'messages', 'log']);
   // The terminals come first and are what shows: their line is the one marked.
   await expect(menu.locator('[data-section="terminals"]')).toHaveAttribute('aria-checked', 'true');
   await page.keyboard.press('Escape');
@@ -2041,10 +2041,10 @@ test('the side panel shows one section at a time with all of its height, says ho
   ] as const) {
     await page.setViewportSize({ width, height });
     if (process.env.PANEL_SHOT) await page.screenshot({ path: process.env.PANEL_SHOT + '-' + String(width) + '.png' });
-    for (const id of ['terminals', 'for-you', 'workflows', 'copies', 'messages']) {
+    for (const id of ['terminals', 'for-you', 'workflows', 'copies', 'messages', 'log']) {
       await showSection(page, id);
       // The head says which one shows.
-      await expect(page.getByTestId('panel-switcher-name')).toHaveText({ terminals: 'Terminals', 'for-you': 'For you', workflows: 'Runs', copies: 'Working copies', messages: 'Messages' }[id] ?? '');
+      await expect(page.getByTestId('panel-switcher-name')).toHaveText({ terminals: 'Terminals', 'for-you': 'For you', workflows: 'Runs', copies: 'Working copies', messages: 'Messages', log: 'Log' }[id] ?? '');
       // One section, and it reaches the bottom of the panel: nothing is squeezed and nothing is cut off.
       const measured = await page.evaluate(() => {
         const panel = document.querySelector('[data-testid="side-panel"]') as HTMLElement;
@@ -2105,8 +2105,8 @@ test('the side panel shows one section at a time with all of its height, says ho
     ['layout-flat-typed', 'menuitemradio', 'Flat, last typed in'],
     ['layout-flat-name', 'menuitemradio', 'Flat, by name'],
   ]);
-  // "One line per terminal" comes after them.
-  expect((await menuLines()).slice(-7)).toEqual([...layoutLines, 'list-density']);
+  // "One line per terminal" comes after them, and then the line that puts a canvas's terminals back in its own order.
+  expect((await menuLines()).slice(-8)).toEqual([...layoutLines, 'list-density', 'list-order-reset']);
   await expect(checkedLayout).toHaveCount(1);
   await expect(checkedLayout).toHaveAttribute('data-testid', 'layout-canvas');
   const linesBefore = await menuLines();
@@ -2746,6 +2746,114 @@ test("working copies: two terminals on one repository change the same file apart
   } finally {
     rmSync(repo, { recursive: true, force: true });
     rmSync(elsewhere, { recursive: true, force: true });
+  }
+});
+
+test('what a terminal changed: a badge with the lines added and removed, a place for each branch it worked in with its pull request, and the difference of each file', async ({ page }) => {
+  const { execFileSync } = await import('node:child_process');
+  const { realpathSync } = await import('node:fs');
+  const repo = realpathSync(mkdtempSync(path.join(tmpdir(), 'aubergine-e2e-changes-')));
+  const git = (...args: string[]): string =>
+    execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: process.env.PATH ?? '', HOME: repo, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null', GIT_AUTHOR_NAME: 'An Owner', GIT_AUTHOR_EMAIL: 'owner@example.invalid', GIT_COMMITTER_NAME: 'An Owner', GIT_COMMITTER_EMAIL: 'owner@example.invalid' } }).trim();
+  writeFileSync(path.join(repo, 'retry.js'), 'export const tries = 3;\n');
+  git('init', '--quiet', '--initial-branch=main');
+  git('add', '-A');
+  git('commit', '--quiet', '-m', 'First');
+  // What the stand-in for the pull request tool reads is the test's own file, and no part of the work.
+  writeFileSync(path.join(repo, '.git', 'info', 'exclude'), '.stand-in-pull-request.json\n');
+  const pullRequest = (number: number, title: string): void => writeFileSync(path.join(repo, '.stand-in-pull-request.json'), JSON.stringify({ number, url: `https://github.com/acme/shop/pull/${number}`, title, state: 'OPEN', isDraft: false }));
+
+  try {
+    const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+    await page.goto(`/auth?token=${token}`);
+    await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+    const origin = new URL(page.url()).origin;
+    await page.getByRole('button', { name: 'New canvas' }).click();
+    const node = page.getByTestId('terminal-node');
+    await expect(node).toHaveCount(0);
+    await page.getByTestId('toolbar-new-more').click();
+    await page.getByTestId('toolbar-new-in').click();
+    const dialog = page.getByTestId('start-dialog');
+    await dialog.getByTestId('where-folder').fill(repo);
+    await dialog.getByTestId('start-name').fill('changer');
+    await dialog.getByTestId('start-go').click();
+    await expect(dialog).toHaveCount(0);
+    await expect(node).toHaveCount(1);
+    const row = page.getByTestId('list-row').filter({ has: page.getByTestId('list-name').getByText('changer', { exact: true }) });
+    const id = (await row.getAttribute('data-session')) ?? '';
+    const inTerminal = async (command: string): Promise<string> => {
+      const answer = await page.request.post(`/v1/sessions/${id}/run`, { headers: { origin }, data: { command, timeoutSeconds: 30 } });
+      expect(answer.status()).toBe(200);
+      return ((await answer.json()) as { output: string }).output;
+    };
+    await expect.poll(async () => inTerminal('pwd'), { timeout: 30_000 }).toContain(repo);
+    // The terminal was looked at when it was made: where it started is known before anything is changed.
+    await expect.poll(async () => ((await (await page.request.get(`/v1/sessions/${id}/changes`, { headers: { origin } })).json()) as { places: unknown[] }).places.length, { timeout: 30_000 }).toBe(1);
+    // Nothing differs yet, so nothing is said: no badge on the terminal or on its row.
+    await expect(node.getByTestId('changes-badge')).toHaveCount(0);
+    await expect(row.getByTestId('changes-badge')).toHaveCount(0);
+
+    // What an agent would do: a branch, a changed file in a commit, and a new file in none.
+    await inTerminal(`git checkout -q -b fix-retry && printf 'export const tries = 5;\\nexport const wait = 100;\\n' > retry.js && git -c user.name=One -c user.email=one@example.invalid commit -qam "Five tries" && printf 'a\\nb\\n' > notes.txt && echo written`);
+    // The badge comes by itself, once the command has ended: on the terminal's title and on its row.
+    const badge = node.getByTestId('changes-badge');
+    await expect(badge).toHaveAttribute('data-added', '4', { timeout: 30_000 });
+    await expect(badge).toHaveAttribute('data-removed', '1');
+    await expect(badge).toHaveAttribute('data-files', '2');
+    await expect(badge).toContainText('+4');
+    await expect(badge).toContainText('−1');
+    await expect(badge).toHaveAttribute('title', /\+4 −1 in 2 files · 1 not committed/);
+    await expect(row.getByTestId('changes-badge')).toContainText('+4');
+
+    // Pressed: the branch, its pull request as the tool tells it, the files, and each difference as text.
+    pullRequest(41, 'Five tries');
+    await badge.click();
+    const panel = page.getByTestId('changes-panel');
+    await expect(panel).toBeVisible();
+    const places = panel.getByTestId('changes-place');
+    await expect(places).toHaveCount(1);
+    await expect(places.first()).toHaveAttribute('data-branch', 'fix-retry');
+    await expect(places.first().getByTestId('changes-counts')).toContainText('+4 −1 in 2 files, 1 commit, 1 not committed');
+    await expect(places.first().getByTestId('changes-pull-request')).toContainText('PR 41');
+    await expect(places.first().getByTestId('changes-file')).toHaveText([/notes\.txt.*\+2.*not committed/, /retry\.js.*\+2 −1/]);
+    await places.first().getByTestId('changes-file').filter({ hasText: 'retry.js' }).click();
+    await expect(panel.getByTestId('difference-text')).toContainText('-export const tries = 3;');
+    await expect(panel.getByTestId('difference-text')).toContainText('+export const wait = 100;');
+    await places.first().getByTestId('changes-file').filter({ hasText: 'notes.txt' }).click();
+    await expect(panel.getByTestId('difference-text')).toContainText('+b');
+    expect(await measureLook(page), 'what a terminal changed').toEqual([]);
+    expect(await onTop(page, 'changes-panel'), 'what a terminal changed is on top').toBe(true);
+    // Escape closes it, from the keyboard.
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(badge).toHaveAttribute('data-pull-requests', '1');
+    await expect(badge).toContainText('PR 41');
+
+    // The agent goes on to a second branch from main, with a pull request of its own: the terminal has both.
+    await inTerminal(`git stash -q -u && git checkout -q main && git checkout -q -b add-docs && printf 'docs\\n' > docs.md && git add docs.md && git -c user.name=One -c user.email=one@example.invalid commit -qm "Docs" && echo second`);
+    pullRequest(42, 'Docs');
+    await expect(badge).toHaveAttribute('data-added', '3', { timeout: 30_000 });
+    await badge.click();
+    await expect(places).toHaveCount(2);
+    await expect(places.nth(0)).toHaveAttribute('data-branch', 'fix-retry');
+    await expect(places.nth(0)).toHaveAttribute('data-current', 'false');
+    await expect(places.nth(0).getByTestId('changes-pull-request')).toContainText('PR 41');
+    await expect(places.nth(0).getByTestId('changes-file')).toHaveText([/retry\.js/]);
+    await expect(places.nth(1)).toHaveAttribute('data-branch', 'add-docs');
+    await expect(places.nth(1)).toHaveAttribute('data-current', 'true');
+    await expect(places.nth(1).getByTestId('changes-pull-request')).toContainText('PR 42');
+    // A branch that is not checked out is read from what it holds.
+    await places.nth(0).getByTestId('changes-file').first().click();
+    await expect(panel.getByTestId('difference-text')).toContainText('+export const tries = 5;');
+    await panel.getByTestId('changes-close').click();
+    await expect(panel).toHaveCount(0);
+    await expect(badge).toHaveAttribute('data-pull-requests', '2');
+    await expect(badge).toContainText('2 PRs');
+    await expect(badge).toHaveAttribute('title', /on 2 branches · 2 pull requests/);
+    // Reading never moved the checkout: it is where the agent left it.
+    expect(git('symbolic-ref', '--short', 'HEAD')).toBe('add-docs');
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
   }
 });
 
@@ -3712,7 +3820,7 @@ test('one look: the canvas page and every screen use the two control heights (an
   await page.keyboard.press('Escape');
 
   // The side panel's other parts.
-  for (const id of ['terminals', 'for-you', 'workflows', 'copies', 'messages']) {
+  for (const id of ['terminals', 'for-you', 'workflows', 'copies', 'messages', 'log']) {
     await showSection(page, id);
     expect(await measureLook(page), `panel part ${id}`).toEqual([]);
   }
@@ -3759,7 +3867,7 @@ test('simpler surfaces: the list starts near the top, a name is not cut, one pri
   await expect(node.getByRole('menuitem', { name: /^Park / })).toHaveCount(0);
   await reached(page.getByTestId('tabbar-new-more'), ['tabbar-new-here', 'tabbar-new-tab'], page.getByTestId('tabbar-new-menu'));
   await reached(page.getByTestId('list-more'), ['scope-this', 'scope-all', 'waiting', 'busy', 'unread', 'layout-canvas', 'layout-flat-canvas', 'layout-flat-updated', 'layout-flat-typed', 'layout-flat-name', 'list-density'], page.getByTestId('list-more-filters'));
-  await reached(page.getByTestId('panel-switcher'), ['terminals', 'for-you', 'workflows', 'copies', 'messages'], page.getByTestId('panel-menu'));
+  await reached(page.getByTestId('panel-switcher'), ['terminals', 'for-you', 'workflows', 'copies', 'messages', 'log'], page.getByTestId('panel-menu'));
   await reached(page.getByTestId('tab-more'), ['tab-rename', 'tab-messaging'], page.getByTestId('tab-menu'));
   await reached(page.getByTestId('row-more'), ['row-open-desktop'], page.getByTestId('list-row'));
 
@@ -6277,7 +6385,7 @@ test('tabs and panel: a new browser has the panel folded to a rail, the bar of t
   await head.click();
   const menu = fresh.getByTestId('panel-menu');
   const lines = await menu.locator('[role="menuitemradio"]').evaluateAll((all) => all.map((line) => ({ id: line.getAttribute('data-section'), says: (line.querySelector('small')?.textContent ?? '').length > 10, checked: line.getAttribute('aria-checked') })));
-  expect(lines.map((line) => line.id)).toEqual(['terminals', 'for-you', 'workflows', 'copies', 'messages']);
+  expect(lines.map((line) => line.id)).toEqual(['terminals', 'for-you', 'workflows', 'copies', 'messages', 'log']);
   expect(lines.every((line) => line.says)).toBe(true);
   expect(lines.filter((line) => line.checked === 'true').map((line) => line.id)).toEqual(['terminals']);
   await expect(menu.locator('[data-section="terminals"]').getByTestId('section-count')).toHaveText('2');
@@ -7845,6 +7953,25 @@ test('two servers in one page: a server is linked with a code from its own comma
   // Its own Settings say what they are about.
   await page.getByTestId('toolbar-settings').click();
   await expect(page.getByTestId('settings-server')).toContainText('“Cloud” at 127.0.0.1:');
+  // Who this page's device there is for is written again in its row, and that server's own list says so.
+  const deviceRow = page.getByTestId('settings-devices').getByTestId('device-row');
+  await expect(deviceRow).toHaveCount(1);
+  await deviceRow.getByTestId('device-for').click();
+  await expect(deviceRow.getByTestId('device-for-field')).toBeFocused();
+  await page.keyboard.type('Ada Example');
+  await page.keyboard.press('Enter');
+  await expect(deviceRow.getByTestId('device-for-form')).toHaveCount(0);
+  await expect(deviceRow).toContainText('Ada Example');
+  expect(atSecond('device', 'list')).toContain('Ada Example');
+  // Emptied, nobody is named again; Escape in the field leaves it and keeps Settings open.
+  await deviceRow.getByTestId('device-for').click();
+  await deviceRow.getByTestId('device-for-field').fill('');
+  await deviceRow.getByTestId('device-for-save').click();
+  await expect(deviceRow).not.toContainText('Ada Example');
+  await deviceRow.getByTestId('device-for').click();
+  await page.keyboard.press('Escape');
+  await expect(deviceRow.getByTestId('device-for-form')).toHaveCount(0);
+  await expect(page.getByTestId('settings-server')).toBeVisible();
   await page.getByTestId('settings-close').click();
 
   // The menu: the server shown first, under its label; this page's own server after it, with its projects.
@@ -8716,6 +8843,130 @@ test('groups of terminals: a terminal is put into a group from its title with th
   await expect(nodes).toHaveCount(3);
 });
 
+test('a directory’s word: signed in to a directory, a server that believes it is linked without a code, as a watcher, and a word it does not believe is refused', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+  await page.goto(`/auth?token=${token}`);
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+  const origin = new URL(page.url()).origin;
+  const secondOrigin = `http://127.0.0.1:${second.port}`;
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  // Every request, to see where the directory's token and the statement go.
+  const seen: Promise<{ url: string; headers: Record<string, string>; body: string }>[] = [];
+  page.on('request', (request) => seen.push(request.allHeaders().then((headers) => ({ url: request.url(), headers, body: request.postData() ?? '' }))));
+
+  // The stand-in directory: it asks who you are, lists the second server, and gives statements signed with the
+  // run's key, which the second server's settings name. All of it is served by this test.
+  const directoryAt = `${standInDirectory.address}/aubergine-directory.json`;
+  const vouchesAt = `${standInDirectory.address}/vouch`;
+  const directoryToken = 'made-up-directory-token-9876543210';
+  const cors = { 'access-control-allow-origin': origin, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST' };
+  const b64 = (text: string | Buffer): string => Buffer.from(text).toString('base64url');
+  let counter = 0;
+  /** How the directory answers the next ask for a statement. */
+  let answers: 'signed' | 'by-a-stranger' | 'not-a-member' = 'by-a-stranger';
+  const statements: string[] = [];
+  await context.route(directoryAt, (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (request.headers().authorization === `Bearer ${directoryToken}`) {
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ aubergineDirectory: 1, name: 'Signed Works', vouches: vouchesAt, servers: [{ label: 'Cloud by word', address: secondOrigin, organization: 'Payments' }] }) });
+    }
+    return route.fulfill({ status: 401, contentType: 'application/json', headers: cors, body: JSON.stringify({ aubergineDirectory: 1, signIn: `${standInDirectory.address}/sign-in` }) });
+  });
+  await context.route(`${standInDirectory.address}/sign-in**`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: `<!doctype html><title>Sign in</title><script>
+        const asked = new URL(location.href).searchParams;
+        opener.postMessage({ aubergineDirectory: 1, request: asked.get('request'), token: '${directoryToken}' }, asked.get('page'));
+      </script>`,
+    }),
+  );
+  await context.route(vouchesAt, (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (request.headers().authorization !== `Bearer ${directoryToken}`) return route.fulfill({ status: 401, contentType: 'application/json', headers: cors, body: JSON.stringify({ aubergineDirectory: 1, signIn: `${standInDirectory.address}/sign-in` }) });
+    if (answers === 'not-a-member') return route.fulfill({ status: 403, contentType: 'application/json', headers: cors, body: JSON.stringify({ aubergineDirectory: 1 }) });
+    const asked = JSON.parse(request.postData() ?? '{}') as { server: string; page: string };
+    const now = Math.floor(Date.now() / 1000);
+    const body = b64(JSON.stringify({ aubergineStatement: 1, directory: standInDirectory.address, server: asked.server, page: asked.page, person: 'Ada Example', role: 'owner', id: `fromthebrowsertest${String((counter += 1)).padStart(4, '0')}`, from: now - 5, until: now + 110 }));
+    // A stranger's key signs other bytes: here, the right key over text the server does not check against.
+    const signed = answers === 'signed' ? `aubergine-statement.v1.${body}` : `not-what-is-signed.${body}`;
+    const statement = `v1.${body}.${b64(signWith(null, Buffer.from(signed, 'ascii'), standInDirectory.privateKey))}`;
+    statements.push(statement);
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ aubergineDirectory: 1, statement }) });
+  });
+
+  await page.getByTestId('project-switcher').click();
+  await page.getByTestId('project-menu').getByTestId('server-link').click();
+  const dialog = page.getByTestId('link-server-dialog');
+  await dialog.getByTestId('link-directory-add').click();
+  await dialog.getByTestId('link-directory-address').fill(directoryAt);
+  await dialog.getByTestId('link-directory-address').press('Enter');
+  const listed = dialog.getByTestId('link-directory');
+  // Not signed in: nothing is listed, so nothing is offered.
+  await expect(listed.getByTestId('link-directory-asks')).toBeVisible();
+  await expect(dialog.getByTestId('link-directory-on-word')).toHaveCount(0);
+  await listed.getByTestId('link-directory-sign-in').click();
+  await expect(listed.getByTestId('link-directory-server')).toHaveText(/Cloud by word/);
+  const onWord = listed.getByTestId('link-directory-on-word');
+  await expect(onWord).toHaveText('Link without a code');
+  expect(await page.evaluate(() => document.querySelectorAll('[data-testid="link-server-dialog"] button.primary').length)).toBe(1);
+  expect(await measureLook(page)).toEqual([]);
+
+  // The directory does not vouch for this person there: its own refusal, as a sentence, and nothing is linked.
+  answers = 'not-a-member';
+  await onWord.click();
+  await expect(listed.getByTestId('link-directory-word-said')).toContainText('does not vouch for you at that server');
+  // A statement the server cannot check against the key its owner wrote: the server's one refusal, as a sentence.
+  answers = 'by-a-stranger';
+  await onWord.click();
+  await expect(listed.getByTestId('link-directory-word-said')).toContainText('did not take signed.example.test’s word');
+  expect(await page.evaluate(() => localStorage.getItem('aubergine.servers'))).toBeNull();
+  expect(atSecond('device', 'list')).not.toContain('Ada Example');
+
+  // Signed with the key the second server's settings name: linked, with no code, and shown.
+  answers = 'signed';
+  await onWord.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/s\/[a-z0-9]{8}\//);
+  // The directory asked for the owner's rights; that server's entry gives a watcher's, and no more.
+  await expect(page.getByTestId('watching')).toBeVisible();
+  const devices = atSecond('device', 'list');
+  expect(devices).toMatch(/Linked page +Ada Example +page \S+, watcher +active/);
+  expect(errors).toEqual([]);
+
+  // Where things went: the directory's token to the directory alone, each statement to that server alone, and
+  // neither into anything this browser keeps.
+  const all = await Promise.all(seen);
+  for (const request of all) {
+    const carriesToken = JSON.stringify([request.url, request.headers, request.body]).includes(directoryToken);
+    if (carriesToken) expect(new URL(request.url).origin, request.url).toBe(standInDirectory.address);
+    for (const statement of statements) {
+      if (JSON.stringify([request.url, request.headers, request.body]).includes(statement)) expect(`${new URL(request.url).origin}${new URL(request.url).pathname}`, request.url).toBe(`${secondOrigin}/auth/vouch`);
+    }
+    // The page's own server is told nothing of the directory or the server linked.
+    if (new URL(request.url).origin === origin) expect(JSON.stringify([request.url, request.body])).not.toContain('signed.example.test');
+  }
+  const kept = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, location.href]));
+  expect(kept).not.toContain(directoryToken);
+  for (const statement of statements) expect(kept).not.toContain(statement);
+  // The statement that was taken is taken once: handed in again from the page, it is refused.
+  const again = await page.evaluate(async ([address, statement]) => (await fetch(`${address}/auth/vouch`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ statement, name: 'Again' }), credentials: 'omit' })).status, [secondOrigin, statements.at(-1) as string]);
+  expect(again).toBe(401);
+
+  // Unlinked, and the directory removed: the device there is revoked.
+  await page.getByTestId('project-switcher').click();
+  await page.getByTestId('project-menu').getByTestId('server-unlink').first().click();
+  await page.getByTestId('unlink-server-go').click();
+  await expect(page.getByText('its device there is revoked')).toBeVisible();
+  expect(atSecond('device', 'list')).toMatch(/Linked page +Ada Example +page \S+, watcher +revoked/);
+  await page.evaluate(() => localStorage.removeItem('aubergine.directories'));
+});
+
 test('a watcher: a page linked with a look-only code shows the server, says it is watching, sees a terminal and cannot type into it or make one', async ({ page }) => {
   test.setTimeout(120_000);
   const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
@@ -8751,10 +9002,11 @@ test('a watcher: a page linked with a look-only code shows the server, says it i
   expect(refused).toEqual([]);
   expect(errors).toEqual([]);
 
-  // What it tries to change is refused by that server, in the server's own sentence.
-  await page.getByTestId('new-terminal').locator('button').first().click();
-  await expect(page.getByText('This device may look and change nothing: it is a watcher.')).toBeVisible();
-  expect(refused).toEqual(['POST /api/v1/sessions 403']);
+  // What a watcher cannot use is left out: no New terminal, no New canvas, and the details have no Type tab.
+  // (That the server refuses each is the server's own test, and what the palette offers the commands' own.)
+  await expect(page.getByTestId('new-terminal')).toHaveCount(0);
+  await expect(page.getByTestId('tabbar-new-canvas')).toHaveCount(0);
+  expect(refused).toEqual([]);
 
   // A terminal made on that server by its own command: the watcher sees it, live.
   expect(atSecond('new', 'watched one')).toContain('Started "watched one"');
@@ -8778,4 +9030,136 @@ test('a watcher: a page linked with a look-only code shows the server, says it i
   await expect(page.getByText('its device there is revoked')).toBeVisible();
   await expect(page.getByTestId('watching')).toHaveCount(0);
   expect(atSecond('device', 'list')).toMatch(/Board +Ada +page \S+, watcher +revoked/);
+});
+
+test('who else is here: a second tab on the same canvas is said in the first tab’s top bar, another canvas is not, and a closed tab is gone', async ({ page, context }) => {
+  const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+  await page.goto(`/auth?token=${token}`);
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+  const here = page.getByTestId('lookers');
+  await expect(here).toHaveCount(0);
+
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expect(here).toHaveText('A tab at the server’s computer is here');
+  await expect(here).toHaveAttribute('title', /Also showing this canvas: A tab at the server’s computer\./);
+  await expect(other.getByTestId('lookers')).toHaveText('A tab at the server’s computer is here');
+  expect(await measureLook(page)).toEqual([]);
+
+  // The other tab goes to a canvas of its own: nobody else is on either.
+  await other.getByRole('button', { name: 'New canvas' }).click();
+  await expect(other).not.toHaveURL(page.url());
+  await expect(here).toHaveCount(0);
+  await expect(other.getByTestId('lookers')).toHaveCount(0);
+  // Back on the first canvas, and then closed.
+  await other.goto(page.url());
+  await expect(here).toBeVisible();
+  await other.close();
+  await expect(here).toHaveCount(0);
+});
+
+test('dragging arranges: a terminal dropped on another in the list stands before or after it and stays there, the Filter menu puts the canvas\'s order back, and a canvas tab dropped on a tab lands on the side it was dropped on', async ({ page }) => {
+  const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+  await page.goto(`/auth?token=${token}`);
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+  const selectedTab = page.locator('[data-testid="tab"][aria-selected="true"]');
+  const before = (await selectedTab.getAttribute('data-canvas')) ?? '';
+  await page.getByRole('button', { name: 'New canvas' }).click();
+  await expect(selectedTab).not.toHaveAttribute('data-canvas', before);
+  const made = (await selectedTab.getAttribute('data-canvas')) ?? '';
+  const rows = page.getByTestId('list-row');
+  for (let count = 1; count <= 3; count += 1) {
+    await page.getByTestId('toolbar-new-terminal').click();
+    await expect(rows).toHaveCount(count);
+  }
+  const listed = (): Promise<(string | null)[]> => rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-session')));
+  const [a, b, c] = await listed();
+  const rowOf = (id: string | null | undefined) => page.locator(`[data-testid="list-row"][data-session="${id}"]`);
+  const height = (await rowOf(a).boundingBox())?.height ?? 0;
+
+  // The last onto the upper half of the first: it stands before it.
+  await rowOf(c).dragTo(rowOf(a), { sourcePosition: { x: 60, y: 10 }, targetPosition: { x: 60, y: 6 } });
+  await expect.poll(listed).toEqual([c, a, b]);
+  // The first onto the lower half of the last: it stands after it.
+  await rowOf(c).dragTo(rowOf(b), { sourcePosition: { x: 60, y: 10 }, targetPosition: { x: 60, y: height - 6 } });
+  await expect.poll(listed).toEqual([a, b, c]);
+  await rowOf(b).dragTo(rowOf(a), { sourcePosition: { x: 60, y: 10 }, targetPosition: { x: 60, y: 6 } });
+  await expect.poll(listed).toEqual([b, a, c]);
+
+  // It is the server's: the same after the page is loaded again.
+  await page.reload();
+  await expect(rows).toHaveCount(3);
+  await expect.poll(listed).toEqual([b, a, c]);
+
+  // The Filter menu puts them back as they stand on the canvas, and then has nothing to put back.
+  await page.getByTestId('list-more').click();
+  await page.getByTestId('list-order-reset').click();
+  await expect.poll(listed).toEqual([a, b, c]);
+  if (!(await page.getByTestId('list-order-reset').isVisible())) await page.getByTestId('list-more').click();
+  await expect(page.getByTestId('list-order-reset')).toBeDisabled();
+  await page.keyboard.press('Escape');
+
+  // A canvas tab: the new one, last in the row, onto the left half of the tab before it, and back onto its right half.
+  const tabs = page.getByTestId('tab');
+  const tabOrder = (): Promise<(string | null)[]> => tabs.evaluateAll((els) => els.map((el) => el.getAttribute('data-canvas')));
+  const start = await tabOrder();
+  expect(start.at(-1)).toBe(made);
+  const neighbour = start.at(-2) ?? '';
+  const tabOf = (id: string) => page.locator(`[data-testid="tab"][data-canvas="${id}"]`);
+  await tabOf(made).dragTo(tabOf(neighbour), { targetPosition: { x: 4, y: 8 } });
+  await expect.poll(tabOrder).toEqual([...start.slice(0, -2), made, neighbour]);
+  // A tab's width changes with what it shows, so the far half is found once the dragged tab is over it.
+  const boxOf = async (id: string) => (await tabOf(id).boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  const from = await boxOf(made);
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  let to = await boxOf(neighbour);
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 });
+  to = await boxOf(neighbour);
+  await page.mouse.move(to.x + to.width - 4, to.y + to.height / 2, { steps: 3 });
+  await expect(tabOf(neighbour)).toHaveClass(/drop-after/);
+  await page.mouse.up();
+  await expect.poll(tabOrder).toEqual(start);
+});
+
+test('the log of every terminal: entries from two terminals in one list, the decisions alone, and an entry leads to its terminal', async ({ page }) => {
+  const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+  await page.goto(`/auth?token=${token}`);
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+  const origin = new URL(page.url()).origin;
+  const canvasId = /\/c\/([0-9a-f-]+)$/.exec(page.url())?.[1] ?? '';
+  const made: string[] = [];
+  for (const name of ['log one', 'log two']) {
+    const answer = await page.request.post('/api/v1/sessions', { headers: { origin, 'sec-fetch-site': 'same-origin' }, data: { name, canvasId, cwd: mkdtempSync(path.join(tmpdir(), 'aubergine-e2e-log-')) } });
+    expect(answer.ok()).toBe(true);
+    made.push(((await answer.json()) as { session: { id: string } }).session.id);
+  }
+  const [one, two] = made as [string, string];
+  const add = async (sessionId: string, data: object): Promise<void> => {
+    expect((await page.request.post(`/v1/sessions/${sessionId}/notes`, { headers: { origin }, data })).status()).toBe(201);
+  };
+  await add(one, { text: 'Read the failing test.' });
+  await add(two, { text: 'Kept the old parser: the new one fails on nested lists.', kind: 'decision' });
+  await add(one, { text: 'The fix is in.' });
+
+  await showSection(page, 'log');
+  const section = page.getByTestId('log-section');
+  const mine = section.getByTestId('log-entry').filter({ hasText: /Read the failing test|Kept the old parser|The fix is in/ });
+  // The newest first, each with its terminal's name.
+  await expect(mine).toHaveCount(3);
+  expect(await mine.evaluateAll((all) => all.map((entry) => entry.querySelector('[data-testid="log-terminal"]')?.textContent))).toEqual(['log one', 'log two', 'log one']);
+  await expect(mine.nth(1)).toHaveAttribute('data-kind', 'decision');
+  await expect(mine.nth(1)).toContainText('decided');
+  if (process.env.LOG_SHOT) await page.screenshot({ path: process.env.LOG_SHOT });
+
+  // The decisions alone.
+  await section.getByTestId('log-decisions').click();
+  await expect(section.getByTestId('log-entry').filter({ hasText: 'Kept the old parser' })).toHaveCount(1);
+  await expect(section.getByTestId('log-entry').filter({ hasText: 'The fix is in' })).toHaveCount(0);
+
+  // The name on an entry opens that terminal's details.
+  await section.getByTestId('log-entry').filter({ hasText: 'Kept the old parser' }).getByTestId('log-terminal').click();
+  await expect(page.getByTestId('note-drawer').or(page.getByTestId('details-summary')).first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  for (const id of made) await page.request.delete(`/v1/sessions/${id}`, { headers: { origin } });
 });

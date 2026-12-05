@@ -34,3 +34,10 @@ export function logDays<T extends { at: string }>(entries: readonly T[], now: Da
   }
   return days;
 }
+
+/** Who an entry is by, with what it is where that is more than a note: a prompt is what the owner asked, a decision says so. */
+export function whoWords(entry: { author: 'user' | 'agent'; kind: string }): string {
+  if (entry.kind === 'prompt') return 'you asked';
+  const who = entry.author === 'agent' ? 'agent' : 'you';
+  return entry.kind === 'decision' ? `${who} decided` : who;
+}
