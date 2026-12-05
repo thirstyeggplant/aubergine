@@ -2029,7 +2029,7 @@ test('the side panel shows one section at a time with all of its height, says ho
   await expect(page.getByTestId('panel-switcher-count')).not.toHaveText('0');
   await head.click();
   const menu = page.getByTestId('panel-menu');
-  expect(await menu.getByTestId('panel-tab').evaluateAll((all) => all.map((t) => (t as HTMLElement).dataset.section))).toEqual(['terminals', 'for-you', 'workflows', 'copies', 'messages', 'log']);
+  expect(await menu.getByTestId('panel-tab').evaluateAll((all) => all.map((t) => (t as HTMLElement).dataset.section))).toEqual(['terminals', 'priority', 'for-you', 'workflows', 'copies', 'messages', 'log']);
   // The terminals come first and are what shows: their line is the one marked.
   await expect(menu.locator('[data-section="terminals"]')).toHaveAttribute('aria-checked', 'true');
   await page.keyboard.press('Escape');
@@ -2041,10 +2041,10 @@ test('the side panel shows one section at a time with all of its height, says ho
   ] as const) {
     await page.setViewportSize({ width, height });
     if (process.env.PANEL_SHOT) await page.screenshot({ path: process.env.PANEL_SHOT + '-' + String(width) + '.png' });
-    for (const id of ['terminals', 'for-you', 'workflows', 'copies', 'messages', 'log']) {
+    for (const id of ['terminals', 'priority', 'for-you', 'workflows', 'copies', 'messages', 'log']) {
       await showSection(page, id);
       // The head says which one shows.
-      await expect(page.getByTestId('panel-switcher-name')).toHaveText({ terminals: 'Terminals', 'for-you': 'For you', workflows: 'Runs', copies: 'Working copies', messages: 'Messages', log: 'Log' }[id] ?? '');
+      await expect(page.getByTestId('panel-switcher-name')).toHaveText({ terminals: 'Terminals', priority: 'Priority', 'for-you': 'For you', workflows: 'Runs', copies: 'Working copies', messages: 'Messages', log: 'Log' }[id] ?? '');
       // One section, and it reaches the bottom of the panel: nothing is squeezed and nothing is cut off.
       const measured = await page.evaluate(() => {
         const panel = document.querySelector('[data-testid="side-panel"]') as HTMLElement;
@@ -3820,7 +3820,7 @@ test('one look: the canvas page and every screen use the two control heights (an
   await page.keyboard.press('Escape');
 
   // The side panel's other parts.
-  for (const id of ['terminals', 'for-you', 'workflows', 'copies', 'messages', 'log']) {
+  for (const id of ['terminals', 'priority', 'for-you', 'workflows', 'copies', 'messages', 'log']) {
     await showSection(page, id);
     expect(await measureLook(page), `panel part ${id}`).toEqual([]);
   }
@@ -3867,7 +3867,7 @@ test('simpler surfaces: the list starts near the top, a name is not cut, one pri
   await expect(node.getByRole('menuitem', { name: /^Park / })).toHaveCount(0);
   await reached(page.getByTestId('tabbar-new-more'), ['tabbar-new-here', 'tabbar-new-tab'], page.getByTestId('tabbar-new-menu'));
   await reached(page.getByTestId('list-more'), ['scope-this', 'scope-all', 'waiting', 'busy', 'unread', 'layout-canvas', 'layout-flat-canvas', 'layout-flat-updated', 'layout-flat-typed', 'layout-flat-name', 'list-density'], page.getByTestId('list-more-filters'));
-  await reached(page.getByTestId('panel-switcher'), ['terminals', 'for-you', 'workflows', 'copies', 'messages', 'log'], page.getByTestId('panel-menu'));
+  await reached(page.getByTestId('panel-switcher'), ['terminals', 'priority', 'for-you', 'workflows', 'copies', 'messages', 'log'], page.getByTestId('panel-menu'));
   await reached(page.getByTestId('tab-more'), ['tab-rename', 'tab-messaging'], page.getByTestId('tab-menu'));
   await reached(page.getByTestId('row-more'), ['row-open-desktop'], page.getByTestId('list-row'));
 
@@ -4805,7 +4805,7 @@ test('the drawer: what a terminal asks comes first, one thing to type into, besi
     await expect(drawer.locator('[data-fact="step"] dd')).toContainText('2 of 5');
     // The same menu as the row, without the line that opened this.
     await drawer.getByTestId('details-more').click();
-    await expect(page.getByTestId('details-menu').getByRole('menuitem')).toHaveText(['Rename', 'Tags…', 'Group…', 'Theme…', 'Open on desktop', 'Open in new browser tab', 'Move to canvas…', 'Park', 'End terminal…']);
+    await expect(page.getByTestId('details-menu').getByRole('menuitem')).toHaveText(['Rename', 'Tags…', 'Pin', 'Add to the priority list', 'Group…', 'Theme…', 'Open on desktop', 'Open in new browser tab', 'Move to canvas…', 'Park', 'End terminal…']);
     // It lies over everything, the side panel beside the drawer too, and is wholly in the window.
     expect(await onTop(page, 'details-menu')).toBe(true);
     expect(await page.getByTestId('details-menu').evaluate((el) => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight; })).toBe(true);
@@ -6387,7 +6387,7 @@ test('tabs and panel: a new browser has the panel folded to a rail, the bar of t
   await head.click();
   const menu = fresh.getByTestId('panel-menu');
   const lines = await menu.locator('[role="menuitemradio"]').evaluateAll((all) => all.map((line) => ({ id: line.getAttribute('data-section'), says: (line.querySelector('small')?.textContent ?? '').length > 10, checked: line.getAttribute('aria-checked') })));
-  expect(lines.map((line) => line.id)).toEqual(['terminals', 'for-you', 'workflows', 'copies', 'messages', 'log']);
+  expect(lines.map((line) => line.id)).toEqual(['terminals', 'priority', 'for-you', 'workflows', 'copies', 'messages', 'log']);
   expect(lines.every((line) => line.says)).toBe(true);
   expect(lines.filter((line) => line.checked === 'true').map((line) => line.id)).toEqual(['terminals']);
   await expect(menu.locator('[data-section="terminals"]').getByTestId('section-count')).toHaveText('2');
@@ -9032,6 +9032,134 @@ test('a watcher: a page linked with a look-only code shows the server, says it i
   await expect(page.getByText('its device there is revoked')).toBeVisible();
   await expect(page.getByTestId('watching')).toHaveCount(0);
   expect(atSecond('device', 'list')).toMatch(/Board +Ada +page \S+, watcher +revoked/);
+});
+
+test('pinning and the priority list: a terminal is pinned from its title with the keyboard and stands first in the list under Pinned, a canvas is pinned from its tab and stands before the others, and terminals are put on the priority list, moved up and down it and taken off, all kept over a reload', async ({ page }, testInfo) => {
+  const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+  await page.goto(`/auth?token=${token}`);
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+  const before = page.url();
+  await page.getByRole('button', { name: 'New canvas' }).click();
+  await expect(page).not.toHaveURL(before);
+  const nodes = page.getByTestId('terminal-node');
+  for (const n of [1, 2, 3]) {
+    await page.getByTestId('toolbar-new-terminal').click();
+    await expect(nodes).toHaveCount(n);
+  }
+  for (const n of [0, 1, 2]) await expect(nodes.nth(n).locator('.xterm-rows')).toContainText(/[$%#>]/, { timeout: 20_000 });
+  await page.getByRole('button', { name: 'Fit', exact: true }).click();
+  const rows = page.getByTestId('list-row');
+  await expect(rows).toHaveCount(3);
+  const ids = (await rows.evaluateAll((all) => all.map((row) => row.getAttribute('data-session')))) as string[];
+  const node = (id: string): Locator => page.locator(`[data-testid="terminal-node"][data-session="${id}"]`);
+  const listed = (): Promise<(string | null)[]> => rows.evaluateAll((all) => all.map((row) => row.getAttribute('data-session')));
+  /** Presses a line of a terminal's title menu, with the keyboard. */
+  const fromTitle = async (id: string, line: string): Promise<void> => {
+    await node(id).getByTestId('node-more').focus();
+    await page.keyboard.press('Enter');
+    await node(id).getByTestId(line).focus();
+    await page.keyboard.press('Enter');
+  };
+
+  // Pinned from its title: the last terminal stands first in the list, under a heading of its own.
+  const pinnedHeading = page.locator('[data-testid="list-group"][data-group="pinned"]');
+  await expect(pinnedHeading).toHaveCount(0);
+  await fromTitle(ids[2]!, 'terminal-pin');
+  await expect(pinnedHeading).toContainText('Pinned');
+  await expect(pinnedHeading.locator('.list-count')).toHaveText('1');
+  await expect.poll(listed).toEqual([ids[2], ids[0], ids[1]]);
+  // The menu says so with a tick.
+  await node(ids[2]!).getByTestId('node-more').focus();
+  await page.keyboard.press('Enter');
+  await expect(node(ids[2]!).getByTestId('terminal-pin')).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Escape');
+  // The heading folds; a reload keeps the pin.
+  await pinnedHeading.click();
+  await expect.poll(listed).toEqual([ids[0], ids[1]]);
+  await pinnedHeading.click();
+  await page.reload();
+  await expect(pinnedHeading).toContainText('Pinned');
+  await expect.poll(listed).toEqual([ids[2], ids[0], ids[1]]);
+  // Unpinned from its row's menu, it goes back among the others.
+  await rows.first().hover();
+  await rows.first().getByTestId('row-more').click();
+  await expect(rows.first().getByTestId('row-pin')).toHaveText('Unpin');
+  await rows.first().getByTestId('row-pin').click();
+  await expect(pinnedHeading).toHaveCount(0);
+  await expect.poll(listed).toEqual(ids);
+
+  // A canvas is pinned from its tab's menu: its tab stands before every other and carries the mark.
+  const tabs = page.getByTestId('tab');
+  const here = page.url().split('/c/')[1]!;
+  expect(await tabs.count()).toBeGreaterThan(1);
+  expect(await tabs.first().getAttribute('data-canvas')).not.toBe(here);
+  await page.getByTestId('tab-more').click();
+  const tabMenu = page.getByTestId('tab-menu');
+  await expect(tabMenu.getByTestId('tab-pin')).toHaveAttribute('aria-checked', 'false');
+  await tabMenu.getByTestId('tab-pin').focus();
+  await page.keyboard.press('Enter');
+  await expect(tabs.first()).toHaveAttribute('data-canvas', here);
+  await expect(tabs.first().getByTestId('tab-pinned')).toBeVisible();
+  await expect(page.getByTestId('tab-pinned')).toHaveCount(1);
+  await page.reload();
+  await expect(tabs.first()).toHaveAttribute('data-canvas', here);
+  await testInfo.attach('pinned-canvas', { body: await page.screenshot(), contentType: 'image/png' });
+
+  // The priority list: empty at first, with a sentence and the one button that adds the first.
+  await showSection(page, 'priority');
+  const section = page.getByTestId('priority-section');
+  await expect(section.locator('.list-empty')).toContainText('what to look at first');
+  const items = section.getByTestId('priority-item');
+  const ranked = (): Promise<(string | null)[]> => items.evaluateAll((all) => all.map((item) => item.getAttribute('data-session')));
+  await section.getByTestId('priority-add').click();
+  await page.locator(`[data-testid="priority-add-item"][data-session="${ids[1]}"]`).click();
+  await expect.poll(ranked).toEqual([ids[1]]);
+  // From a terminal's title, and from the palette's command on the selected one: each goes to the end.
+  await fromTitle(ids[0]!, 'terminal-prioritize');
+  await expect.poll(ranked).toEqual([ids[1], ids[0]]);
+  await fromTitle(ids[2]!, 'terminal-prioritize');
+  await expect.poll(ranked).toEqual([ids[1], ids[0], ids[2]]);
+  await expect(items.locator('.priority-place')).toHaveText(['1', '2', '3']);
+  expect(await sectionCount(page, 'priority')).toBe('3');
+  await testInfo.attach('priority-list', { body: await page.screenshot(), contentType: 'image/png' });
+
+  // A row's menu moves it: to the top, down one, and the ends say they are ends.
+  await items.nth(2).getByTestId('priority-more').click();
+  const menu = page.getByTestId('priority-menu');
+  await expect(menu.getByTestId('priority-down')).toBeDisabled();
+  // The menu is on top of what is under it.
+  const box = (await menu.boundingBox())!;
+  for (const [x, y] of [[box.x + 4, box.y + 4], [box.x + box.width - 4, box.y + box.height - 4]])
+    expect(await page.evaluate(([px, py]) => document.elementFromPoint(px!, py!)?.closest('[data-testid="priority-menu"]') !== null, [x, y])).toBe(true);
+  await menu.getByTestId('priority-top').focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(ranked).toEqual([ids[2], ids[1], ids[0]]);
+  await items.nth(0).getByTestId('priority-more').click();
+  await expect(menu.getByTestId('priority-up')).toBeDisabled();
+  await menu.getByTestId('priority-down').click();
+  await expect.poll(ranked).toEqual([ids[1], ids[2], ids[0]]);
+  // Kept over a reload; a row goes to its terminal.
+  await page.reload();
+  await expect.poll(ranked).toEqual([ids[1], ids[2], ids[0]]);
+  await items.nth(2).getByTestId('priority-row').click();
+  await expect(node(ids[0]!)).toHaveAttribute('data-focused', 'true');
+  // Taken off, the ones after it move up; the title's line takes one off too.
+  await items.nth(0).getByTestId('priority-more').click();
+  await menu.getByTestId('priority-remove').click();
+  await expect.poll(ranked).toEqual([ids[2], ids[0]]);
+  await expect(items.locator('.priority-place')).toHaveText(['1', '2']);
+  await fromTitle(ids[2]!, 'terminal-prioritize');
+  await expect.poll(ranked).toEqual([ids[0]]);
+  await items.nth(0).getByTestId('priority-more').click();
+  await menu.getByTestId('priority-remove').click();
+  await expect(items).toHaveCount(0);
+
+  // The canvas is unpinned again, so that the tabs are as the other tests expect them.
+  await showSection(page, 'terminals');
+  await page.getByTestId('tab-more').click();
+  await tabMenu.getByTestId('tab-pin').click();
+  await expect(page.getByTestId('tab-pinned')).toHaveCount(0);
+  expect(await tabs.first().getAttribute('data-canvas')).not.toBe(here);
 });
 
 test('who else is here: a second tab on the same canvas is said in the first tab’s top bar, another canvas is not, and a closed tab is gone', async ({ page, context }) => {

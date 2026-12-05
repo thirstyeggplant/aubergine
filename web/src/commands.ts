@@ -1,6 +1,6 @@
 import { foldMap, mapFolded } from './map-fold';
 import { canvasColumnFolded, canvasView, nextCanvasView, setCanvasColumnFolded, setCanvasView } from './canvas-view';
-import { COLOR_THEMES, COMMAND_IDS, THEMES, THEME_WORDS, demoOf, sortedCanvases, type CommandId, type Session } from '@aubergine/shared';
+import { COLOR_THEMES, COMMAND_IDS, THEMES, THEME_WORDS, demoOf, rankedOf, sortedCanvases, type CommandId, type Session } from '@aubergine/shared';
 import { chooseColorTheme, chooseTheme } from './theme';
 import { openOnDesktop } from './desktop';
 import { canvasHref, openInNewTab, terminalHref } from './address';
@@ -13,6 +13,7 @@ import { SCOPE_FILTER } from './list-filters';
 import { listModel, listSource } from './list-model';
 import { parkedAt, SORTS } from './terminal-rows';
 import { toggleGroupFold } from './group-actions';
+import { addToPriority, moveRank, placeNow, setCanvasPinned, setPinned, setRank } from './priority-actions';
 import { runOfSession } from './workflows/run-model';
 import { removeDemo, showMeAround } from './tour/actions';
 import { startPageTour } from './tour/page-steps';
@@ -693,6 +694,78 @@ export const COMMANDS: readonly Command[] = [
     },
   },
   {
+    id: 'terminal.pin',
+    title: 'Pin or unpin the terminal',
+    description: 'Pins the terminal: it then stands first in the list of terminals, under the heading Pinned, on whatever canvas it is. Run again, it goes back among the others.',
+    group: 'Terminals',
+    available: hasTarget,
+    run: (state) => {
+      const session = targetSession(state);
+      if (session) setPinned(session.id, !session.pinned);
+    },
+  },
+  {
+    id: 'terminal.prioritize',
+    title: 'Put the terminal on the priority list, or take it off',
+    description: 'Puts the terminal at the end of the priority list, the list you keep of what to look at first, or takes it off when it is on it. The list is in the side panel, where its order is changed.',
+    group: 'Terminals',
+    available: hasTarget,
+    run: (state) => {
+      const session = targetSession(state);
+      if (!session) return;
+      if (session.rank === null) addToPriority(session.id);
+      else setRank(session.id, null);
+    },
+  },
+  {
+    id: 'priority.up',
+    title: 'Priority list: move the terminal up',
+    description: 'Moves the terminal one place up the priority list.',
+    group: 'Terminals',
+    available: (state) => {
+      const session = targetSession(state);
+      return session != null && (placeNow(session.id) ?? 1) > 1;
+    },
+    run: (state) => {
+      const session = targetSession(state);
+      if (session) moveRank(session.id, -1);
+    },
+  },
+  {
+    id: 'priority.down',
+    title: 'Priority list: move the terminal down',
+    description: 'Moves the terminal one place down the priority list.',
+    group: 'Terminals',
+    available: (state) => {
+      const session = targetSession(state);
+      const place = session ? placeNow(session.id) : null;
+      return place !== null && place < rankedOf(state.app?.sessions ?? []).length;
+    },
+    run: (state) => {
+      const session = targetSession(state);
+      if (session) moveRank(session.id, 1);
+    },
+  },
+  {
+    id: 'priority.first',
+    title: 'Go to the first terminal on the priority list',
+    description: 'Goes to the terminal that is first on the priority list of this project, on whichever canvas it is.',
+    group: 'Terminals',
+    available: (state) => rankedOf(state.app?.sessions ?? []).some((session) => session.state === 'open'),
+    run: (state) => {
+      const first = rankedOf(state.app?.sessions ?? []).find((session) => session.state === 'open');
+      if (first) state.showSession(first.id);
+    },
+  },
+  {
+    id: 'priority.show',
+    title: 'Show the priority list',
+    description: 'Opens the side panel on the priority list: the terminals you put on it, in the order you gave them.',
+    group: 'Panels',
+    available: always,
+    run: (state) => state.setSide({ open: true, tab: 'priority' }),
+  },
+  {
     id: 'attention.next',
     title: 'Go to the next waiting terminal',
     description: 'Goes to the next terminal that is waiting for you, on whichever canvas it is.',
@@ -745,6 +818,17 @@ export const COMMANDS: readonly Command[] = [
     available: (state) => state.canvasId !== null,
     run: (state) => {
       if (state.canvasId) state.request({ kind: 'rename-canvas', id: state.canvasId });
+    },
+  },
+  {
+    id: 'canvas.pin',
+    title: 'Pin or unpin the canvas',
+    description: 'Pins this canvas: its tab then stands before the tabs that are not pinned. Run again, it goes back among the others.',
+    group: 'Canvases',
+    available: (state) => currentCanvas(state) !== null,
+    run: (state) => {
+      const canvas = currentCanvas(state);
+      if (canvas) setCanvasPinned(canvas.id, !canvas.pinned);
     },
   },
   {

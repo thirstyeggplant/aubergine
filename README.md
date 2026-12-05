@@ -877,6 +877,21 @@ Terminals can be put into a group, as a browser groups tabs. **Group…** in a t
 
 A program sets the same with `group` and `groupColor` on `PATCH /v1/sessions/<id>` (a color sent for one terminal is given to every terminal of its group), and an agent with the MCP tool `session_group`.
 
+### Pinning, and the priority list
+
+**Pin a terminal** and it stands first in the list of terminals, under the heading **Pinned**, whatever the list is laid out by. **Pinned** in a terminal's title menu, **Pin** in its row's menu, or *Pin or unpin the terminal* in the palette; the same line lets it go back among the others. The heading folds like any other.
+
+**Pin a canvas** and its tab stands before the tabs that are not pinned, with a small pin before its name, as tabs, as a list and as a column alike. **Pinned** in the tab's options, or *Pin or unpin the canvas* in the palette. Pinned canvases keep their own order among themselves, and so do the others.
+
+**The priority list** is the list you keep of what to look at first: **Priority** in the side panel's menu of sections (*Show the priority list* in the palette).
+
+- **Add a terminal** over the list puts one at its end; so does **On the priority list** in a terminal's title menu and **Add to the priority list** in its row's menu.
+- Each row says its place, the terminal's name, where it is and what it is doing where that is not ordinary. Pressing the row goes to the terminal, on whichever canvas it is.
+- The menu at the end of a row moves it up, down or to the top, or takes it off the list; the others close up. *Go to the first terminal on the priority list* in the palette goes to the one at the top.
+- The list is a project's own, holds 100 terminals at most, and is kept by the server, so it is the same in every browser.
+
+A program sets the same with `pinned` and `rank` on `PATCH /v1/sessions/<id>` (`rank` 1 is first, the terminals from that place on move down by one, and `null` takes the terminal off), and `pinned` on `PATCH /v1/canvases/<id>`. The first needs `sessions:write` and the second `canvases:write`, as renaming does. An agent sees whether a terminal is pinned and its place on the list in `sessions_list` and `session_get`.
+
 ### One terminal by itself in a browser tab
 
 A terminal that is running on a canvas can also be open by itself in a browser tab, filling the window: **Tab ↗** in its title beside **Details**, **Open in new browser tab** in the menu (**⋯**) of its title, in its row's menu in the list, or in the palette. Its address is `/t/<terminal>`. We call this the focus view.

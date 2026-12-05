@@ -338,6 +338,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: PublicRouteDeps
     updateSession: async ({ params, body, principal }) => {
       const { name, note, ...rest } = body;
       sessions.checkGroup(params.sessionId, rest);
+      sessions.checkRank(params.sessionId, rest);
       if (typeof rest.theme === 'string') await deps.knowsTheme(rest.theme);
       if (name !== undefined || note !== undefined) deps.described.describe(params.sessionId, { ...(name !== undefined ? { name } : {}), ...(note !== undefined ? { summary: note } : {}) }, principal.kind === 'user' ? 'owner' : 'agent');
       return sessions.update(params.sessionId, rest);
