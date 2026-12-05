@@ -4,6 +4,8 @@ import os from 'node:os';
 import {
   Id,
   ownerSetFields,
+  AGENT_BEGINS_WITHIN_MS,
+  AGENT_NOT_BEGUN,
   NO_ATTENTION,
   NO_STATUS,
   NODE_DEFAULT_HEIGHT,
@@ -11,8 +13,6 @@ import {
   canvasOfNode,
   findFreeRect,
   needsUser,
-  agentNotBegun,
-  saysAgentNotBegun,
   newCanvas,
   newId,
   nodesInside,
@@ -72,6 +72,8 @@ export class BadInputError extends Error {}
 export class RuntimeUnavailableError extends Error {}
 
 export interface SessionsOptions {
+  /** How long an agent may be in front without its first report before its terminal says that it waits. For tests. */
+  agentBeginsWithinMs?: number;
   /** Folder new shells start in when nothing better is known. */
   defaultFolder?: () => string | null;
   /** Shell to start; `null` for the user's own. */
@@ -86,8 +88,6 @@ export interface SessionsOptions {
   logPrompts?: () => boolean;
   /** Whether a new session starts out "people only": for every session, and for those that start an agent. */
   protectByDefault?: () => { all: boolean; agents: boolean };
-  /** How long a started agent is given to report before the owner is told it has not. Left out: `AGENT_START_GRACE_MS`. */
-  agentStartGraceMs?: () => number;
   /** The line that starts an agent in a new session, with its reporting set up. */
   agentLaunchLine?: (agent: AgentKind, args: readonly string[], sessionId: string) => Promise<string>;
   /**
@@ -118,8 +118,10 @@ export class Sessions {
   private readonly integration: ShellIntegration;
   /** When the user last looked at each session; not saved. */
   private readonly seenAt = new Map<string, number>();
-  /** Agents started in a new terminal by this server since it began, which have not reported yet: when each was started. Memory. */
-  private readonly agentsStarted = new Map<string, number>();
+  /** Agents that are in front and have not made their first report: since when, as the refresh saw it. Memory. */
+  private readonly unbegunSince = new Map<string, number>();
+  /** Terminals that were said to wait for an agent that has not begun: said once for a start, never again. Memory. */
+  private readonly saidUnbegun = new Set<string>();
   private readonly inputNotedAt = new Map<string, number>();
   private readonly startedAt = Date.now();
   private places: SessionPlaces | null = null;
@@ -232,7 +234,6 @@ export class Sessions {
     }
     if (input.agent && launch) {
       this.hub.emit({ type: 'session.agent', sessionId: id, agent: { kind: input.agent, conversationId: null, program: null } });
-      this.agentsStarted.set(id, Date.now());
     }
 
     // Typed once the shell is ready; the new node does not wait for that.
@@ -484,6 +485,8 @@ export class Sessions {
     await this.runtime.kill(sessionId);
     if (this.has(sessionId)) this.hub.emit({ type: 'session.closed', sessionId });
     this.seenAt.delete(sessionId);
+    this.unbegunSince.delete(sessionId);
+    this.saidUnbegun.delete(sessionId);
     await this.integration.forget(sessionId);
   }
 
@@ -544,27 +547,46 @@ export class Sessions {
         this.hub.emit({ type: 'session.status', sessionId: session.id, status });
       }
       this.noteTimes(session, live.activityAt, status.startedAt);
-      this.sayAgentNotBegun(session, live.command);
+      await this.noteUnbegun(session.id);
     }
-    for (const id of this.agentsStarted.keys()) if (!running.has(id)) this.agentsStarted.delete(id);
   }
 
   /**
-   * An agent this server started in a new terminal and that has not reported since: after a while the owner is told,
-   * once, as a terminal that waits for them, so that it is on their list, counted, and heard by a rule. Most often
-   * the agent asks something before its conversation begins (whether a folder it has not seen is trusted), and
-   * until that is answered nothing else would say so: its run and its task go on saying that it works. Looked at
-   * on the refresh there already is; which terminals are meant is memory, of this start of the server only.
+   * An agent that was started here and has not made its first report, while a program that is no shell is in
+   * front: after a while its terminal says that it waits, in fixed words, once. Such an agent usually asks
+   * something of its own before it begins, and nothing else would tell the owner. Nothing the terminal shows is read.
    */
-  private sayAgentNotBegun(session: Session, front: string | null): void {
-    const startedAt = this.agentsStarted.get(session.id);
-    if (startedAt === undefined) return;
-    const words = agentNotBegun(startedAt, Date.now(), front, this.options.agentStartGraceMs?.());
-    if (words === null) return;
-    this.agentsStarted.delete(session.id);
-    // Something else already asks for the owner there: that is said, and this is not said over it.
-    if (needsUser(session.attention)) return;
-    this.setAttention(session.id, 'waiting', words);
+  private async noteUnbegun(sessionId: string): Promise<void> {
+    const session = this.hub.state.sessions.find((s) => s.id === sessionId);
+    const unbegun = session?.agent != null && session.agent.program === null && session.agent.conversationId === null && session.state !== 'exited';
+    if (!unbegun) {
+      this.unbegunSince.delete(sessionId);
+      return;
+    }
+    const front = await this.front(sessionId);
+    if (front === null || SHELL_NAMES.includes(front)) {
+      // Not started yet, or ended again: nothing waits, and what was said for it is taken back.
+      this.unbegunSince.delete(sessionId);
+      this.takeBackUnbegun(sessionId);
+      return;
+    }
+    const now = Date.now();
+    const since = this.unbegunSince.get(sessionId) ?? now;
+    this.unbegunSince.set(sessionId, since);
+    if (now - since < (this.options.agentBeginsWithinMs ?? AGENT_BEGINS_WITHIN_MS) || this.saidUnbegun.has(sessionId)) return;
+    const current = this.hub.state.sessions.find((s) => s.id === sessionId);
+    if (!current || current.attention.state !== 'none') return;
+    this.saidUnbegun.add(sessionId);
+    this.hub.emit({ type: 'session.attention', sessionId, attention: { state: 'waiting', message: AGENT_NOT_BEGUN, at: new Date(now).toISOString() } });
+  }
+
+  /** The agent began, or is no longer in front: what was said about its not having begun no longer holds. */
+  private takeBackUnbegun(sessionId: string): void {
+    if (!this.saidUnbegun.delete(sessionId)) return;
+    const session = this.hub.state.sessions.find((s) => s.id === sessionId);
+    if (session && session.attention.state === 'waiting' && session.attention.message === AGENT_NOT_BEGUN) {
+      this.hub.emit({ type: 'session.attention', sessionId, attention: NO_ATTENTION });
+    }
   }
 
   updateNode(nodeId: string, changes: UpdateNodeRequest, inCanvas?: string): LayoutNode {
@@ -657,10 +679,8 @@ export class Sessions {
     if (session.agent?.kind !== next.kind || session.agent.conversationId !== next.conversationId || session.agent.program !== next.program) {
       this.hub.emit({ type: 'session.agent', sessionId, agent: next });
     }
-    // It has begun: what was said of an agent that had not is taken back.
-    this.agentsStarted.delete(sessionId);
-    const attention = this.hub.state.sessions.find((s) => s.id === sessionId)?.attention;
-    if (attention?.state === 'waiting' && saysAgentNotBegun(attention.message)) this.setAttention(sessionId, 'none');
+    this.unbegunSince.delete(sessionId);
+    this.takeBackUnbegun(sessionId);
     // Something was waiting to be said to this agent: now that it is seen, it is said.
     void this.tellAgain(sessionId);
     return next;

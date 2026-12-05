@@ -167,6 +167,14 @@ export type Attention = z.infer<typeof Attention>;
 
 export const NO_ATTENTION: Attention = Attention.parse({});
 
+/**
+ * What a terminal says it waits for when its agent was started and has not said that it began: the agent's own
+ * first report never came. Fixed words: the server does not read what the terminal shows, so it does not know why.
+ */
+export const AGENT_NOT_BEGUN = 'Its agent was started and has not begun. It may be asking something of its own first, such as whether to trust this folder: look at the terminal.';
+/** How long an agent may be in front without its first report before its terminal says so. */
+export const AGENT_BEGINS_WITHIN_MS = 20_000;
+
 /** Whether a session with this attention state belongs in the "waiting for you" queue. */
 export function needsUser(attention: Attention): boolean {
   return attention.state === 'waiting' || attention.state === 'done';
