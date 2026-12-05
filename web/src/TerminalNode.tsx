@@ -239,7 +239,7 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
         {draft === null && <TerminalThemeMenu sessionId={sessionId} name={name} page={pageTheme} />}
         {draft === null && (
           <span className="node-more nodrag" ref={moreRoot}>
-            <button type="button" className="node-tool" aria-haspopup="menu" aria-expanded={more} aria-label={`More for ${name}`} title="More: tags, a workflow, a message, the desktop, move, colour, park" onClick={() => setMore((v) => !v)} data-testid="node-more">
+            <button type="button" className="node-tool" aria-haspopup="menu" aria-expanded={more} aria-label={`More for ${name}`} title="More: tags, a workflow, a message, the desktop, move, colour, park, end" onClick={() => setMore((v) => !v)} data-testid="node-more">
               ⋮
             </button>
             {/* Kept in the page while closed: what a key or the palette asks for (move, colour) is answered from here. */}
@@ -402,6 +402,18 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
                 >
                   {exited ? 'Remove' : 'Park'}
                 </button>
+                {!exited && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    aria-label={`End ${name}`}
+                    title={hint('terminal.end', 'End: ends its shell and what runs in it, which frees its memory. Asks first.')}
+                    data-testid="node-end"
+                    onClick={() => actHere('terminal.end')}
+                  >
+                    End terminal…
+                  </button>
+                )}
 
             </span>
           </span>

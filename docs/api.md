@@ -5250,7 +5250,7 @@ curl -H "Authorization: Bearer $TOKEN" \
 
 `PUT /v1/drafts/{draftId}`: Hand in a new version of a draft.
 
-For a draft that was sent back, or to replace one still waiting.
+For a draft that was sent back, or to replace one still waiting. A token hands in a new version of a draft it proposed itself; another one is answered as not there.
 
 An API token needs the scope `workflows:write`.
 

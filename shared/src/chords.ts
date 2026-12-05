@@ -45,6 +45,9 @@ const NAMED_KEYS = [
   ...Array.from({ length: 12 }, (_, i) => `F${i + 1}`),
 ] as const;
 
+/** What a table says of a word, and nothing an object has by itself (`constructor`). */
+const own = <T>(table: Readonly<Record<string, T>>, word: string): T | undefined => (Object.hasOwn(table, word) ? table[word] : undefined);
+
 const KEY_ALIASES: Record<string, string> = {
   left: 'ArrowLeft',
   right: 'ArrowRight',
@@ -108,14 +111,14 @@ export function parseChord(text: string): Chord {
   const keyPart = (parts.pop() ?? '').trim();
   const chord: Chord = { ctrl: false, meta: false, alt: false, shift: false, key: '' };
   for (const part of parts) {
-    const modifier = MODIFIER_ALIASES[part.trim().toLowerCase()];
+    const modifier = own(MODIFIER_ALIASES, part.trim().toLowerCase());
     if (!modifier) throw new ChordError(`"${part.trim()}" is not a modifier (use Ctrl, Meta or Cmd, Alt or Option, Shift)`);
     if (chord[modifier]) throw new ChordError(`${part.trim()} is there twice`);
     chord[modifier] = true;
   }
   if (keyPart === '') throw new ChordError('It names no key');
-  if (MODIFIER_ALIASES[keyPart.toLowerCase()]) throw new ChordError('It has only modifiers and no key');
-  const named = NAMED_KEYS.find((name) => name.toLowerCase() === keyPart.toLowerCase()) ?? KEY_ALIASES[keyPart.toLowerCase()];
+  if (own(MODIFIER_ALIASES, keyPart.toLowerCase())) throw new ChordError('It has only modifiers and no key');
+  const named = NAMED_KEYS.find((name) => name.toLowerCase() === keyPart.toLowerCase()) ?? own(KEY_ALIASES, keyPart.toLowerCase());
   if (named) chord.key = named;
   else if ([...keyPart].length === 1 && keyPart !== ' ') chord.key = keyPart.toUpperCase();
   else throw new ChordError(`"${keyPart}" is not a key (use one character, or a name such as ArrowLeft, Enter, Escape, F5)`);

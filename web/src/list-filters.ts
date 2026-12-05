@@ -62,7 +62,10 @@ export function filterById(id: string): ListFilter | undefined {
   return registry.get(id);
 }
 
-/** The filter the owner named: only the canvas being looked at. Parked sessions are on no canvas and stay listed. */
+/**
+ * The filter the owner named: only the canvas being looked at. A parked session is listed with the canvas it was
+ * parked from; one whose canvas is gone belongs to none and stays listed.
+ */
 export const SCOPE_FILTER = 'scope';
 /** Switched on by typing in the text box, and by choosing tags, rather than by a button. */
 export const TEXT_FILTER = 'text';
@@ -72,7 +75,7 @@ registerFilter({
   id: SCOPE_FILTER,
   label: 'This canvas',
   order: 0,
-  test: (row, context) => row.parked || row.canvasId === context.currentCanvasId,
+  test: (row, context) => (row.parked ? row.parkedFrom === null || row.parkedFrom === context.currentCanvasId : row.canvasId === context.currentCanvasId),
 });
 registerFilter({ id: 'waiting', label: 'Waiting for me', order: 10, test: (row) => row.state === 'waiting' });
 registerFilter({ id: 'busy', label: 'Busy', order: 20, test: (row) => row.state === 'processing' || row.session.status.state === 'busy' });

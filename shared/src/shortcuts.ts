@@ -64,6 +64,7 @@ export const COMMAND_IDS = [
   'terminal.enter',
   'terminal.leave',
   'terminal.park',
+  'terminal.end',
   'terminal.rename',
   'terminal.moveToCanvas',
   'parked.restoreLast',
@@ -194,7 +195,7 @@ const digits = (modifier: string): Defaults =>
   Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`canvas.go.${i + 1}`, [`${modifier}+${i + 1}`]]));
 
 /**
- * The chords browsers use to switch their own tabs, bound to canvases. In an
+ * The chords browsers use to open and switch their own tabs, bound to canvases. In an
  * installed app window there are no browser tabs and these are expected to
  * arrive; in a browser tab the browser usually takes them first, and they
  * work only where it does not. They are bound in both: it costs nothing.
@@ -203,11 +204,16 @@ const TAB_SWITCHING: Record<Platform, Defaults> = {
   mac: {
     'canvas.next': ['Ctrl+Tab', 'Meta+Shift+]', 'Meta+Alt+ArrowRight', 'Ctrl+PageDown'],
     'canvas.previous': ['Ctrl+Shift+Tab', 'Meta+Shift+[', 'Meta+Alt+ArrowLeft', 'Ctrl+PageUp'],
+    // What a terminal app and a browser open a tab with.
+    'canvas.new': ['Meta+T'],
     ...digits('Meta'),
   },
   other: {
     'canvas.next': ['Ctrl+Tab', 'Ctrl+PageDown'],
     'canvas.previous': ['Ctrl+Shift+Tab', 'Ctrl+PageUp'],
+    // Ctrl+T itself may mean something to a program in a terminal; with Shift it is what terminal apps
+    // open a tab with, and what a browser reopens a closed tab with.
+    'canvas.new': ['Ctrl+Shift+T'],
     ...digits('Ctrl'),
   },
 };
@@ -217,6 +223,7 @@ const ALWAYS_DEFAULTS: Record<Platform, Defaults> = {
     'palette.toggle': ['Meta+K'],
     'canvas.previous': ['Ctrl+Meta+['],
     'canvas.next': ['Ctrl+Meta+]'],
+    'canvas.new': ['Ctrl+Meta+T'],
     'focus.left': ['Ctrl+Meta+ArrowLeft'],
     'focus.right': ['Ctrl+Meta+ArrowRight'],
     'focus.up': ['Ctrl+Meta+ArrowUp'],

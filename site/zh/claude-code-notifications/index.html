@@ -103,7 +103,7 @@
       "url": "https://thirstyeggplant.com/zh/claude-code-notifications/",
       "mainEntityOfPage": "https://thirstyeggplant.com/zh/claude-code-notifications/",
       "datePublished": "2026-11-25",
-      "dateModified": "2026-11-25",
+      "dateModified": "2026-12-05",
       "inLanguage": "zh-Hans",
       "author": { "@id": "https://github.com/thirstyeggplant#organization" },
       "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
@@ -123,7 +123,7 @@
       "@id": "https://thirstyeggplant.com/zh/claude-code-notifications/#faq",
       "mainEntity": [
         { "@type": "Question", "name": "Claude Code 完成时如何收到通知？", "acceptedAnswer": { "@type": "Answer", "text": "从 Aubergine 启动 Claude Code，然后在 Settings → Notifications 中打开 Notify me on the desktop when a terminal starts waiting。之后，当终端开始等你或其智能体完成时，打开的页面会显示一条浏览器通知。没有通知时，终端也会显示 finished。" } },
-        { "@type": "Question", "name": "Claude Code 需要输入时能播放声音吗？", "acceptedAnswer": { "@type": "Answer", "text": "Aubergine 不播放声音。如果你的浏览器或系统让通知发声，通知就会响。在你的 Claude Code 设置里写一个你自己的钩子可以播放声音；Aubergine 从不写入那些设置。" } },
+        { "@type": "Question", "name": "Claude Code 需要输入时能播放声音吗？", "acceptedAnswer": { "@type": "Answer", "text": "Yes, once you switch it on: tick Play a short sound in Settings, and the open page plays two notes when a terminal starts waiting for you and one when its agent has finished. It is off at first and plays nothing while no Aubergine page is open. A hook of your own in your Claude Code settings can play one too; Aubergine never writes to those settings." } },
         { "@type": "Question", "name": "同时运行多个时，如何看出哪个 Claude Code 会话在等待？", "acceptedAnswer": { "@type": "Answer", "text": "在 Aubergine 中，等待中的终端的边框和状态是等待的颜色，它在列表中的行显示 waiting for you，For you 旁边的数字说明有多少事在等待。W 跳到下一个。" } },
         { "@type": "Question", "name": "浏览器关闭时会收到通知吗？", "acceptedAnswer": { "@type": "Answer", "text": "不会。通知来自打开的 Aubergine 页面。状态会被保存，所以你重新打开页面时，在等待的终端会被标出来。" } },
         { "@type": "Question", "name": "它支持 Claude Code 以外的智能体吗？", "acceptedAnswer": { "@type": "Answer", "text": "不会自动支持：钩子是为 Claude Code 构建的。任何其他智能体，只要它自己的指令要求，都可以用 aubergine attention waiting、working 和 done 报告同样的状态；aubergine guide --snippet 会打印用于这些指令的几行。" } }
@@ -164,7 +164,7 @@
 
     <h2>它不做什么</h2>
     <ul>
-      <li><strong>没有自己的声音。</strong>Aubergine 不播放任何声音。只有你的浏览器或系统为通知设置了声音时，通知才会响。</li>
+      <li><span lang="en" dir="ltr"><strong>A sound only if you switch it on.</strong> Settings has a tick for a short sound: two notes when a terminal starts waiting for you, one when its agent has finished. It is off at first, is remembered by that browser, and plays only while an Aubergine page is open there.</span></li>
       <li><strong>没有打开的页面时什么都没有。</strong>通知来自你浏览器中打开的 Aubergine 页面；服务器自己不会发送任何通知。所有页面都关掉时，终端仍然显示 <strong>waiting for you</strong>，你打开页面时计数就在那里。</li>
       <li><strong>不会推送到手机。</strong>没有应用，也没有推送服务。可以把手机的浏览器配对来打开同一个页面；见<a href="../check-agents-from-your-phone/">用手机查看你的智能体</a>，不过还没有在真正的手机上试过。</li>
       <li><strong>检查过什么。</strong>浏览器测试是拿浏览器自带通知的替身来检查通知的。真正的通知长什么样，甚至会不会显示，取决于你的浏览器以及系统中对它的设置。</li>
@@ -173,7 +173,7 @@
     <h2>常见问题</h2>
     <div class="questions">
       <details><summary>Claude Code 完成时如何收到通知？</summary><p>从 Aubergine 启动 Claude Code，然后在 <strong>Settings → Notifications</strong> 中打开 <strong>Notify me on the desktop when a terminal starts waiting</strong>。之后，当终端开始等你或其智能体完成时，打开的页面会显示一条浏览器通知。没有通知时，终端也会显示 <strong>finished</strong>。</p></details>
-      <details><summary>Claude Code 需要输入时能播放声音吗？</summary><p>Aubergine 不播放声音。如果你的浏览器或系统让通知发声，通知就会响。在你的 Claude Code 设置里写一个你自己的钩子可以播放声音；Aubergine 从不写入那些设置。</p></details>
+      <details><summary>Claude Code 需要输入时能播放声音吗？</summary><p><span lang="en" dir="ltr">Yes, once you switch it on: tick <em>Play a short sound</em> in Settings, and the open page plays two notes when a terminal starts waiting for you and one when its agent has finished. It is off at first and plays nothing while no Aubergine page is open. A hook of your own in your Claude Code settings can play one too; Aubergine never writes to those settings.</span></p></details>
       <details><summary>同时运行多个时，如何看出哪个 Claude Code 会话在等待？</summary><p>在 Aubergine 中，等待中的终端的边框和状态是等待的颜色，它在列表中的行显示 <strong>waiting for you</strong>，<strong>For you</strong> 旁边的数字说明有多少事在等待。<code>W</code> 跳到下一个。</p></details>
       <details><summary>浏览器关闭时会收到通知吗？</summary><p>不会。通知来自打开的 Aubergine 页面。状态会被保存，所以你重新打开页面时，在等待的终端会被标出来。</p></details>
       <details><summary>它支持 Claude Code 以外的智能体吗？</summary><p>不会自动支持：钩子是为 Claude Code 构建的。任何其他智能体，只要它自己的指令要求，都可以用 <code>aubergine attention waiting</code>、<code>working</code> 和 <code>done</code> 报告同样的状态；<code>aubergine guide --snippet</code> 会打印用于这些指令的几行。</p></details>

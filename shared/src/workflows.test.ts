@@ -208,6 +208,7 @@ describe('what an agent is told', () => {
 
   it('leaves a placeholder that names no input as it is', () => {
     expect(fillInputs('Do {{task}} for {{ who }} and {{other}}.', { task: 'X', who: 'Y' })).toBe('Do X for Y and {{other}}.');
+    expect(fillInputs('{{constructor}} {{task}}', { task: 'X' })).toBe('{{constructor}} X');
   });
 
   it('gives a kickoff line, a position and a summary', () => {
