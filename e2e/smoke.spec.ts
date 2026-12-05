@@ -7813,6 +7813,25 @@ test('two servers in one page: a server is linked with a code from its own comma
   // Its own Settings say what they are about.
   await page.getByTestId('toolbar-settings').click();
   await expect(page.getByTestId('settings-server')).toContainText('“Cloud” at 127.0.0.1:');
+  // Who this page's device there is for is written again in its row, and that server's own list says so.
+  const deviceRow = page.getByTestId('settings-devices').getByTestId('device-row');
+  await expect(deviceRow).toHaveCount(1);
+  await deviceRow.getByTestId('device-for').click();
+  await expect(deviceRow.getByTestId('device-for-field')).toBeFocused();
+  await page.keyboard.type('Ada Example');
+  await page.keyboard.press('Enter');
+  await expect(deviceRow.getByTestId('device-for-form')).toHaveCount(0);
+  await expect(deviceRow).toContainText('Ada Example');
+  expect(atSecond('device', 'list')).toContain('Ada Example');
+  // Emptied, nobody is named again; Escape in the field leaves it and keeps Settings open.
+  await deviceRow.getByTestId('device-for').click();
+  await deviceRow.getByTestId('device-for-field').fill('');
+  await deviceRow.getByTestId('device-for-save').click();
+  await expect(deviceRow).not.toContainText('Ada Example');
+  await deviceRow.getByTestId('device-for').click();
+  await page.keyboard.press('Escape');
+  await expect(deviceRow.getByTestId('device-for-form')).toHaveCount(0);
+  await expect(page.getByTestId('settings-server')).toBeVisible();
   await page.getByTestId('settings-close').click();
 
   // The menu: the server shown first, under its label; this page's own server after it, with its projects.
