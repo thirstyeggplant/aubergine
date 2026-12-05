@@ -286,6 +286,8 @@ function currentTty(): string | null {
 function ask(question: string): Promise<string> {
   const prompt = createInterface({ input: process.stdin, output: process.stdout });
   return new Promise((resolve) => {
+    // Input that ends before a line is no answer, and so a no: otherwise the command would end as if all went well.
+    prompt.once('close', () => resolve(''));
     prompt.question(question, (answer) => {
       prompt.close();
       resolve(answer);

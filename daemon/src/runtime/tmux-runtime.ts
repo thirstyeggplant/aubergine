@@ -274,7 +274,8 @@ export class TmuxRuntime implements SessionRuntime {
       if ((await this.snapshot(name)).trim() !== '') break;
       await sleep(25);
     }
-    await this.exec(['send-keys', '-t', `=${name}:`, '-l', '--', line]);
+    // As bytes, like everything typed: as an argument, tmux would take a `;` at the line's end for the end of its own command.
+    await this.type(name, line);
     await this.exec(['send-keys', '-t', `=${name}:`, 'Enter']);
   }
 
@@ -331,7 +332,8 @@ export class TmuxRuntime implements SessionRuntime {
     try {
       // tmux's own scroll-back view, searching backwards from the bottom for the text.
       await this.exec(['copy-mode', '-t', target]);
-      await this.exec(['send-keys', '-X', '-t', target, 'search-backward-text', text]);
+      // tmux takes a `;` at the end of an argument for the end of its command, unless a backslash stands before it.
+      await this.exec(['send-keys', '-X', '-t', target, 'search-backward-text', text.replace(/;$/, '\\;')]);
     } catch (error) {
       if (isNoServer(error) || isNoSession(error)) throw new SessionNotFoundError(id);
       // Scrolling to the match is a convenience; the session is still shown.

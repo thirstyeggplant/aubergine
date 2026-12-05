@@ -516,7 +516,8 @@ export function Canvas() {
       // A request is used once. Left in place it would be replayed on every later change of
       // canvas, and would bring back a session the user has parked since.
       const done = (): void => useApp.getState().shown(show.tick);
-      const session = store.app?.sessions.find((x) => x.id === show.sessionId);
+      // Looked for among everything: `app` is the project being looked at, and the terminal asked for may be in another.
+      const session = (store.whole ?? store.app)?.sessions.find((x) => x.id === show.sessionId);
       if (!session) return done();
       if (session.state === 'parked') {
         // A parked session comes back onto the canvas being looked at.

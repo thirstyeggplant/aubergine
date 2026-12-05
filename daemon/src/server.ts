@@ -641,7 +641,11 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     // An outside address is HTTPS: every answer under it says so, refusals included.
     if (place === 'outside') void reply.header('strict-transport-security', 'max-age=31536000');
     const origin = request.headers.origin;
-    const pathname = request.url.split('?')[0] ?? '';
+    const written = request.url.split('?')[0] ?? '';
+    // Judged by the route that will answer, not by how its address was written: the router decodes an address before
+    // it looks for a route, so `/%61pi/…` is answered by a route under /api and must be asked what /api is asked.
+    const matched = request.routeOptions?.url;
+    const pathname = matched !== undefined && (matched === '/v1' || ['/v1/', '/api/', '/ws/', '/auth/'].some((area) => matched.startsWith(area))) ? matched : written;
     const isUpgrade = request.headers.upgrade?.toLowerCase() === 'websocket';
 
     // A linked page: the page of another Aubergine, at an origin written in access.pages (and not one of this server's
@@ -665,7 +669,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
       if (pathname === paths.pair) return;
       // A WebSocket cannot carry a header: a ticket in its address, made for a page device of this origin, spent here.
       if (pathname.startsWith('/ws/')) {
-        const offered = isUpgrade ? new URLSearchParams(request.url.slice(pathname.length)).get(TICKET_PARAM) : null;
+        const offered = isUpgrade ? new URLSearchParams(request.url.slice(written.length)).get(TICKET_PARAM) : null;
         const deviceId = offered === null ? null : tickets.spend(offered, origin);
         const device = deviceId === null ? undefined : devices.find(deviceId);
         if (!device || device.kind !== 'page' || device.origin !== origin || deviceStatus(device, clock()) !== 'active') {

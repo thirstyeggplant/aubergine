@@ -260,7 +260,15 @@ get_code() {
 
   if [ "$HAVE_GIT" = 1 ]; then
     say "Downloading the code into $APP ..."
-    git clone --quiet --depth 1 --branch "$REF" "$(source_address)" "$APP" || fail "Could not download \"$REF\" from $REPO."
+    # Beside the old copy and then swapped: an earlier copy from an archive is still there, and git clones into no folder that holds anything.
+    fresh="$BASE/app.new.$$"
+    rm -rf "$fresh"
+    if ! git clone --quiet --depth 1 --branch "$REF" "$(source_address)" "$fresh"; then
+      rm -rf "$fresh"
+      fail "Could not download \"$REF\" from $REPO."
+    fi
+    rm -rf "$APP"
+    mv "$fresh" "$APP"
     return 0
   fi
 

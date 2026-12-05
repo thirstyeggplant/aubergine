@@ -161,6 +161,14 @@ describe('what an address is, told from the address alone', () => {
   it('anything else is a link, called by its host and the last part of its path', () => {
     expect(tellLink('https://example.org/guides/getting-started.html')).toEqual({ kind: 'link', label: 'example.org · getting started' });
     expect(tellLink('https://www.example.org/')).toEqual({ kind: 'link', label: 'example.org' });
+    // A part of a path that is the name of something every object has is a word like any other.
+    for (const word of ['constructor', '__proto__', 'toString', 'valueOf', 'hasOwnProperty']) {
+      for (const address of [`https://docs.google.com/${word}/d/1`, `https://drive.google.com/${word}`, `https://console.aws.amazon.com/codesuite/${word}/x`, `https://console.aws.amazon.com/${word}/home`]) {
+        const told = tellLink(address);
+        expect(typeof told.label, address).toBe('string');
+        expect(told.label, address).not.toMatch(/function|object Object/);
+      }
+    }
     expect(tellLink('https://github.com/acme-co')).toEqual({ kind: 'link', label: 'github.com · acme co' });
     expect(tellLink('https://github.com/acme-co/widgets/wiki/Home').kind).toBe('link');
   });
@@ -488,6 +496,7 @@ describe('addresses in text', () => {
     expect(pieces.map((piece) => ('address' in piece ? piece.address : piece.text)).join('')).toBe(text);
     expect(addressesIn(text)).toEqual(['https://acme.atlassian.net/browse/ABC-1', 'https://example.org/a_(b)', 'https://example.org/x']);
     expect(addressesIn('nothing here')).toEqual([]);
+    expect(addressesIn('(see https://example.org/x.) and "https://example.org/y".')).toEqual(['https://example.org/x', 'https://example.org/y']);
     expect(addressesIn('twice https://example.org/x and https://example.org/x')).toEqual(['https://example.org/x']);
   });
 

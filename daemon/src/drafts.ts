@@ -166,8 +166,11 @@ export class Drafts {
   }
 
   /** A new version of a draft: what was there becomes "the version before", so that the reviewer sees what changed. */
-  revise(draftId: string, body: ProposeDraftRequest): Draft {
-    return this.replace(this.get(draftId), body);
+  revise(draftId: string, body: ProposeDraftRequest, byTokenId: string | null = null): Draft {
+    const draft = this.get(draftId);
+    // The draft still says who proposed it, so nobody else's token may put other words under that name.
+    if (byTokenId !== null && !(draft.proposedBy.kind === 'token' && draft.proposedBy.tokenId === byTokenId)) throw new NotFoundError(`No draft ${draftId}`);
+    return this.replace(draft, body);
   }
 
   private replace(draft: Draft, body: ProposeDraftRequest): Draft {

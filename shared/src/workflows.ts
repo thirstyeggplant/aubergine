@@ -234,7 +234,7 @@ export const waitsForPerson = (kind: string): boolean => elementKinds.get(kind)?
 
 /** `{{key}}` becomes the input of that name. One that names no input is left as it is, so the mistake shows. */
 export function fillInputs(text: string, inputs: Record<string, string>): string {
-  return text.replace(/\{\{\s*([a-z][a-z0-9_]*)\s*\}\}/g, (whole, key: string) => (key in inputs ? (inputs[key] as string) : whole));
+  return text.replace(/\{\{\s*([a-z][a-z0-9_]*)\s*\}\}/g, (whole, key: string) => (Object.hasOwn(inputs, key) ? (inputs[key] as string) : whole));
 }
 
 registerElementKind({
