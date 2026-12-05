@@ -7,7 +7,6 @@ import { listModel, listSource } from '../../list-model';
 import { recapTitle } from '../../Recap';
 import { colorClass, colorStyle } from '../../color';
 import { toggleGroupFold } from '../../group-actions';
-import { api, isSuperseded } from '../../api';
 import { arrangeTerminals } from '../../arrange';
 import { orderAfterDrop } from '../../terminal-list';
 import { hint } from '../../shortcuts';

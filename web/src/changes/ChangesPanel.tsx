@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { countsOfPlace, shortFolder, showControl, type Difference, type WorkDetail, type WorkFile, type WorkPlaceDetail } from '@aubergine/shared';
 import { api } from '../api';
 import { DifferenceText } from '../environment/EnvironmentPanel';
-import { nextStop, patchText, reviewed } from './review';
+import { REVIEW_FILES_MAX, nextStop, patchText, reviewed, stillToRead } from './review';
 import { LinkChip } from '../links/LinkChip';
 import { useApp } from '../store';
 
@@ -74,6 +74,7 @@ export function ChangesPanel() {
   const [open, setOpen] = useState<{ place: string; file: string | null } | null>(null);
   const [differences, setDifferences] = useState<Difference[] | null>(null);
   const [reading, setReading] = useState(false);
+  const [limit, setLimit] = useState(REVIEW_FILES_MAX);
   const [notCopied, setNotCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [asked, setAsked] = useState(0);
@@ -99,18 +100,24 @@ export function ChangesPanel() {
   }, [id]);
   // One file, or every file of the place one after another: each is asked for as one file is, and drawn as it comes.
   const openPlace = open ? (detail?.places.find((one) => one.place.id === open.place) ?? null) : null;
-  const wanted = !open || !openPlace ? [] : open.file === null ? reviewed(openPlace.files).files.map((entry) => entry.path) : [open.file];
-  const more = open?.file === null && openPlace ? reviewed(openPlace.files).more : 0;
-  const wantedStamp = `${id ?? ''} ${open?.place ?? ''} ${wanted.join('\n')} ${stamp}`;
+  const wanted = !open || !openPlace ? [] : open.file === null ? reviewed(openPlace.files, limit).files.map((entry) => entry.path) : [open.file];
+  const more = open?.file === null && openPlace ? reviewed(openPlace.files, limit).more : 0;
+  // What was read stays while the same place, as it was read then, is only asked for further: the next files are added.
+  const readOf = `${id ?? ''} ${open?.place ?? ''} ${open?.file ?? ''} ${stamp}`;
+  const wantedStamp = `${readOf} ${wanted.join('\n')}`;
+  const kept = useRef<{ of: string; read: Difference[] }>({ of: '', read: [] });
   useEffect(() => {
-    setDifferences(null);
+    const before = kept.current.of === readOf ? kept.current.read : [];
+    const { kept: have, rest } = stillToRead(wanted, before.map((one) => one.file));
+    const read: Difference[] = before.slice(0, have);
+    kept.current = { of: readOf, read };
+    setDifferences(read.length > 0 ? [...read] : null);
     setNotCopied(false);
-    if (!id || !open || wanted.length === 0) return;
+    if (!id || !open || rest.length === 0) return;
     let cancelled = false;
     setReading(true);
     void (async () => {
-      const read: Difference[] = [];
-      for (const file of wanted) {
+      for (const file of rest) {
         const found = await api.sessionChangesDifference(id, open.place, file).then(
           (answer) => answer as Difference,
           (e: unknown): Difference => ({ file, state: 'changed', text: '', cut: false, notDrawn: (e as Error).message }),
@@ -123,6 +130,7 @@ export function ChangesPanel() {
     })();
     return () => {
       cancelled = true;
+      setReading(false);
     };
   }, [wantedStamp]); // eslint-disable-line react-hooks/exhaustive-deps -- `wantedStamp` holds what it depends on
 
@@ -200,7 +208,10 @@ export function ChangesPanel() {
               <div className="copy-changes">
                 <div className="copy-files changes-places">
                   {places.map((one) => (
-                    <Place key={one.place.id} detail={one} open={open?.place === one.place.id ? open.file : undefined} onOpen={(file) => setOpen({ place: one.place.id, file })} />
+                    <Place key={one.place.id} detail={one} open={open?.place === one.place.id ? open.file : undefined} onOpen={(file) => {
+                        setLimit(REVIEW_FILES_MAX);
+                        setOpen({ place: one.place.id, file });
+                      }} />
                   ))}
                 </div>
                 <div className="copy-difference">
@@ -235,7 +246,10 @@ export function ChangesPanel() {
                       </div>
                       {more > 0 && !reading && (
                         <p className="sheet-note" data-testid="changes-more">
-                          {more} more {more === 1 ? 'file is' : 'files are'} not in this column: choose one from the list to read it.
+                          {more} more {more === 1 ? 'file is' : 'files are'} not in this column.{' '}
+                          <button type="button" className="ui-button is-quiet" onClick={() => setLimit(limit + REVIEW_FILES_MAX)} data-testid="changes-read-more">
+                            Read the next {Math.min(more, REVIEW_FILES_MAX)}
+                          </button>
                         </p>
                       )}
                     </>

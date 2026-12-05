@@ -54,6 +54,9 @@ Whatever a template says: the name comes first, and in a title the dot of its st
 | `{agent}` | title, row | words | The agent on record in it: the program seen in front when it last reported, else its kind. |
 | `{branch}` | title, row | words | The branch of its folder, as found by looking there. |
 | `{pull-request}` | title, row | a link chip | The pull request of that branch, where the gh tool told one: a chip, pressed to open it. |
+| `{group}` | title, row | words | The name of the group it is in. |
+| `{pinned}` | title, row | words | That it is pinned: pinned. |
+| `{priority}` | title, row | words | Its place on the priority list of its project, where it is on it: priority 2. |
 | `{field:<label>}` | title, row | a field | The value of its field with that label, whatever the capitals: {field:Ticket}. An address in it is a chip. |
 
 ## The defaults

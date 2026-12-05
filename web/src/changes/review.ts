@@ -8,9 +8,22 @@ import type { Difference } from '@aubergine/shared';
 /** How many files of one place are read into one column. The rest are read one at a time from the list. */
 export const REVIEW_FILES_MAX = 40;
 
-/** The files that are read when a whole place is asked for, and whether there are more than that. */
-export function reviewed<File>(files: readonly File[]): { files: File[]; more: number } {
-  return { files: files.slice(0, REVIEW_FILES_MAX), more: Math.max(0, files.length - REVIEW_FILES_MAX) };
+/**
+ * The files that are read when a whole place is asked for, and how many there are beyond them. `limit` is how many
+ * the reader asked for so far: `REVIEW_FILES_MAX` at first, and as many again each time they ask for the next ones.
+ */
+export function reviewed<File>(files: readonly File[], limit: number = REVIEW_FILES_MAX): { files: File[]; more: number } {
+  const most = Math.max(REVIEW_FILES_MAX, limit);
+  return { files: files.slice(0, most), more: Math.max(0, files.length - most) };
+}
+
+/**
+ * Which of the files asked for are still to be read, where some were read already: `read` is what was read, in
+ * order. Where it is the beginning of `wanted`, only the rest; otherwise everything, since something else was asked.
+ */
+export function stillToRead(wanted: readonly string[], read: readonly string[]): { kept: number; rest: string[] } {
+  const same = read.length <= wanted.length && read.every((file, index) => file === wanted[index]);
+  return same ? { kept: read.length, rest: wanted.slice(read.length) } : { kept: 0, rest: [...wanted] };
 }
 
 /**

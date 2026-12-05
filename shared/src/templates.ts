@@ -107,6 +107,9 @@ registerTemplatePart({ name: 'theme', kind: 'words', where: both, says: 'The nam
 registerTemplatePart({ name: 'agent', kind: 'words', where: both, says: 'The agent on record in it: the program seen in front when it last reported, else its kind.' });
 registerTemplatePart({ name: 'branch', kind: 'words', where: both, says: 'The branch of its folder, as found by looking there.' });
 registerTemplatePart({ name: 'pull-request', kind: 'link', where: both, says: 'The pull request of that branch, where the gh tool told one: a chip, pressed to open it.' });
+registerTemplatePart({ name: 'group', kind: 'words', where: both, says: 'The name of the group it is in.' });
+registerTemplatePart({ name: 'pinned', kind: 'words', where: both, says: 'That it is pinned: pinned.' });
+registerTemplatePart({ name: 'priority', kind: 'words', where: both, says: 'Its place on the priority list of its project, where it is on it: priority 2.' });
 registerTemplatePart({ name: 'field', kind: 'field', where: both, takesLabel: true, says: 'The value of its field with that label, whatever the capitals: {field:Ticket}. An address in it is a chip.' });
 
 /** How long a template may be, and what it may hold: one line, without control characters. */

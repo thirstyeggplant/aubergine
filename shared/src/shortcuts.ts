@@ -251,6 +251,9 @@ const ALWAYS_DEFAULTS: Record<Platform, Defaults> = {
     'focus.up': ['Ctrl+Meta+ArrowUp'],
     'focus.down': ['Ctrl+Meta+ArrowDown'],
     'terminal.leave': ['Ctrl+Meta+.'],
+    // Back and forward from inside a terminal too: the keys on either side of the one that leaves it.
+    'terminal.back': ['Ctrl+Meta+,'],
+    'terminal.forward': ['Ctrl+Meta+/'],
     'attention.next': ['Ctrl+Meta+J'],
   },
   other: {
@@ -262,6 +265,8 @@ const ALWAYS_DEFAULTS: Record<Platform, Defaults> = {
     'focus.up': ['Ctrl+Shift+ArrowUp'],
     'focus.down': ['Ctrl+Shift+ArrowDown'],
     'terminal.leave': ['Ctrl+Shift+.'],
+    'terminal.back': ['Ctrl+Shift+,'],
+    'terminal.forward': ['Ctrl+Shift+/'],
     // No chord for "next waiting session" here: nothing free is known. It is in the palette.
   },
 };

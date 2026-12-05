@@ -14,6 +14,7 @@ import {
   templateParts,
   templatePartsVersion,
   onTemplateParts,
+  placeOf,
   themeOf,
   untoldWords,
   type ParsedTemplate,
@@ -322,6 +323,9 @@ const DRAW: Record<string, Draw> = {
   theme: (c) => <ThemeName sessionId={c.session.id} className={WORDS_CLASS[c.where]} />,
   agent: (c) => (c.session.agent ? words(c, showControl(c.session.agent.program ?? c.session.agent.kind), 'The agent on record in this terminal') : null),
   branch: (c) => (c.session.found?.branch ? words(c, showControl(c.session.found.branch), `Branch ${showControl(c.session.found.branch)}`) : null),
+  group: (c) => (c.session.group ? words(c, showControl(c.session.group), `In the group ${showControl(c.session.group)}`) : null),
+  pinned: (c) => (c.session.pinned ? words(c, 'pinned', 'Pinned: it stands first in the list of terminals') : null),
+  priority: (c) => (c.session.rank === null ? null : <PriorityPlace session={c.session} className={WORDS_CLASS[c.where]} />),
   'pull-request': ({ session }) => {
     const pr = session.found?.pullRequest;
     if (!pr) return null;
@@ -385,6 +389,17 @@ const drawOf = (name: string): Draw | undefined => {
 
 /** Which placeholders have a drawing here: every one registered, as a test checks. */
 export const drawnParts = (): string[] => templateParts().map((part) => part.name).filter((name) => drawOf(name) !== undefined);
+
+/** A terminal's place on the priority list of its project, as a person counts it. */
+function PriorityPlace({ session, className }: { session: Session; className: string }) {
+  const place = useApp((s) => placeOf((s.whole ?? s.app)?.sessions.filter((other) => other.projectId === session.projectId) ?? [session], session.id));
+  if (place === null) return null;
+  return (
+    <span className={className} title={`Place ${place} on the priority list`} data-testid="template-words">
+      priority {place}
+    </span>
+  );
+}
 
 /** The name of the theme a terminal's body is drawn in. */
 function ThemeName({ sessionId, className }: { sessionId: string; className: string }) {
