@@ -69,6 +69,7 @@ export const madeUp = (now: number): Session => {
     written: {},
     suggested: {},
     found: { branch: 'fix-checkout', repository: 'shop', repositoryUrl: null, pullRequest: null, at },
+    work: [{ id: '0190c2a4-0000-7000-8000-00000000cafe', folder: '/home/you/work/shop', branch: 'fix-checkout', startCommit: '0'.repeat(40), counts: { files: 4, added: 86, removed: 12, commits: 2, uncommitted: 1, at }, pullRequest: null, gone: null }],
     lastInputAt: at,
     lastOutputAt: at,
     tags: ['backend', 'checkout'],

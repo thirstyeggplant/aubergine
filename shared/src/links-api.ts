@@ -52,6 +52,7 @@ export type DescribedAnswer = z.infer<typeof DescribedAnswer>;
 export const DescribeCheckRequest = z.object({
   event: z.enum(['start', 'stop', 'tool']),
   again: z.boolean().optional().describe('For `stop`: the agent is stopping after having been told once already in this turn.'),
+  folder: z.string().startsWith('/').max(4096).optional().describe('For `tool`: the folder the agent ran its command in. Looked at only where it is a checkout of the repository the terminal already works in.'),
 });
 export type DescribeCheckRequest = z.infer<typeof DescribeCheckRequest>;
 

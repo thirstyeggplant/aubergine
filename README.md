@@ -128,6 +128,7 @@ Already have terminals open elsewhere? Click **Open elsewhere** in the toolbar (
 | Use workflows others made | Browse the library and install | [The library](#the-library) |
 | Line up work for agents | The queue (`Q`) | [The queue, and "For you"](#the-queue-and-for-you) |
 | Run something every morning | A schedule | [Schedules](#schedules-at-these-times-run-this-there) |
+| See what each agent changed | The badge on its terminal, and the panel behind it | [What each terminal changed](#what-each-terminal-changed) |
 | Run two agents on one repository | A working copy for each | [Working copies](#working-copies-two-agents-on-one-repository) |
 | Let agents talk to each other | Messages | [Messages between terminals](#messages-between-terminals) |
 | Run it on a server, in a container | An image and a web server for HTTPS in `docker/`, run once on a Mac with Colima | [In a container](docs/remote.md#in-a-container) |
@@ -1109,6 +1110,18 @@ aubergine schedule off "My morning list"
 aubergine schedule run "My morning list"
 aubergine schedule remove "My morning list"
 ```
+
+## What each terminal changed
+
+A terminal whose folder is in a Git repository carries a small badge once anything differs there: the lines added and removed (`+120 −14`) and its pull requests (`PR 41`, or `2 PRs`). It is on the terminal's title and on its row in the list, and it comes by itself when a command ends or the agent goes idle. Press it (or run "What this terminal changed…" from the palette) for the panel: every branch the terminal worked in, each with its pull request, the files that differ and, for the file you choose, its difference as text.
+
+- **Several branches, several pull requests.** A place is a checkout and a branch. A terminal that moves to another branch has a place for each; a branch that is not checked out any more is read from the commits it holds. Another working tree of the same repository becomes a place when the agent's hook reports a command run there (Claude Code's hooks do, for commands that commit, push or change a branch).
+- **Against where it started.** The first place is told against the commit that was checked out when the terminal was made; a branch the terminal moved to later, against where that branch began. A terminal in a working copy of its own is told against the commit the copy started from.
+- **Pull requests** come from your own `gh` tool, where it is installed and signed in, asked when you open the panel and at most once a minute for a branch. Aubergine itself asks nothing of a network. Switch it off with `describe.pullRequests`.
+- **It is told from the files, not from who wrote them.** Two terminals in the same folder show the same, and what you pulled or changed there yourself after the start is counted too. For work that is kept apart, start the terminal in a working copy (below).
+- **It only reads.** No checkout is switched, nothing is stashed, committed or fetched.
+
+The badge is the placeholder `{changes}` in the templates of titles and rows (Settings → Appearance → Titles and rows), so it can be moved or left out. For programs: `GET /v1/sessions/<id>/changes` (names and counts) and `GET /v1/sessions/<id>/changes/difference` (content: it needs the scope for reading terminals).
 
 ## Working copies: two agents on one repository
 

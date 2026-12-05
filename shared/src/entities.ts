@@ -18,6 +18,7 @@ import { Tags } from './tags';
 import { GroupName } from './groups';
 
 import { Found, LINKS_MAX, SessionLink, Suggested, Written } from './links';
+import { SessionWork } from './work';
 
 export const Timestamp = z.iso.datetime();
 const Name = z.string().trim().min(1).max(80);
@@ -318,6 +319,8 @@ export const Session = z.object({
   suggested: Suggested.prefault({}),
   /** What the server found about its folder by looking: the branch, the repository, the pull request of that branch. */
   found: Found.nullable().default(null),
+  /** What it changed: the checkouts and branches it was seen to work in, with how much differs in each and the pull request of each. Counts only. */
+  work: SessionWork.default([]),
 });
 export type Session = z.infer<typeof Session>;
 

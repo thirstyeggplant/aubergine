@@ -49,6 +49,7 @@ export * from './library';
 export * from './board';
 export * from './environment';
 export * from './environment-api';
+export * from './work';
 export * from './projects';
 export * from './project-file';
 export * from './project-diff';

@@ -298,6 +298,9 @@ describe('the check at a stop', () => {
     for (const command of ['git checkout -b fix-login', 'git switch main', 'cd x && git push -u origin fix', 'gh pr create --fill', 'git branch -m new']) expect(hookActions('tool', { tool_input: { command } }), command).toEqual([{ do: 'check', event: 'tool' }]);
     for (const command of ['git status', 'ls', 'echo git checkout', 'npm test', '']) expect(hookActions('tool', { tool_input: { command } }), command).toEqual(command === 'echo git checkout' ? [{ do: 'check', event: 'tool' }] : []);
     expect(hookActions('tool', {})).toEqual([]);
+    // A commit is such a moment too, and where the command ran is passed on when it is a plain absolute path: the server decides what to make of it.
+    expect(hookActions('tool', { cwd: '/work/tree', tool_input: { command: 'git commit -m "x"' } })).toEqual([{ do: 'check', event: 'tool', folder: '/work/tree' }]);
+    for (const cwd of ['relative/tree', '', 7, null, `/${'x'.repeat(5000)}`]) expect(hookActions('tool', { cwd, tool_input: { command: 'git push' } }), String(cwd).slice(0, 20)).toEqual([{ do: 'check', event: 'tool' }]);
   });
 });
 

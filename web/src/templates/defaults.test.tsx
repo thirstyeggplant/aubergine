@@ -43,7 +43,7 @@ function session(name: string, extra: Partial<Session> = {}): Session {
     links: [],
     written: {},
     suggested: {},
-    found: null,
+    found: null, work: [],
     lastInputAt: null,
     lastOutputAt: null,
     tags: [],

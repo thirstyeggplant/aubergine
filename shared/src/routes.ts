@@ -193,6 +193,7 @@ import { AddScheduleRequest, ChangeScheduleRequest, RanSchedule, ScheduleList, S
 import { AddAskRequest, AddRuleRequest, AddTaskRequest, ChangeQueueRequest, ChangeTaskRequest, OwnQueue, ProposeTaskRequest, QueueSettings, ReorderTasksRequest, RuleList, StartedTasks, TaskList, TasksQuery } from './tasks-api';
 import { Difference, DifferenceQuery, EndEnvironmentRequest, EndedEnvironment, Endings, EnvironmentDetail, EnvironmentOffers, OffersQuery } from './environment';
 import { EnvironmentList, EnvironmentsQuery } from './environment-api';
+import { WorkDetail, WorkDifferenceQuery } from './work';
 import { AcceptInstallRequest, AddSourceRequest, InstallRequest, InstallRequestDetail, InstallRequestList, InstalledItem, InstalledList, InstalledUsage, LibraryItemDetail, LibraryItemId, LibraryItemList, LibrarySource, LibrarySourceList, RequestInstallRequest } from './library';
 
 /** What the event stream sends: a change, as the reducer in `shared/` applies it. Described loosely on purpose: new kinds appear. */
@@ -2065,6 +2066,32 @@ export const ROUTES = {
     action: 'terminal.read',
     params: sessionId,
     query: DifferenceQuery,
+    response: Difference,
+    status: 200,
+    errors: [404, 409],
+  }),
+  getSessionChanges: route({
+    method: 'GET',
+    path: '/v1/sessions/:sessionId/changes',
+    tag: 'Environments',
+    summary: 'What a session changed: every checkout and branch it worked in, and the files that differ in each',
+    description:
+      'Read afresh. A place is a checkout and a branch the session was seen to work in: the folder it is in, a branch it moved to there, another working tree of the same repository its agent ran commands in. For each: the commit it is told against, how many files and lines differ, the files by name, and the pull request of the branch where the owner\u2019s own `gh` tool told one. While the branch is checked out there, work that is in no commit is counted; otherwise only what the branch holds. It is told from the files, not from who wrote them: two sessions in one folder are told the same. No content. A session may read this about itself.',
+    action: 'environment.own.read',
+    params: sessionId,
+    response: WorkDetail,
+    status: 200,
+    errors: [404],
+  }),
+  getSessionChangesDifference: route({
+    method: 'GET',
+    path: '/v1/sessions/:sessionId/changes/difference',
+    tag: 'Environments',
+    summary: 'The difference of one file in one of the places a session worked in, as text',
+    description: 'What is in the files: content, like what a terminal shows. So it needs the scope for reading terminals, with a reach that covers the session, and is closed by "people only". Only a file that place lists as different is read. Bounded: a long difference is cut and says so; a file that is not text, or is very large, is not drawn.',
+    action: 'terminal.read',
+    params: sessionId,
+    query: WorkDifferenceQuery,
     response: Difference,
     status: 200,
     errors: [404, 409],
