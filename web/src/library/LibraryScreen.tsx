@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FLAG_WORDS, sourceLabel, ago, fromWords, historyWords, needWords, showControl, type InstalledItem, type LibraryItemDetail, type LibrarySource, type ListedItem } from '@aubergine/shared';
 import { api } from '../api';
-import { useApp } from '../store';
+import { useApp, useWatching } from '../store';
 import { Badge, HowThisWorks, Page } from '../ui';
 import { PageFlow } from '../page-flow';
 import { tourSignal } from '../tour/tour-store';
@@ -30,6 +30,7 @@ function sourceAbout(source: LibrarySource): string {
 }
 
 function ItemDetail({ item, onAsk, busy, working }: { item: ListedItem; onAsk: (item: ListedItem) => void; busy: boolean; working: boolean }) {
+  const watching = useWatching();
   const [detail, setDetail] = useState<LibraryItemDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -63,6 +64,7 @@ function ItemDetail({ item, onAsk, busy, working }: { item: ListedItem; onAsk: (
           {detail.needs.map(needWords).join('; ')}
         </p>
       )}
+      {!watching && (
       <div className="editor-row">
         <button
           type="button"
@@ -76,6 +78,7 @@ function ItemDetail({ item, onAsk, busy, working }: { item: ListedItem; onAsk: (
           {item.requested ? 'Waits in Review' : item.standing === 'update' ? 'Read the update…' : item.standing === 'installed' ? 'Installed' : 'Read and install…'}
         </button>
       </div>
+      )}
       <div className="wf-label">What an agent would be told by it</div>
       {/* Somebody else's text: plain text, control characters shown, nothing made into a link or drawn as markup. */}
       <pre className="review-text" data-testid="library-text">
@@ -87,6 +90,8 @@ function ItemDetail({ item, onAsk, busy, working }: { item: ListedItem; onAsk: (
 
 export function LibraryScreen() {
   const open = useApp((s) => s.page === 'library');
+  // A watcher reads the library: refreshing, adding and removing a source, asking for an install and removing what is installed are left out.
+  const watching = useWatching();
   const library = useApp((s) => s.app?.library);
   const [items, setItems] = useState<ListedItem[]>([]);
   const [query, setQuery] = useState('');
@@ -168,6 +173,7 @@ export function LibraryScreen() {
                   </div>
                 )}
               </div>
+              {!watching && (
               <span className="workflow-actions">
                 <button
                   type="button"
@@ -198,9 +204,11 @@ export function LibraryScreen() {
                   </button>
                 )}
               </span>
+              )}
             </li>
           ))}
         </ul>
+        {!watching && (
         <form
           className="history-bar"
           onSubmit={(e) => {
@@ -224,6 +232,7 @@ export function LibraryScreen() {
             Add source
           </button>
         </form>
+        )}
         </details>
 
         <HowThisWorks line="You choose what is fetched and what is installed.">
@@ -331,6 +340,7 @@ export function LibraryScreen() {
                       </div>
                     )}
                   </div>
+                  {!watching && (
                   <span className="workflow-actions">
                     {removing?.id === installed.id ? (
                       <button
@@ -354,6 +364,7 @@ export function LibraryScreen() {
                       </button>
                     )}
                   </span>
+                  )}
                 </li>
               ))}
           </ul>

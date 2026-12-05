@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { CHECKS_WORDS, RUN_COMMENT_MAX, showControl, type Run } from '@aubergine/shared';
 import { api } from '../api';
 import { LinkChip } from '../links/LinkChip';
-import { useApp } from '../store';
+import { useApp, useWatching } from '../store';
 import { decideRun } from './actions';
 
 /**
@@ -21,10 +21,12 @@ export function ApprovalControls({ run, elements, compact = false }: { run: Run;
   const [busy, setBusy] = useState(false);
   const pullRequest = useApp((s) => s.whole?.sessions.find((session) => session.id === run.sessionId)?.found?.pullRequest ?? null);
   const waiting = run.status === 'awaiting';
+  // Only a person who may decide is shown the decision: a watcher reads that the run waits, where that is said.
+  const watching = useWatching();
   useEffect(() => {
-    // Looked at again for the one who decides; a watcher, or a terminal that is gone, is answered no and nothing is said.
-    if (waiting && !compact && run.sessionId) void api.lookAgain(run.sessionId).catch(() => {});
-  }, [waiting, compact, run.sessionId, run.currentElementId]);
+    // Looked at again for the one who decides; nothing is asked for a watcher.
+    if (waiting && !compact && !watching && run.sessionId) void api.lookAgain(run.sessionId).catch(() => {});
+  }, [waiting, compact, watching, run.sessionId, run.currentElementId]);
   const failing = pullRequest?.checks === 'failing';
   const at = elements.findIndex((e) => e.id === run.currentElementId);
   const earlier = at > 0 ? elements.slice(0, at) : [];
@@ -40,7 +42,7 @@ export function ApprovalControls({ run, elements, compact = false }: { run: Run;
       setComment('');
     }
   };
-  if (run.status !== 'awaiting' || run.currentElementId === null) return null;
+  if (watching || run.status !== 'awaiting' || run.currentElementId === null) return null;
   const elementId = run.currentElementId;
 
   return (

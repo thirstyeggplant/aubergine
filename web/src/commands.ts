@@ -55,6 +55,7 @@ export const WATCHER_COMMANDS: ReadonlySet<string> = new Set([
   'queue.open',
   'board.open',
   'workflows.open',
+  'library.open',
   'terminal.details',
   'terminal.openInNewTab',
   'terminal.enter',
@@ -104,6 +105,19 @@ export const notOffered = (command: Pick<Command, 'id' | 'atThisComputerOnly'>, 
 
 /** Whether a command is offered at all where the page is: everything at that computer, all but what acts on its desktop elsewhere, and to a watcher only what looks. */
 export const offeredHere = (command: Pick<Command, 'id' | 'atThisComputerOnly'>, state: Pick<AppStore, 'here' | 'watching'>): boolean => notOffered(command, state) === null;
+
+/**
+ * Whether the command of that name is offered where the page is. Whatever draws a button or a menu's line that runs
+ * a command asks this (a component through `useOffered`), so that a watcher is shown no line that would be refused.
+ */
+export const offered = (id: CommandId, state: Pick<AppStore, 'here' | 'watching'> = useApp.getState()): boolean => offeredHere(commandById(id), state);
+
+/** `offered` for a component: drawn again when the page starts or stops watching, or is found to be elsewhere. */
+export function useOffered(): (id: CommandId) => boolean {
+  const here = useApp((s) => s.here);
+  const watching = useApp((s) => s.watching);
+  return (id) => offered(id, { here, watching });
+}
 
 /** Runs something that talks to the server, and shows why if it fails. */
 function attempt(work: Promise<unknown>, what: string): void {

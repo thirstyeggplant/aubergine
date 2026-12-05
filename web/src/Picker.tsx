@@ -5,7 +5,7 @@ import { COMMANDS, commandById, offeredHere, type Command } from './commands';
 import { paletteStep, parseQuery, searchCanvases, searchCommands } from './palette';
 import { canvasLabel, searchSessions, shortFolder, type SessionMatch } from './search';
 import { keysOf } from './shortcuts';
-import { useApp } from './store';
+import { useApp, useWatching } from './store';
 import { tourSignal } from './tour/tour-store';
 import { pluginCommands, runPluginCommand, subscribeToPluginCommands, type PluginCommand } from './plugins/commands';
 
@@ -49,7 +49,10 @@ export function Picker() {
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
-  const { commandsOnly: onlyCommands, conversations, text: wanted } = parseQuery(query);
+  // Past conversations and the search of what terminals printed are asked of routes that are the owner's: not offered to a watcher.
+  const watching = useWatching();
+  const { commandsOnly: onlyCommands, conversations: past, text: wanted } = parseQuery(query);
+  const conversations = past && !watching;
   // Searching past conversations is a mode of its own: nothing else is listed with it.
   const commandsOnly = onlyCommands || conversations;
   const canvases = useMemo(() => (app ? sortedCanvases(app) : []), [app]);
@@ -64,7 +67,7 @@ export function Picker() {
   }, [open]);
 
   // Terminal history is read on demand, a moment after typing stops.
-  const searchOutput = open && !commandsOnly && wanted.length >= HISTORY_MIN_LENGTH;
+  const searchOutput = open && !commandsOnly && !watching && wanted.length >= HISTORY_MIN_LENGTH;
   useEffect(() => {
     if (!searchOutput) {
       setHistory(null);

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { bytesWords, countsWords, type Difference, type Ending, type EnvironmentDetail, type SessionEnvironment } from '@aubergine/shared';
 import { api } from '../api';
-import { useApp } from '../store';
+import { useApp, useWatching } from '../store';
 
 /**
  * One environment: what it is, in its kind's own words, the files that
@@ -13,8 +13,12 @@ import { useApp } from '../store';
  * it is markup, and nothing in it is a link.
  */
 
-/** The choices for one environment, each with the second question where the server says to ask again. */
-export function Endings({ environment, onDone }: { environment: SessionEnvironment; onDone: (removed: boolean, says: string) => void }) {
+/** The choices for one environment, each with the second question where the server says to ask again. Ending a working copy is the owner's: a watcher is shown none, and none is asked for. */
+export function Endings(props: { environment: SessionEnvironment; onDone: (removed: boolean, says: string) => void }) {
+  return useWatching() ? null : <OwnersEndings {...props} />;
+}
+
+function OwnersEndings({ environment, onDone }: { environment: SessionEnvironment; onDone: (removed: boolean, says: string) => void }) {
   const [endings, setEndings] = useState<Ending[] | null>(null);
   const [asking, setAsking] = useState<Ending | null>(null);
   const [busy, setBusy] = useState(false);

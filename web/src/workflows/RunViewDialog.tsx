@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { kickoffLine, renderRun, type RunDetail } from '@aubergine/shared';
 import { api } from '../api';
-import { useApp } from '../store';
+import { useApp, useWatching } from '../store';
 import { reportRun } from './actions';
 import { ApprovalControls } from './ApprovalControls';
 import { runViewList, subscribeToViews, viewsVersion } from './registries';
@@ -26,6 +26,8 @@ export function RunViewDialog() {
   const [view, setView] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [stopping, setStopping] = useState(false);
+  // A watcher reads a run: deciding, marking done, pausing and stopping are left out.
+  const watching = useWatching();
   const [now, setNow] = useState(() => Date.now());
 
   // A run that is not (or no longer) among the live ones: read it from the archive.
@@ -150,7 +152,7 @@ export function RunViewDialog() {
                 kickoff={live && version ? kickoffLine() : ''}
               />
             )}
-            {live && run.status === 'awaiting' && (
+            {live && !watching && run.status === 'awaiting' && (
               <div className="run-view-approval" data-testid="run-view-approval">
                 <p role="alert">
                   <strong>Waiting for you.</strong> This run stops at “{picture.current?.name}” until you approve it or send it back. Read what was done above first.
@@ -158,7 +160,7 @@ export function RunViewDialog() {
                 <ApprovalControls run={run} elements={picture.segments} />
               </div>
             )}
-            {live && (
+            {live && !watching && (
               <div className="run-view-actions">
                 {(run.status === 'running' || run.status === 'blocked') && picture.current && (
                   <>

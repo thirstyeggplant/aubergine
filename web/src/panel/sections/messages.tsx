@@ -1,12 +1,21 @@
 import { messagesWantOwner } from '@aubergine/shared';
 import { ThreadList } from '../../Messages';
-import { useApp } from '../../store';
+import { useApp, useWatching } from '../../store';
+import { WatchingNote } from '../../Watching';
 import { registerSection } from '../registry';
 
 /** Every thread between terminals, programs and the owner: the ones that want the owner first. */
 function MessagesSection() {
   const canvases = useApp((s) => s.app?.canvases);
   const on = (canvases ?? []).filter((canvas) => canvas.messagesFrom.includes(canvas.id)).map((canvas) => canvas.name);
+  // Messages are not a watcher's to read or to send: said in one sentence, and the threads are not asked for.
+  const watching = useWatching();
+  if (watching)
+    return (
+      <div className="messages-section" data-testid="messages-section">
+        <WatchingNote what="reading and sending messages" testid="messages-watching" />
+      </div>
+    );
   return (
     <div className="messages-section" data-testid="messages-section">
       <p className="sheet-note" data-testid="messages-switch-note">

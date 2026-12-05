@@ -66,6 +66,7 @@ export function ThemeSelect({
   className?: string;
   'aria-label'?: string;
   'aria-describedby'?: string;
+  disabled?: boolean;
   'data-testid'?: string;
 }) {
   const themes = useApp((s) => s.themes.themes);

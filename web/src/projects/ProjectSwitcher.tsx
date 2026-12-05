@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useMemo, useState } from 'react';
 import { colorClass, colorStyle } from '../color';
-import { runCommand } from '../commands';
+import { runCommand, useOffered } from '../commands';
 import { readProjects, type ProjectsKnown } from '../linking/linking';
 import { findServer, hostOf, loadServers, type LinkedServer } from '../servers';
 import { currentProjectId, useApp } from '../store';
@@ -19,6 +19,8 @@ const OWN = '';
  * each one this browser linked, read when the menu opens.
  */
 export function ProjectSwitcher() {
+  // Making a project and the pages that manage projects and sharing are the owner's: a watcher goes from project to project.
+  const may = useOffered();
   const whole = useApp((s) => s.whole);
   const projectId = useApp(currentProjectId);
   const shownServer = useApp((s) => s.server);
@@ -132,22 +134,30 @@ export function ProjectSwitcher() {
         </span>
       )}
       {shownRows}
+      {may('project.new') && (
       <button type="button" role="menuitem" onClick={() => runCommand('project.new')} data-testid="project-new">
         New project…
         <small>Its own canvases, terminals, queue, schedules and rules.</small>
       </button>
+      )}
+      {may('project.fromTemplate') && (
       <button type="button" role="menuitem" onClick={() => runCommand('project.fromTemplate')} data-testid="project-from-template-open">
         New project from a template…
         <small>Or from a file someone sent you. You read what it holds first.</small>
       </button>
+      )}
+      {may('projects.open') && (
       <button type="button" role="menuitem" onClick={() => runCommand('projects.open')} data-testid="projects-open">
         Projects…
         <small>Rename, color, folders, order; archive, reopen, remove.</small>
       </button>
+      )}
+      {may('sharing.open') && (
       <button type="button" role="menuitem" onClick={() => runCommand('sharing.open')} data-testid="sharing-open">
         Sharing…
         <small>What is shared with every project, and what is one project’s own.</small>
       </button>
+      )}
       {shown !== null && unlink(shown)}
       {shown !== null && (
         <>

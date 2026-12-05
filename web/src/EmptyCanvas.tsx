@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { DEMO_LABEL, demoOf } from '@aubergine/shared';
 import { runCommand } from './commands';
-import { useApp } from './store';
+import { useApp, useWatching } from './store';
 import { showMeAround } from './tour/actions';
 
 /**
@@ -10,7 +10,7 @@ import { showMeAround } from './tour/actions';
  */
 export function EmptyCanvas() {
   // A watcher begins nothing: it is told that the canvas is empty, and nothing more.
-  const watching = useApp((s) => s.watching);
+  const watching = useWatching();
   return watching ? (
     <div className="empty-canvas" data-testid="empty-canvas">
       <h2>Nothing here yet</h2>

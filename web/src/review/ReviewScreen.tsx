@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { REVIEW_LINES_SHOWN, needWords, needsShowAll, type DraftRecord, type Element, type WorkflowContent } from '@aubergine/shared';
 import { api } from '../api';
-import { useApp } from '../store';
+import { useApp, useWatching } from '../store';
+import { WatchingNote } from '../Watching';
 import { DiffText } from './DiffText';
 import { ElementFields } from '../workflows/ElementFields';
 import { reviewSources, type ReviewDetail, type ReviewItem, type ReviewSource } from './registry';
@@ -51,6 +52,8 @@ export function ReviewScreen() {
   const [comment, setComment] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // A watcher reads what waits: deciding on it is the owner's.
+  const watching = useWatching();
   const [decided, setDecided] = useState<DraftRecord[]>([]);
 
   const sources = reviewSources();
@@ -197,7 +200,7 @@ export function ReviewScreen() {
                         <pre className="review-text">{other.text}</pre>
                       </details>
                     ))}
-                    {current.source.Choices && <current.source.Choices id={current.item.id} />}
+                    {current.source.Choices && !watching && <current.source.Choices id={current.item.id} />}
                     <p className="review-needs" data-testid="review-needs" hidden={current.source.readOnly === true}>
                       <span className="wf-label">It needs</span>
                       {detail.needs.length > 0 ? detail.needs.map(needWords).join('; ') : 'nothing that was named'}
@@ -255,7 +258,9 @@ export function ReviewScreen() {
                   </>
                 )}
                 {error && <p className="dialog-error">{error}</p>}
-                {comment !== null ? (
+                {watching ? (
+                  <WatchingNote what="accepting, sending back and discarding what waits here" testid="review-watching" />
+                ) : comment !== null ? (
                   <div className="dialog-actions review-comment">
                     <input autoFocus value={comment} maxLength={2000} placeholder="What should change?" aria-label="Comment" onChange={(e) => setComment(e.target.value)} data-testid="review-comment" />
                     <button type="button" className="quiet" onClick={() => setComment(null)}>

@@ -2,7 +2,8 @@ import { DeviceName, PersonName, deviceStatus, readPairingCode, showPairingCode,
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, api } from '../api';
 import { runCommand } from '../commands';
-import { useApp } from '../store';
+import { useApp, useWatching } from '../store';
+import { WatchingNote } from '../Watching';
 import { revokedHere } from '../linking/linking';
 import { Badge, Button, EmptyState, ScreenHead, Segmented } from '../ui';
 import { QrCode } from './QrCode';
@@ -16,6 +17,18 @@ const NO_DEVICES: Device[] = [];
  * after a question; revoking this browser's own signs it out, and the page then asks for a code.
  */
 export function DevicesPart() {
+  // A watcher's view of the state holds no device, and the list is the owner's to ask for: said in one sentence, nothing asked.
+  return useWatching() ? (
+    <section className="settings-devices" data-testid="settings-devices">
+      <h3>Devices</h3>
+      <WatchingNote what="adding, naming and revoking the devices of this server" testid="devices-watching" />
+    </section>
+  ) : (
+    <OwnersDevices />
+  );
+}
+
+function OwnersDevices() {
   const devices = useApp((s) => s.whole?.devices ?? NO_DEVICES);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [revoking, setRevoking] = useState<string | null>(null);

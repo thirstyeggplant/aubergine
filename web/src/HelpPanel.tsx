@@ -1,5 +1,5 @@
 import { demoOf } from '@aubergine/shared';
-import { runCommand } from './commands';
+import { runCommand, useOffered } from './commands';
 import { useApp } from './store';
 import { showMeAround } from './tour/actions';
 import { HELP_GROUPS, helpLines } from './tour/registry';
@@ -13,6 +13,7 @@ import { ScreenHead } from './ui';
  */
 export function HelpPanel() {
   const open = useApp((s) => s.panel === 'help');
+  const may = useOffered();
   const app = useApp((s) => s.app);
   if (!open || !app) return null;
   const close = (): void => useApp.getState().togglePanel(null);
@@ -28,6 +29,7 @@ export function HelpPanel() {
       <div className="dialog sheet help-panel" role="dialog" data-part="dialog" aria-label="Help" data-testid="help-panel">
         <ScreenHead title="Help" onClose={close} />
         <div className="help-top">
+          {may('tour.start') && (
           <button
             type="button"
             onClick={() => {
@@ -38,6 +40,7 @@ export function HelpPanel() {
           >
             Take the tour
           </button>
+          )}
           <button type="button" onClick={() => runCommand('shortcuts.show')} data-testid="help-shortcuts">
             Keyboard shortcuts
           </button>

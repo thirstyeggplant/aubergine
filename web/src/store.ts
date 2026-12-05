@@ -710,6 +710,13 @@ let events: ReturnType<typeof subscribeToEvents> | null = null;
  */
 export const atThisComputer = (state: Pick<AppStore, 'here'>): boolean => state.here;
 
+/**
+ * Whether this page only looks at the server shown (its device is a watcher there). The one question a control that
+ * writes something asks before it is drawn; one that runs a command asks `useOffered` in `commands.ts` instead.
+ * Leaving a control out is for the page's clarity: the server is what refuses.
+ */
+export const useWatching = (): boolean => useApp((s) => s.watching);
+
 /** What `startSync` does at its start, done again at once: after this browser was signed in with a code. */
 let syncNow: (() => Promise<void>) | null = null;
 export function signedIn(): void {

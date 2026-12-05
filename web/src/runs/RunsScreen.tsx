@@ -37,7 +37,7 @@ import { ReviewLine, Rules, TaskRow } from '../queue/QueueScreen';
 import { Schedules } from '../queue/Schedules';
 import { mergedTasks, putAway } from '../queue/put-away';
 import { TaskForm, type TaskDraft } from '../queue/TaskForm';
-import { currentProjectId, useApp } from '../store';
+import { currentProjectId, useApp, useWatching } from '../store';
 import { FirstSteps, MenuButton, Page, Tabs } from '../ui';
 import { useEndedRuns } from '../workflows/ended-runs';
 
@@ -66,6 +66,8 @@ export function RunsScreen() {
   const scheduleCount = useApp((s) => s.app?.schedules.items.length ?? 0);
   const ruleCount = useApp((s) => s.app?.queue.rules.length ?? 0);
   const [draft, setDraft] = useState<TaskDraft | null>(null);
+  // A watcher reads the columns: adding, starting, the settings of starting, reordering and putting away are left out.
+  const watching = useWatching();
   const [written, setWritten] = useState('');
   const [put, setPut] = useState<Task[]>([]);
   const [said, setSaid] = useState<string | null>(null);
@@ -272,6 +274,8 @@ export function RunsScreen() {
                 </button>
               </span>
             )}
+            {!watching && (
+            <>
             <button type="button" onClick={() => setMany(true)} data-testid="board-start-many">
               Start on several terminals…
             </button>
@@ -281,6 +285,8 @@ export function RunsScreen() {
             <button type="button" className="primary" onClick={newTask} data-testid="queue-add">
               Add task
             </button>
+            </>
+            )}
           </span>
         }
       >
@@ -295,9 +301,11 @@ export function RunsScreen() {
                 title="Work moves from left to right."
                 steps={['Add a task: one sentence of what to do. It waits to start.', 'When an agent is free, it takes the next task, which runs as a workflow.', 'What needs you, an approval or a question, waits for you; then it is done.']}
                 action={
+                  watching ? undefined : (
                   <button type="button" onClick={() => setDraft({ titles: ['Write a short README for this folder'], details: '', sources: [{ kind: 'hand' }] })} data-testid="queue-empty-add">
                     Add a task
                   </button>
+                  )
                 }
               />
             )}
@@ -320,7 +328,7 @@ export function RunsScreen() {
                 </span>,
                 <>
                   {/* How tasks start matters once there is one: shown from the first task on, or as soon as any of it was changed. */}
-                  {(busy.length + next.length + finished.length > 0 || queue.hold || queue.automatic || queue.line !== null || queue.limit !== QUEUE_LIMIT_DEFAULT) && (
+                  {!watching && (busy.length + next.length + finished.length > 0 || queue.hold || queue.automatic || queue.line !== null || queue.limit !== QUEUE_LIMIT_DEFAULT) && (
                     <details className="ui-fold queue-starts" data-testid="queue-starts">
                       <summary>
                         Starting tasks{' '}
@@ -372,7 +380,7 @@ export function RunsScreen() {
                       </div>
                     </details>
                   )}
-                  {next.length > 1 && <p className="sheet-note">In this order; drag, or Alt with an arrow on a row, to change it.</p>}
+                  {next.length > 1 && !watching && <p className="sheet-note">In this order; drag, or Alt with an arrow on a row, to change it.</p>}
                   <ul className="task-list" data-testid="queue-next">
                     {next.map((task) => (
                       <TaskRow key={task.id} task={task} waiting onMove={(by) => move(task, by)} onDropOn={(dragged) => dropOn(task, dragged)} />
@@ -417,6 +425,7 @@ export function RunsScreen() {
                       </button>
                     </div>
                   )}
+                  {!watching && (
                   <div className="queue-write">
                     <input value={written} maxLength={1000} placeholder="Add a to-do for yourself…" aria-label="Add a to-do for yourself" onChange={(e) => setWritten(e.target.value)} data-testid="foryou-write" />
                     <button
@@ -430,6 +439,7 @@ export function RunsScreen() {
                       Add
                     </button>
                   </div>
+                  )}
                   <ul className="foryou-list">
                     {list.items.map((item) => (
                       <ForYouRow key={item.id} item={item} onSend={setDraft} named={everywhere && severalProjects} />
@@ -443,7 +453,7 @@ export function RunsScreen() {
                 null,
                 <>
                   {/* What was merged is over for good: its task and its terminal can go in one press. As last asked of the tool, said so. */}
-                  {merged.length > 0 && (
+                  {merged.length > 0 && !watching && (
                     <p className="sheet-note" data-testid="queue-merged">
                       {merged.length === 1 ? 'The pull request of 1 finished task is merged' : `The pull requests of ${merged.length} finished tasks are merged`}, as last asked.{' '}
                       <button
@@ -553,9 +563,11 @@ export function RunsScreen() {
                     title="By step, a run is in the column of the step it is on."
                     steps={['Start a workflow on a terminal that runs an agent: that is a run.', 'Each run is a card, in the column of the step it is on.', 'A step that waits for you says so: approve it, or send it back.']}
                     action={
+                      watching ? undefined : (
                       <button type="button" onClick={() => setMany(true)} data-testid="board-empty-start">
                         Start a workflow…
                       </button>
+                      )
                     }
                   />
                 ))}

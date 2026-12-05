@@ -3,7 +3,7 @@ import { NodeResizer, useStore, useStoreApi, type Node, type NodeProps } from '@
 import { NODE_MIN_HEIGHT, NODE_MIN_WIDTH, type CommandId } from '@aubergine/shared';
 import { api } from './api';
 import { ColorButton } from './ColorButton';
-import { parkSession, runCommand } from './commands';
+import { parkSession, runCommand, useOffered } from './commands';
 import { hint } from './shortcuts';
 import { nodeMode, type NodeMode } from './culling';
 import { MoveToCanvas } from './MoveToCanvas';
@@ -11,7 +11,7 @@ import { NotePanel } from './NotePanel';
 import { SnapshotView } from './SnapshotView';
 import { TitleDot } from './StatusBadges';
 import { useUnseenNotes } from './notes-seen';
-import { atThisComputer, currentLayout, useApp } from './store';
+import { atThisComputer, currentLayout, useApp, useWatching } from './store';
 import { TerminalView } from './TerminalView';
 import { useBodyTheme, useColorThemeShown } from './theme';
 import { TerminalThemeMenu } from './TerminalTheme';
@@ -32,6 +32,9 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
   const exited = session?.state === 'exited';
   // "Open on desktop" is for the computer Aubergine runs on, not another device.
   const here = useApp(atThisComputer);
+  // A watcher is shown no line that changes anything: each line asks whether its command is offered.
+  const watching = useWatching();
+  const may = useOffered();
   const [draft, setDraft] = useState<string | null>(null);
   // The one menu of the title: everything that is done seldom.
   const [more, setMore] = useState(false);
@@ -76,7 +79,8 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
       if (now) useApp.getState().settled();
       if (now) tourSignal('terminal.focused');
       // Looking at it, and looking away from it, both mark everything so far as seen.
-      void api.seenSession(sessionId).catch(() => {});
+      // A watcher's looking marks nothing: that is the owner's.
+      if (!useApp.getState().watching) void api.seenSession(sessionId).catch(() => {});
     },
     [sessionId],
   );
@@ -157,6 +161,7 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
       data-attention={session?.attention.state ?? 'none'}
     >
       <NodeResizer
+        isVisible={!watching}
         minWidth={NODE_MIN_WIDTH}
         minHeight={NODE_MIN_HEIGHT}
         lineClassName="resize-line"
@@ -165,10 +170,10 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
           void api.updateNode(id, { x: rect.x, y: rect.y, width: rect.width, height: rect.height })
         }
       />
-      <header className="node-title" data-part="terminal-title" onDoubleClick={() => setDraft(name)}>
+      <header className="node-title" data-part="terminal-title" onDoubleClick={() => !watching && setDraft(name)}>
         {session && <TitleDot session={session} focused={focused} />}
         {draft === null ? (
-          <span className="node-name" title={hint('terminal.rename', 'Double-click to rename')} data-testid="node-name">
+          <span className="node-name" title={watching ? undefined : hint('terminal.rename', 'Double-click to rename')} data-testid="node-name">
             {name}
           </span>
         ) : (
@@ -244,7 +249,7 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
             </button>
             {/* Kept in the page while closed: what a key or the palette asks for (move, colour) is answered from here. */}
             <span className="ui-menu toolbar-menu node-menu" role="menu" data-part="menu" hidden={!more} onClick={(event) => (event.target as HTMLElement).closest('[role^="menuitem"]') && !(event.target as HTMLElement).closest('.move-to, .color-button') && setMore(false)} data-testid="node-menu">
-              {draft === null && (
+              {draft === null && may('terminal.tags') && (
                 <button
                   type="button"
                   role="menuitem"
@@ -255,7 +260,7 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
                   Tags…
                 </button>
               )}
-              {draft === null && !exited && (
+              {draft === null && !exited && may('workflow.run') && (
                 <button
                   type="button"
                   role="menuitem"
@@ -269,7 +274,7 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
                   Run a workflow…
                 </button>
               )}
-              {draft === null && !exited && (
+              {draft === null && !exited && may('terminal.message') && (
                 <button
                   type="button"
                   role="menuitem"
@@ -283,7 +288,7 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
                   Message…
                 </button>
               )}
-              {draft === null && !exited && here && (
+              {draft === null && !exited && here && may('terminal.openOnDesktop') && (
                 <button
                   type="button"
                   role="menuitem"
@@ -311,6 +316,7 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
                   Open in new browser tab
                 </button>
               )}
+              {may('terminal.moveToCanvas') && (
               <button
                 type="button"
                 role="menuitem"
@@ -322,8 +328,9 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
               >
                 Move to canvas…
               </button>
+              )}
 
-              {node && (
+              {node && !watching && (
                 <span className="ui-menu-line node-menu-colour">
                   <span>Color</span>
                   <ColorButton
@@ -334,7 +341,7 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
                   />
                 </span>
               )}
-              {draft === null && session && (
+              {draft === null && session && may('terminal.pin') && (
                 <button
                   type="button"
                   role="menuitemcheckbox"
@@ -350,7 +357,7 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
                   Pinned
                 </button>
               )}
-              {draft === null && session && (
+              {draft === null && session && may('terminal.prioritize') && (
                 <button
                   type="button"
                   role="menuitemcheckbox"
@@ -366,7 +373,7 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
                   On the priority list
                 </button>
               )}
-              {draft === null && (
+              {draft === null && may('terminal.group') && (
                 <button
                   type="button"
                   role="menuitem"
@@ -380,7 +387,7 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
                   Group…
                 </button>
               )}
-              {draft === null && (
+              {draft === null && may('terminal.theme') && (
                 <button
                   type="button"
                   role="menuitem"
@@ -394,7 +401,7 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
                   Theme…
                 </button>
               )}
-              {draft === null && !exited && session && (
+              {draft === null && !exited && session && may('terminal.peopleOnly') && (
                 <button
                   type="button"
                   role="menuitemcheckbox"
@@ -410,7 +417,7 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
                   People only
                 </button>
               )}
-              {draft === null && session?.agent && (
+              {draft === null && session?.agent && may('agent.switchedOn') && (
                 <button
                   type="button"
                   role="menuitem"
@@ -425,6 +432,7 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
                   How this agent is set up…
                 </button>
               )}
+                {may('terminal.park') && (
                 <button
                   type="button"
                   role="menuitem"
@@ -434,7 +442,8 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
                 >
                   {exited ? 'Remove' : 'Park'}
                 </button>
-                {!exited && (
+                )}
+                {!exited && may('terminal.end') && (
                   <button
                     type="button"
                     role="menuitem"
@@ -466,6 +475,7 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
           )}
           {/* A terminal that was never started here has nothing to look back on. */}
           {!session?.meantFor && <RecapBlock sessionId={sessionId} canAsk={false} />}
+          {!watching && (
           <div className="node-ended-actions">
             <button type="button" onClick={() => void api.restartSession(sessionId)} data-testid="node-start">
               {session?.meantFor ? 'Start' : 'Restart here'}
@@ -474,6 +484,7 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
               Remove
             </button>
           </div>
+          )}
           {session?.cwd && <p className="node-ended-folder">{session.cwd}</p>}
         </div>
       ) : mode === 'live' ? (
