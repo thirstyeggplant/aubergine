@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeHook, describeMcpServer, describeRule, hostOf, keyName, looksLikeACredential, matcherName, namesOf, programOf, tidyName } from './names-only';
+import { describeHook, describeMcpServer, describeRule, hostOf, keyName, looksLikeACredential, matcherName, namesOf, programOf, skillOfRule, skillSwitches, tidyName } from './names-only';
 
 /** Made-up secrets. None may ever come out of this module. */
 const SECRETS = ['sk-live-OPAL7781', 'hunter2-topaz', 'ghp_made_up_0001', 'xoxb-made-up-0002', 'Bearer abc.def.ghi', 'p4ssw0rd-garnet'];
@@ -124,5 +124,27 @@ describe('a name that is shown', () => {
     expect(keyName('')).toBe('(unnamed)');
     expect(keyName(7)).toBe('(unnamed)');
     expect(keyName('slack')).toBe('slack');
+  });
+
+  it('reads two switches from the head of a skill, and nothing else', () => {
+    expect(skillSwitches('---\nname: x\ndescription: sk-live-OPAL7781\ndisable-model-invocation: true\nuser-invocable: "no"\n---\ndisable-model-invocation: false')).toEqual({ byAgent: false, byYou: false });
+    expect(skillSwitches('---\ndisable-model-invocation: false # hunter2\n---\n')).toEqual({ byAgent: true, byYou: true });
+    // Not at the head, not a switch, not a word for yes or no, or not text at all: as if nothing was said.
+    expect(skillSwitches('text\n---\ndisable-model-invocation: true\n---')).toEqual({ byAgent: true, byYou: true });
+    expect(skillSwitches('---\ndisable-model-invocation: maybe\n  user-invocable: false\n---')).toEqual({ byAgent: true, byYou: true });
+    expect(skillSwitches(null)).toEqual({ byAgent: true, byYou: true });
+    expect(Object.keys(skillSwitches('---\nsecret: hunter2-topaz\n---'))).toEqual(['byAgent', 'byYou']);
+  });
+
+  it('tells which skills a permission rule is about, by name only', () => {
+    expect(skillOfRule('Skill')).toBe('all');
+    expect(skillOfRule('Skill(*)')).toBe('all');
+    expect(skillOfRule('Skill(deploy)')).toEqual({ name: 'deploy' });
+    expect(skillOfRule('Skill(deploy *)')).toEqual({ name: 'deploy' });
+    expect(skillOfRule('Skill(team:deploy --token hunter2-topaz)')).toEqual({ name: 'team:deploy' });
+    expect(skillOfRule('Skill(sk"live$(x) *)')).toBeNull();
+    expect(skillOfRule('Bash(Skill)')).toBeNull();
+    expect(skillOfRule('SkillSet(deploy)')).toBeNull();
+    expect(skillOfRule(7)).toBeNull();
   });
 });

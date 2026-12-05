@@ -1658,6 +1658,7 @@ aubergine device list          the paired devices and linked pages: their kind, 
 aubergine device add --watch [--project <name|id>]…   a watcher: it looks and changes nothing; with --project, only at those projects
 aubergine device for <name|id> <who>|--nobody   write again who a device is for; what it may do stays
 aubergine device revoke <name|id>   sign a device out at once (--yes: do not ask)
+aubergine directory join <address> --code <code>   ask a directory to list this server; one request, made now; lets nobody in
 aubergine workflow list        the workflows, with their steps and how many runs are going
 aubergine workflow show <name> one workflow in full
 aubergine workflow new <name> [--template <template>]   make one; `workflow templates` lists the templates
