@@ -2834,6 +2834,23 @@ test('what a terminal changed: a badge with the lines added and removed, a place
     await expect(panel.getByTestId('difference-text')).toContainText('+export const wait = 100;');
     await places.first().getByTestId('changes-file').filter({ hasText: 'notes.txt' }).click();
     await expect(panel.getByTestId('difference-text')).toContainText('+b');
+    // Every file of the branch in one column, each under its name; a step to the next change; and the whole copied as a patch.
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await places.first().getByTestId('changes-all').click();
+    const review = panel.getByTestId('changes-review');
+    await expect(review).toHaveAttribute('data-reading', 'false');
+    await expect(review.getByTestId('changes-reviewed')).toHaveCount(2);
+    await expect(review.getByTestId('changes-reviewed').nth(0)).toHaveAttribute('data-file', 'notes.txt');
+    await expect(review.getByTestId('changes-reviewed').nth(1)).toContainText('+export const wait = 100;');
+    await expect(places.first().getByTestId('changes-all')).toHaveAttribute('aria-pressed', 'true');
+    await panel.getByTestId('changes-next').click();
+    await panel.getByTestId('changes-previous').click();
+    await panel.getByTestId('changes-copy').click();
+    await expect(page.getByTestId('toast')).toContainText('Copied the difference');
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toContain('+++ b/notes.txt');
+    expect(copied).toContain('-export const tries = 3;');
+    expect(copied.endsWith('\n')).toBe(true);
     expect(await measureLook(page), 'what a terminal changed').toEqual([]);
     expect(await onTop(page, 'changes-panel'), 'what a terminal changed is on top').toBe(true);
     // Escape closes it, from the keyboard.
@@ -2884,6 +2901,46 @@ test('what a terminal changed: a badge with the lines added and removed, a place
   } finally {
     rmSync(repo, { recursive: true, force: true });
   }
+});
+
+test('back and forward: the page goes back over the terminals it was at, and forward again, from the keyboard', async ({ page }) => {
+  const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+  await page.goto(`/auth?token=${token}`);
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+  await page.getByRole('button', { name: 'New canvas' }).click();
+  const rows = page.getByTestId('list-row');
+  for (let n = 0; n < 3; n += 1) {
+    await page.getByTestId('toolbar-new-terminal').click();
+    await expect(rows).toHaveCount(n + 1);
+  }
+  // Out of the terminal, then to three terminals in turn with Tab.
+  await page.keyboard.press(`${process.platform === 'darwin' ? 'Control+Meta' : 'Control+Shift'}+Period`);
+  await expect(page.locator('[data-testid="terminal-node"][data-focused="true"]')).toHaveCount(0);
+  const selected = (): Promise<string | null> => page.locator('[data-testid="terminal-node"][data-selected="true"]').first().getAttribute('data-session', { timeout: 500 }).catch(() => null);
+  const went: string[] = [];
+  for (let n = 0; n < 3; n += 1) {
+    const before = await selected();
+    await page.keyboard.press('Tab');
+    await expect.poll(selected).not.toBe(before);
+    went.push((await selected()) ?? '');
+  }
+  expect(new Set(went).size).toBe(3);
+  // Back twice, forward once, and nothing is typed into: the same keys go on working.
+  await page.keyboard.press(',');
+  await expect.poll(selected).toBe(went[1]);
+  await page.keyboard.press(',');
+  await expect.poll(selected).toBe(went[0]);
+  await page.keyboard.press('.');
+  await expect.poll(selected).toBe(went[1]);
+  await expect(page.locator('[data-testid="terminal-node"][data-focused="true"]')).toHaveCount(0);
+  // Going somewhere new drops what was ahead: forward has nowhere to go, and back leads to where the page came from.
+  await page.keyboard.press('Tab');
+  await expect.poll(selected).not.toBe(went[1]);
+  const fresh = (await selected()) ?? '';
+  await page.keyboard.press('.');
+  await page.keyboard.press(',');
+  await expect.poll(selected).toBe(went[1]);
+  expect(fresh).not.toBe('');
 });
 
 test('the queue and For you: tasks start when the owner says and no more than the limit, an agent proposes and asks, lines of a checklist are sent to the queue, and a rule notifies', async ({ page }) => {

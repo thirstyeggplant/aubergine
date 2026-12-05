@@ -3772,6 +3772,44 @@
             }
           ]
         },
+        "terminal.back": {
+          "description": "The key of terminal.back: a chord such as \"Ctrl+Meta+J\", a list of chords, or null for no key.",
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 100
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "terminal.forward": {
+          "description": "The key of terminal.forward: a chord such as \"Ctrl+Meta+J\", a list of chords, or null for no key.",
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 100
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "outside.open": {
           "description": "The key of outside.open: a chord such as \"Ctrl+Meta+J\", a list of chords, or null for no key.",
           "anyOf": [
@@ -6233,6 +6271,44 @@
         },
         "attention.next": {
           "description": "The key of attention.next: a chord such as \"Ctrl+Meta+J\", a list of chords, or null for no key.",
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 100
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "terminal.back": {
+          "description": "The key of terminal.back: a chord such as \"Ctrl+Meta+J\", a list of chords, or null for no key.",
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 100
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "terminal.forward": {
+          "description": "The key of terminal.forward: a chord such as \"Ctrl+Meta+J\", a list of chords, or null for no key.",
           "anyOf": [
             {
               "type": "string",

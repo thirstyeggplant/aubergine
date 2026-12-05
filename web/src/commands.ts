@@ -4,7 +4,8 @@ import { COLOR_THEMES, COMMAND_IDS, THEMES, THEME_WORDS, demoOf, rankedOf, sorte
 import { chooseColorTheme, chooseTheme } from './theme';
 import { openOnDesktop } from './desktop';
 import { canvasHref, openInNewTab, terminalHref } from './address';
-import { api, isSuperseded } from './api';
+import { api, forgetOnSwitch, isSuperseded } from './api';
+import { NOTHING_VISITED, stepVisited, visit, type Visited } from './visited';
 import { nextWaiting } from './attention';
 import { canvasActions } from './canvas-actions';
 import { neighbour, type Box, type Direction } from './spatial';
@@ -60,6 +61,8 @@ export const WATCHER_COMMANDS: ReadonlySet<string> = new Set([
   'notes.toggle',
   'group.fold',
   'attention.next',
+  'terminal.back',
+  'terminal.forward',
   'canvas.next',
   'canvas.previous',
   'canvas.openInNewTab',
@@ -256,6 +259,53 @@ const selectCommands = DIRECTIONS.map((direction): Command => ({
     if (!id) return;
     state.select(id);
     canvasActions.get()?.bringIntoView(id);
+  },
+}));
+
+/**
+ * The terminals this page went to, for going back and forward. Told where the page is on every change of the store:
+ * the terminal with the keyboard, else the selected one. Of the server shown, so forgotten when another is.
+ */
+let visited: Visited = NOTHING_VISITED;
+let pageAt: string | null = null;
+useApp.subscribe((state) => {
+  // Only an arrival counts: after a step back the page is still at the terminal it left until it has arrived.
+  const id = state.focus?.sessionId ?? state.selected;
+  if (id === pageAt) return;
+  pageAt = id;
+  if (id) visited = visit(visited, id);
+});
+forgetOnSwitch(() => {
+  visited = NOTHING_VISITED;
+  pageAt = null;
+});
+/** A terminal that can still be gone to: it is there and on a canvas, in whichever project. */
+const canGoTo = (state: AppStore, id: string): boolean => (state.whole?.canvases ?? []).some((canvas) => canvas.layout.nodes.some((node) => node.sessionId === id));
+const visitedCommands = ([-1, 1] as const).map((by): Command => ({
+  id: by === -1 ? 'terminal.back' : 'terminal.forward',
+  title: by === -1 ? 'Go back to the terminal before' : 'Go forward again',
+  description:
+    by === -1
+      ? 'Selects the terminal this page was at before the one it is at now and brings it into view, on whichever canvas it is. This page remembers where it went; nothing is stored.'
+      : 'After going back: selects the terminal this page came back from.',
+  group: 'Terminals',
+  available: (state) => stepVisited(visited, by, (id) => canGoTo(state, id)) !== null,
+  run: (state) => {
+    const step = stepVisited(visited, by, (id) => canGoTo(state, id));
+    if (!step) return;
+    visited = step.visited;
+    const canvas = (state.whole?.canvases ?? []).find((one) => one.layout.nodes.some((node) => node.sessionId === step.id));
+    if (!canvas) return;
+    // Selected and brought into view, not typed into: the keys that go back and forward keep working.
+    if (state.focus) canvasActions.get()?.releaseFocus();
+    if (canvas.id !== state.canvasId) {
+      state.setCanvas(canvas.id);
+      useApp.getState().select(step.id);
+      window.setTimeout(() => canvasActions.get()?.bringIntoView(step.id), 80);
+      return;
+    }
+    useApp.getState().select(step.id);
+    canvasActions.get()?.bringIntoView(step.id);
   },
 }));
 
@@ -554,6 +604,7 @@ export const COMMANDS: readonly Command[] = [
   ...focusCommands,
   ...selectCommands,
   ...stepCommands,
+  ...visitedCommands,
   {
     id: 'terminal.enter',
     title: 'Go into the selected terminal',

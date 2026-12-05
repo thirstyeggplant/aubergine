@@ -71,6 +71,8 @@ export const COMMAND_IDS = [
   'parked.open',
   'notes.toggle',
   'attention.next',
+  'terminal.back',
+  'terminal.forward',
   'outside.open',
   'view.fit',
   'view.actualSize',
@@ -185,6 +187,9 @@ const PLAIN_DEFAULTS: Defaults = {
   'parked.open': ['Shift+P'],
   'notes.toggle': ['E'],
   'attention.next': ['W'],
+  // Back and forward over the terminals that were gone to, as an editor goes over the places that were looked at.
+  'terminal.back': [','],
+  'terminal.forward': ['.'],
   'outside.open': ['O'],
   'board.open': ['Shift+B'],
   'queue.open': ['Q'],

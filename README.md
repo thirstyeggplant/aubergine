@@ -206,6 +206,7 @@ Every command is listed under [Command line](#command-line). These are the every
 | `N` / `C` | New terminal / new Claude Code terminal |
 | `⌘K` | Palette: go to anything, run any command |
 | `W` | Next terminal that is waiting for you |
+| `,` / `.` | Back to the terminal you were at before / forward again |
 | `B` | Show or hide the side panel |
 | `Q` | The queue and "For you" |
 | `P` / `U` | Park the selected terminal / bring back the last parked one |
@@ -771,6 +772,7 @@ Work while no terminal or text field has the keyboard:
 | `R`, `M`, `E`, `#` | rename the terminal, move it to another canvas, open or close its notes, edit its tags |
 | `T`, `[` `]`, `1`–`9`, `Shift+R` | new canvas, previous and next canvas, go to a canvas, rename the canvas |
 | `W` | next terminal that is waiting for you |
+| `,`, `.` | back to the terminal this page was at before, and forward again: it is selected and brought into view on whichever canvas it is, as an editor goes back over the places you looked at. The page remembers the last 50; nothing is stored, and a reload starts afresh |
 | `F`, `0` | zoom to fit, zoom to 100% |
 | `Shift+B` | the [board](#the-board): every run that is going |
 | `Q` | the [queue and For you](#the-queue-and-for-you) |
@@ -1163,6 +1165,7 @@ A terminal whose folder is in a Git repository carries a small badge once anythi
 - **Against where it started.** The first place is told against the commit that was checked out when the terminal was made; a branch the terminal moved to later, against where that branch began. A terminal in a working copy of its own is told against the commit the copy started from.
 - **Pull requests** come from your own `gh` tool, where it is installed and signed in, asked when you open the panel and at most once a minute for a branch. Aubergine itself asks nothing of a network. Switch it off with `describe.pullRequests`.
 - **It is told from the files, not from who wrote them.** Two terminals in the same folder show the same, and what you pulled or changed there yourself after the start is counted too. For work that is kept apart, start the terminal in a working copy (below).
+- **A whole branch in one column.** Where a branch has more than one file that differs, **Read all N files** puts every difference under its file's name in one column, as a pull request's page does (the first 40 files; the rest are read one at a time from the list). **Next change** and **Previous change** step through it, and **Copy as a patch** copies what is drawn, as Git wrote it.
 - **It only reads.** No checkout is switched, nothing is stashed, committed or fetched.
 
 The badge is the placeholder `{changes}` in the templates of titles and rows (Settings → Appearance → Titles and rows), so it can be moved or left out. For programs: `GET /v1/sessions/<id>/changes` (names and counts) and `GET /v1/sessions/<id>/changes/difference` (content: it needs the scope for reading terminals).
