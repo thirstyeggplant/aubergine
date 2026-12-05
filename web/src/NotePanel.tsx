@@ -3,7 +3,7 @@ import type { NoteEntry } from '@aubergine/shared';
 import { api } from './api';
 import { useApp } from './store';
 import { WithLinks, hasAddress } from './links/LinkChip';
-import { logDays } from './note-log';
+import { logDays, whoWords } from './note-log';
 
 const SAVE_DELAY_MS = 500;
 const noEntries: NoteEntry[] = [];
@@ -133,7 +133,7 @@ export function NotePanel({
     const edges = element.offsetHeight - element.clientHeight;
     element.style.height = `${Math.max(element.scrollHeight + edges, embedded ? readHeight.current : 0)}px`;
   }, [text, editing, embedded, adding, reading]);
-  const who = (entry: NoteEntry): string => (entry.kind === 'prompt' ? 'you asked' : entry.author === 'agent' ? 'agent' : 'you');
+  const who = (entry: NoteEntry): string => whoWords(entry);
   // The time of day of an entry: its day is the heading it stands under.
   const when = (at: string): string => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const days = withLog ? logDays(log, new Date()) : [];

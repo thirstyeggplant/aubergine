@@ -883,8 +883,8 @@ async function main(): Promise<number> {
     }
 
     case 'note': {
-      const entry = await agentClient().appendNote(command.text);
-      console.log(entry ? 'Noted.' : 'Not kept.');
+      const entry = await agentClient().appendNote(command.text, command.decision ? 'decision' : undefined);
+      console.log(entry ? (command.decision ? 'Noted as a decision.' : 'Noted.') : 'Not kept.');
       return 0;
     }
 

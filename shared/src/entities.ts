@@ -182,8 +182,8 @@ export const NoteEntry = z.object({
   at: Timestamp,
   /** Who wrote it: the user, or the agent running in the session. */
   author: z.enum(['user', 'agent']),
-  /** `prompt`: what the user asked an agent. `event`: something that happened. `note`: anything else. */
-  kind: z.enum(['note', 'prompt', 'event']).default('note'),
+  /** `prompt`: what the user asked an agent. `event`: something that happened. `decision`: something that was decided, and why. `note`: anything else. */
+  kind: z.enum(['note', 'prompt', 'event', 'decision']).default('note'),
   text: NoteText,
 });
 export type NoteEntry = z.infer<typeof NoteEntry>;

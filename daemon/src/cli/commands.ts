@@ -58,7 +58,7 @@ export type Command =
   | { name: 'workflow'; words: string[] }
   /** `element …`: the shelf, running one element by itself, proposing one. */
   | { name: 'element'; words: string[] }
-  | { name: 'note'; text: string }
+  | { name: 'note'; text: string; decision: boolean }
   /** `library …`: its own words, parsed by the library commands. */
   | { name: 'library'; words: string[] }
   /** `board`: every run that is going, as text. */
@@ -611,9 +611,13 @@ export function parseCommand(argv: readonly string[]): Command {
       if (words.join(' ').trim() === '') throw new UsageError('tell needs the message after the terminal');
       return { name: 'tell', query, text: words.join(' ') };
     }
-    case 'note':
-      if (rest.join(' ').trim() === '') throw new UsageError('note needs some text');
-      return { name: 'note', text: rest.join(' ') };
+    case 'note': {
+      // Only as the first word: everything after it is the entry as it was typed.
+      const decision = rest[0] === '--decision';
+      const words = decision ? rest.slice(1) : rest;
+      if (words.join(' ').trim() === '') throw new UsageError(decision ? 'note --decision needs what was decided, and why: aubergine note --decision "<what, and why>"' : 'note needs some text');
+      return { name: 'note', text: words.join(' '), decision };
+    }
     case 'where':
       if (rest.length > 0) throw new UsageError('where takes no arguments');
       return { name: 'where' };

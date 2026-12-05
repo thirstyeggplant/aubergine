@@ -234,12 +234,12 @@ export const TOOLS: readonly Tool[] = [
   define({
     name: 'note_add',
     title: 'Add to the note log',
-    description: "Adds one entry to a session's note log, with the time. The owner reads the log beside the terminal. Use it for what was decided or found, not for chatter.",
+    description: "Adds one entry to a session's note log, with the time. The owner reads the log beside the terminal, and the logs of every terminal together. Use it for what was decided or found, not for chatter. With `decision`, the entry is marked as a decision: say what was decided and why, in a sentence or two.",
     uses: ['appendNote'],
-    input: z.object({ session: sessionArg, text: z.string().trim().min(1).max(20_000).describe('The entry.') }),
-    run: async ({ session, text }, context) => {
-      await context.client.appendNote({ sessionId: await sessionOf(context, session), body: { text } });
-      return { text: 'Added to the note log.' };
+    input: z.object({ session: sessionArg, text: z.string().trim().min(1).max(20_000).describe('The entry.'), decision: z.boolean().optional().describe('True when the entry is a decision: what was chosen, and why.') }),
+    run: async ({ session, text, decision }, context) => {
+      await context.client.appendNote({ sessionId: await sessionOf(context, session), body: { text, ...(decision ? { kind: 'decision' as const } : {}) } });
+      return { text: decision ? 'Added to the note log as a decision.' : 'Added to the note log.' };
     },
   }),
   define({

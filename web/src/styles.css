@@ -3049,6 +3049,27 @@ tr[data-status='expired'] strong {
   padding: var(--space-1) var(--space-2) var(--space-2);
 }
 
+/* The log of every terminal, in the side panel: the entries are the note's own; each begins with its terminal's name, which is pressed. */
+.log-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+.log-section .list-empty {
+  margin: 0;
+  padding: 0;
+  font-size: var(--font-meta);
+}
+.log-section .note-entry {
+  margin: 0 0 var(--space-3);
+}
+.log-terminal {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
 /* A fixed sentence that could not be typed for the agent */
 .badge-untold {
   border: 1px dashed var(--danger);

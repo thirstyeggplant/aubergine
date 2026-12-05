@@ -1139,6 +1139,14 @@ describe('agent API', () => {
     expect(hub.state.sessions[0]?.agent).toEqual({ kind: 'claude-code', conversationId: id, program: null });
   });
 
+  it('keeps a decision in the log as one, signed as the agent', async () => {
+    const { session } = await createSession();
+    const mine = sessionToken(token, session.id);
+    const answer = await agent('POST', paths.agent.notes(session.id), mine, { text: 'Kept the old parser: the new one is slower.', kind: 'decision' });
+    expect(answer.statusCode).toBe(201);
+    expect(hub.state.sessions[0]?.noteLog.map((entry) => [entry.author, entry.kind, entry.text])).toEqual([['agent', 'decision', 'Kept the old parser: the new one is slower.']]);
+  });
+
   it("keeps prompts out of the log when prompt logging is turned off", async () => {
     const { session } = await createSession();
     const mine = sessionToken(token, session.id);

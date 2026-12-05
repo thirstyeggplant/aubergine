@@ -653,7 +653,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
       id: string;
       at: string;
       author: "user" | "agent";
-      kind: "note" | "prompt" | "event";
+      kind: "note" | "prompt" | "event" | "decision";
       text: string;
     }[];
     agent: {
@@ -844,7 +844,7 @@ An API token needs the scope `sessions:write`. Sending `command` needs `terminal
       id: string;
       at: string;
       author: "user" | "agent";
-      kind: "note" | "prompt" | "event";
+      kind: "note" | "prompt" | "event" | "decision";
       text: string;
     }[];
     agent: {
@@ -1038,7 +1038,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
       id: string;
       at: string;
       author: "user" | "agent";
-      kind: "note" | "prompt" | "event";
+      kind: "note" | "prompt" | "event" | "decision";
       text: string;
     }[];
     agent: {
@@ -1214,7 +1214,7 @@ An API token needs the scope `read`.
     id: string;
     at: string;
     author: "user" | "agent";
-    kind: "note" | "prompt" | "event";
+    kind: "note" | "prompt" | "event" | "decision";
     text: string;
   }[];
   agent: {
@@ -1402,7 +1402,7 @@ An API token needs the scope `sessions:write`. Sending `note` needs `notes:write
     id: string;
     at: string;
     author: "user" | "agent";
-    kind: "note" | "prompt" | "event";
+    kind: "note" | "prompt" | "event" | "decision";
     text: string;
   }[];
   agent: {
@@ -1608,7 +1608,7 @@ An API token needs the scope `sessions:write`.
       id: string;
       at: string;
       author: "user" | "agent";
-      kind: "note" | "prompt" | "event";
+      kind: "note" | "prompt" | "event" | "decision";
       text: string;
     }[];
     agent: {
@@ -1796,7 +1796,7 @@ An API token needs the scope `sessions:write`.
     id: string;
     at: string;
     author: "user" | "agent";
-    kind: "note" | "prompt" | "event";
+    kind: "note" | "prompt" | "event" | "decision";
     text: string;
   }[];
   agent: {
@@ -1979,7 +1979,7 @@ An API token needs the scope `sessions:write`.
       id: string;
       at: string;
       author: "user" | "agent";
-      kind: "note" | "prompt" | "event";
+      kind: "note" | "prompt" | "event" | "decision";
       text: string;
     }[];
     agent: {
@@ -2546,7 +2546,7 @@ For a session's own token, about that session; or an API token with the scope `n
 | Field | Type | Required | |
 |---|---|---|---|
 | `text` | `string` | yes |  |
-| `kind` | `"note" \| "prompt" \| "event"` | no |  |
+| `kind` | `"note" \| "prompt" \| "event" \| "decision"` | no |  |
 
 **Answer** `201`:
 
@@ -2556,7 +2556,7 @@ For a session's own token, about that session; or an API token with the scope `n
     id: string;
     at: string;
     author: "user" | "agent";
-    kind: "note" | "prompt" | "event";
+    kind: "note" | "prompt" | "event" | "decision";
     text: string;
   } | null;
 }
@@ -12114,7 +12114,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
     id: string;
     at: string;
     author: "user" | "agent";
-    kind: "note" | "prompt" | "event";
+    kind: "note" | "prompt" | "event" | "decision";
     text: string;
   }[];
   agent: {
@@ -12293,7 +12293,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
     id: string;
     at: string;
     author: "user" | "agent";
-    kind: "note" | "prompt" | "event";
+    kind: "note" | "prompt" | "event" | "decision";
     text: string;
   }[];
   agent: {

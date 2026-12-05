@@ -283,7 +283,7 @@ export type ListCanvasSessionsResult = {
       id: string;
       at: string;
       author: "user" | "agent";
-      kind: "note" | "prompt" | "event";
+      kind: "note" | "prompt" | "event" | "decision";
       text: string;
     }[];
     agent: {
@@ -459,7 +459,7 @@ export type StartSessionResult = {
       id: string;
       at: string;
       author: "user" | "agent";
-      kind: "note" | "prompt" | "event";
+      kind: "note" | "prompt" | "event" | "decision";
       text: string;
     }[];
     agent: {
@@ -643,7 +643,7 @@ export type ListSessionsResult = {
       id: string;
       at: string;
       author: "user" | "agent";
-      kind: "note" | "prompt" | "event";
+      kind: "note" | "prompt" | "event" | "decision";
       text: string;
     }[];
     agent: {
@@ -798,7 +798,7 @@ export type GetSessionResult = {
     id: string;
     at: string;
     author: "user" | "agent";
-    kind: "note" | "prompt" | "event";
+    kind: "note" | "prompt" | "event" | "decision";
     text: string;
   }[];
   agent: {
@@ -970,7 +970,7 @@ export type UpdateSessionResult = {
     id: string;
     at: string;
     author: "user" | "agent";
-    kind: "note" | "prompt" | "event";
+    kind: "note" | "prompt" | "event" | "decision";
     text: string;
   }[];
   agent: {
@@ -1134,7 +1134,7 @@ export type MoveSessionResult = {
       id: string;
       at: string;
       author: "user" | "agent";
-      kind: "note" | "prompt" | "event";
+      kind: "note" | "prompt" | "event" | "decision";
       text: string;
     }[];
     agent: {
@@ -1298,7 +1298,7 @@ export type ParkSessionResult = {
     id: string;
     at: string;
     author: "user" | "agent";
-    kind: "note" | "prompt" | "event";
+    kind: "note" | "prompt" | "event" | "decision";
     text: string;
   }[];
   agent: {
@@ -1457,7 +1457,7 @@ export type RestoreSessionResult = {
       id: string;
       at: string;
       author: "user" | "agent";
-      kind: "note" | "prompt" | "event";
+      kind: "note" | "prompt" | "event" | "decision";
       text: string;
     }[];
     agent: {
@@ -1887,7 +1887,7 @@ export type ReadPluginsResult = {
 
 export type AppendNoteBody = {
   text: string;
-  kind?: "note" | "prompt" | "event";
+  kind?: "note" | "prompt" | "event" | "decision";
 };
 
 export type AppendNoteResult = {
@@ -1895,7 +1895,7 @@ export type AppendNoteResult = {
     id: string;
     at: string;
     author: "user" | "agent";
-    kind: "note" | "prompt" | "event";
+    kind: "note" | "prompt" | "event" | "decision";
     text: string;
   } | null;
 };
@@ -9619,7 +9619,7 @@ export type ProtectSessionResult = {
     id: string;
     at: string;
     author: "user" | "agent";
-    kind: "note" | "prompt" | "event";
+    kind: "note" | "prompt" | "event" | "decision";
     text: string;
   }[];
   agent: {
@@ -9777,7 +9777,7 @@ export type SetTakesMessagesResult = {
     id: string;
     at: string;
     author: "user" | "agent";
-    kind: "note" | "prompt" | "event";
+    kind: "note" | "prompt" | "event" | "decision";
     text: string;
   }[];
   agent: {
