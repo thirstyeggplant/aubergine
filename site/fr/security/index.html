@@ -142,7 +142,7 @@
     <ul>
       <li>Le serveur n’écoute que sur <code>127.0.0.1</code>. Chaque requête, et chaque passage en WebSocket, voit son <code>Host</code> et son <code>Origin</code> vérifiés, et le navigateur doit détenir un cookie d’accès.</li>
       <li>L’usage d’Aubergine depuis un autre appareil est désactivé tant que vous ne l’avez pas configuré : quelque chose sur le même ordinateur lui achemine le HTTPS sous un nom que vous écrivez dans les réglages, et chaque navigateur est appairé avec un code à usage unique et peut être révoqué. Un appareil appairé peut faire tout ce que peut faire le propriétaire. <a href="https://github.com/thirstyeggplant/aubergine/blob/main/docs/remote.md">Utiliser Aubergine depuis ailleurs</a> explique comment.</li>
-      <li>Aubergine n’appelle aucun modèle et ne lance aucune requête réseau de son propre chef, à deux exceptions près : récupérer une source de bibliothèque (une adresse Git) quand <em>vous</em> le demandez, et demander à votre propre outil <code>gh</code>, là où il est installé et connecté, la pull request de la branche d’un terminal.</li>
+      <li><span lang="en" dir="ltr">Aubergine calls no model and starts no network request of its own, with three exceptions: fetching a library source (a Git address) when <em>you</em> ask for it, asking your own <code>gh</code> tool, where it is installed and signed in, for the pull request of a terminal's branch, and sending a webhook for a rule you made, to an address you wrote in the settings file. <a href="../privacy/">Every connection Aubergine makes</a> lists them all.</span></li>
       <li>Les notifications du bureau viennent de la page ouverte. Rien ne quitte votre ordinateur.</li>
     </ul>
     <h2>Trois sortes d’appelants, chacun jugé à part</h2>
@@ -199,11 +199,13 @@
         <li><a href="../chatgpt/">Codex et ChatGPT</a></li>
         <li><a href="../install/">Installer</a></li>
         <li><a href="../guides/">Guides</a></li>
+        <li><a href="../docs/"><span lang="en" dir="ltr">Docs</span></a></li>
         <li><a href="../run-multiple-coding-agents/">Plusieurs agents à la fois</a></li>
         <li><a href="../working-copies/">Copies de travail</a></li>
         <li><a href="../queue-and-schedules/">File d’attente et planifications</a></li>
         <li><a href="../customize-terminal-themes/">Personnaliser</a></li>
         <li><a href="../compare/">Comparer</a></li>
+        <li><a href="../compare/rex/"><span lang="en" dir="ltr">Aubergine vs Rex</span></a></li>
         <li><a href="./" aria-current="page">Sécurité</a></li>
         <li><a href="../roadmap/">Feuille de route</a></li>
         <li><a href="../faq/">FAQ</a></li>

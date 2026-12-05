@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>7 outils pour agents de code comparés | Aubergine</title>
-<meta name="description" content="Aubergine face à Conductor, Claude Squad, Vibe Kanban, cmux, Warp et Paradev : ce qu’est chacun, où il tourne, ce qu’il coûte et ce que sa fermeture arrête.">
+<title>8 tools for running coding agents, compared | Aubergine</title>
+<meta name="description" content="Aubergine beside Conductor, Claude Squad, Vibe Kanban, cmux, Warp, Paradev and Rex: what each is, where it runs, what it costs and what closing it ends.">
 <link rel="canonical" href="https://thirstyeggplant.com/fr/compare/">
 <link rel="alternate" hreflang="en" href="https://thirstyeggplant.com/compare/">
 <link rel="alternate" hreflang="es" href="https://thirstyeggplant.com/es/compare/">
@@ -27,8 +27,8 @@
 <link rel="stylesheet" href="../../style.css">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Aubergine">
-<meta property="og:title" content="7 outils pour agents de code comparés | Aubergine">
-<meta property="og:description" content="Aubergine face à Conductor, Claude Squad, Vibe Kanban, cmux, Warp et Paradev : ce qu’est chacun, où il tourne, ce qu’il coûte et ce que sa fermeture arrête.">
+<meta property="og:title" content="8 tools for running coding agents, compared | Aubergine">
+<meta property="og:description" content="Aubergine beside Conductor, Claude Squad, Vibe Kanban, cmux, Warp, Paradev and Rex: what each is, where it runs, what it costs and what closing it ends.">
 <meta property="og:url" content="https://thirstyeggplant.com/fr/compare/">
 <meta property="og:image" content="https://thirstyeggplant.com/og.png">
 <meta property="og:image:width" content="1200">
@@ -37,8 +37,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://thirstyeggplant.com/og.png">
 <meta name="twitter:image:alt" content="Aubergine : un canevas de terminaux, l’un occupé et l’autre qui vous attend">
-<meta name="twitter:title" content="7 outils pour agents de code comparés | Aubergine">
-<meta name="twitter:description" content="Aubergine face à Conductor, Claude Squad, Vibe Kanban, cmux, Warp et Paradev : ce qu’est chacun, où il tourne, ce qu’il coûte et ce que sa fermeture arrête.">
+<meta name="twitter:title" content="8 tools for running coding agents, compared | Aubergine">
+<meta name="twitter:description" content="Aubergine beside Conductor, Claude Squad, Vibe Kanban, cmux, Warp, Paradev and Rex: what each is, where it runs, what it costs and what closing it ends.">
 <link rel="alternate" type="text/plain" href="../../llms.txt" title="llms.txt">
 </head>
 <body>
@@ -99,11 +99,11 @@
       "@type": "TechArticle",
       "@id": "https://thirstyeggplant.com/fr/compare/#article",
       "headline": "Outils pour faire tourner plusieurs agents de code, comparés",
-      "description": "Aubergine face à Conductor, Claude Squad, Vibe Kanban, cmux, Warp et Paradev : ce qu’est chacun, où il tourne, ce qu’il coûte et ce que sa fermeture arrête.",
+      "description": "Aubergine beside Conductor, Claude Squad, Vibe Kanban, cmux, Warp, Paradev and Rex: what each is, where it runs, what it costs and what closing it ends.",
       "url": "https://thirstyeggplant.com/fr/compare/",
       "mainEntityOfPage": "https://thirstyeggplant.com/fr/compare/",
       "datePublished": "2026-11-26",
-      "dateModified": "2026-11-27",
+      "dateModified": "2026-12-05",
       "inLanguage": "fr",
       "author": { "@id": "https://github.com/thirstyeggplant#organization" },
       "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
@@ -121,10 +121,10 @@
       "@type": "FAQPage",
       "@id": "https://thirstyeggplant.com/fr/compare/#faq",
       "mainEntity": [
-        { "@type": "Question", "name": "Quel est le meilleur outil pour faire tourner plusieurs agents Claude Code à la fois ?", "acceptedAnswer": { "@type": "Answer", "text": "Cela dépend de ce que vous voulez autour des agents. Pour une app Mac avec des diffs, des pull requests et la fusion : Conductor ou Paradev. Pour un programme dans le terminal que vous utilisez déjà : Claude Squad. Pour un tableau de tickets : Vibe Kanban. Pour un terminal Mac natif : cmux. Pour un terminal avec son propre agent et des agents dans le cloud : Warp. Pour de simples terminaux côte à côte dans une page du navigateur, maintenus en marche par tmux, sans compte : Aubergine." } },
-        { "@type": "Question", "name": "Lesquels de ces outils sont open source ?", "acceptedAnswer": { "@type": "Answer", "text": "D’après ce qui a été lu le 26 novembre 2026 : Aubergine (MIT), Paradev (MIT), Vibe Kanban (Apache-2.0), Claude Squad (AGPL-3.0), l’app cmux (GPL-3.0-or-later) et le client Warp (AGPL-3.0). Les conditions de Conductor le disent propriétaire." } },
-        { "@type": "Question", "name": "Lesquels de ces outils tournent sous Linux ou Windows ?", "acceptedAnswer": { "@type": "Answer", "text": "D’après leur propre documentation : Warp sous macOS, Windows et Linux ; Vibe Kanban sur les trois ; Claude Squad sous macOS et Linux, et sous Windows avec tmux par WSL ; Paradev sous macOS avec une version expérimentale pour Linux ; Conductor et cmux sous macOS seulement. Aubergine est faite pour macOS, n’a été lancée sous Linux que dans des conteneurs, et ne tourne sous Windows que dans WSL 2, pas encore essayé." } },
-        { "@type": "Question", "name": "Lesquels gardent les agents en marche après la fermeture de l’app ?", "acceptedAnswer": { "@type": "Answer", "text": "Aubergine et Claude Squad font tourner chaque agent dans une session tmux. Paradev documente un daemon d’arrière-plan qui garde les terminaux quand sa fenêtre se ferme. cmux ne garde les processus en cours que dans son mode tmux, à activer. Conductor dit que les sessions locales s’arrêtent avec l’app. Warp restaure les fenêtres et la sortie récente, pas les programmes en cours. Conductor, cmux, Warp et Paradev ont aussi chacun un cloud où les agents continuent. Aucun, Aubergine comprise, ne garde un agent local en marche à travers un redémarrage de l’ordinateur." } }
+        { "@type": "Question", "name": "Quel est le meilleur outil pour faire tourner plusieurs agents Claude Code à la fois ?", "acceptedAnswer": { "@type": "Answer", "text": "It depends on what you want around the agents. For a Mac app with diffs, pull requests and merging: Conductor or Paradev. For a program inside the terminal you already use: Claude Squad. For a board of issues: Vibe Kanban. For a native Mac terminal: cmux. For a terminal with its own agent and cloud agents: Warp. For a native terminal app whose sessions follow you across your Mac, iPhone and iPad: Rex. For plain terminals side by side in a browser page, kept running by tmux, with no account: Aubergine." } },
+        { "@type": "Question", "name": "Lesquels de ces outils sont open source ?", "acceptedAnswer": { "@type": "Answer", "text": "As read on 26 November 2026: Aubergine (MIT), Paradev (MIT), Vibe Kanban (Apache-2.0), Claude Squad (AGPL-3.0), the cmux app (GPL-3.0-or-later) and the Warp client (AGPL-3.0). Conductor's terms call it proprietary. Rex is free by its download page; nothing was found, as read on 5 December 2026, that says its source is open." } },
+        { "@type": "Question", "name": "Lesquels de ces outils tournent sous Linux ou Windows ?", "acceptedAnswer": { "@type": "Answer", "text": "By their own documentation: Warp on macOS, Windows and Linux; Vibe Kanban on all three; Claude Squad on macOS and Linux, and on Windows with tmux through WSL; Paradev on macOS with an experimental Linux build; Conductor and cmux on macOS only; Rex has apps for macOS, iPhone and iPad and a Windows app in alpha, and its server also runs on Linux, FreeBSD and Windows. Aubergine is built for macOS, has been run on Linux in containers only, and runs on Windows only inside WSL 2, not yet tried." } },
+        { "@type": "Question", "name": "Lesquels gardent les agents en marche après la fermeture de l’app ?", "acceptedAnswer": { "@type": "Answer", "text": "Aubergine and Claude Squad run each agent in a tmux session. Paradev documents a background daemon that keeps terminals when its window closes. cmux keeps live processes only in its opt-in tmux mode. Conductor says local sessions end with the app. Warp restores windows and recent output, not running programs. Each of Conductor, cmux, Warp and Paradev also has a cloud where agents go on. Rex runs sessions in its own server, and documents that after a restart of that server, a reboot included, it restores sessions, tabs and panes and starts again the programs that report how, Claude Code among them. None of the others, Aubergine included, documents bringing a local agent back after a restart of the computer." } }
       ]
     }
   ]
@@ -134,14 +134,14 @@
   <div class="wrap">
     <nav class="crumbs" aria-label="Où vous êtes"><ol><li><a href="../">Aubergine</a></li><li>Comparer</li></ol></nav>
     <h1>Outils pour faire tourner plusieurs agents de code, comparés</h1>
-    <p class="lead">Sept outils pour le même moment : plus d’un agent de code au travail, et vous au milieu. Voici Aubergine à côté de Conductor, Claude Squad, Vibe Kanban, cmux, Warp et Paradev, avec une page pour chacun.</p>
+    <p class="lead"><span lang="en" dir="ltr">Eight tools for the same moment: more than one coding agent at work, and you in the middle. Here is Aubergine beside Conductor, Claude Squad, Vibe Kanban, cmux, Warp, Paradev and Rex, with a page for each.</span></p>
   </div>
 </header>
 <div class="wrap page-body">
   <div class="prose">
-    <p class="note note-strong"><strong>Comment ceci a été écrit.</strong> Ce que ces pages disent d’un autre outil vient du site, de la documentation et du dépôt de cet outil, lus le 26 novembre 2026, et chaque page renvoie vers eux. Nous n’avons pas fait tourner les autres outils. Là où leur documentation ne dit rien, la page dit que rien n’a été trouvé, pas que l’outil ne sait pas le faire. Ces outils changent vite : si quelque chose ici est faux ou dépassé, <a href="https://github.com/thirstyeggplant/aubergine/issues">dites-le-nous</a> et ce sera corrigé.</p>
+    <p class="note note-strong"><span lang="en" dir="ltr"><strong>How this was written.</strong> What these pages say about another tool is from that tool's own site, documentation and repository as read on 26 November 2026 (Rex on 5 December 2026), and each page links to them. We have not run the other tools. Where their documentation says nothing, the page says that nothing was found, not that the tool cannot do it. These tools change fast: if something here is wrong or out of date, <a href="https://github.com/thirstyeggplant/aubergine/issues">tell us</a> and it will be corrected.</span></p>
 
-    <h2>Les sept, côte à côte</h2>
+    <h2><span lang="en" dir="ltr">All eight, side by side</span></h2>
     <div class="table table-wide">
       <table class="table-stack">
         <thead><tr><th>Outil</th><th>Ce que c’est</th><th>Tourne sous</th><th>Code source et prix</th><th>Tenir les agents à part</th><th>Si vous le fermez</th></tr></thead>
@@ -153,6 +153,7 @@
           <tr><td><a href="cmux/">cmux</a></td><td data-label="Ce que c’est">Une app de terminal native pour macOS</td><td data-label="Tourne sous">macOS 14 ou plus récent seulement</td><td data-label="Code source et prix">App sous GPL-3.0-or-later, gratuite, sans compte nécessaire ; offres payantes pour son cloud</td><td data-label="Tenir les agents à part">Rien trouvé qui crée un worktree pour un agent ; des machines à part dans son cloud</td><td data-label="Si vous le fermez">La disposition et les dossiers reviennent ; les processus en cours seulement dans son mode tmux, à activer</td></tr>
           <tr><td><a href="warp/">Warp</a></td><td data-label="Ce que c’est">Une app de terminal de bureau avec un agent à elle, et des agents dans le cloud</td><td data-label="Tourne sous">macOS, Windows et Linux</td><td data-label="Code source et prix">Client open source sous AGPL-3.0 ; une offre gratuite et des offres payantes ; connexion facultative</td><td data-label="Tenir les agents à part">Connaît les worktrees Git que vous créez ; des conteneurs pour ses agents dans le cloud</td><td data-label="Si vous le fermez">Les fenêtres, les onglets et la sortie récente reviennent ; rien trouvé sur les programmes en cours</td></tr>
           <tr><td><a href="paradev/">Paradev</a></td><td data-label="Ce que c’est">Une app de bureau, autrefois appelée Superset, avec des apps mobiles et un cloud</td><td data-label="Tourne sous">macOS ; une version expérimentale pour Linux ; pas de Windows</td><td data-label="Code source et prix">MIT ; une offre gratuite pour une personne, et des offres payantes</td><td data-label="Tenir les agents à part">Un worktree, une branche et un terminal pour chaque tâche</td><td data-label="Si vous le fermez">Les terminaux continuent dans son daemon jusqu’à ce que vous le quittiez complètement ; un redémarrage les arrête</td></tr>
+          <tr><td><a href="rex/"><span lang="en" dir="ltr">Rex</span></a></td><td data-label="Ce que c’est"><span lang="en" dir="ltr">A native terminal app, and a server that runs the terminals</span></td><td data-label="Tourne sous"><span lang="en" dir="ltr">Apps for macOS 15 or later, iPhone and iPad; a Windows app in alpha; the server also on Linux, FreeBSD and Windows</span></td><td data-label="Code source et prix"><span lang="en" dir="ltr">Free, by its download page; no account; nothing found that says its source is open</span></td><td data-label="Tenir les agents à part"><span lang="en" dir="ltr">Nothing found in its documentation</span></td><td data-label="Si vous le fermez"><span lang="en" dir="ltr">Sessions go on in its server; after a restart or a reboot it restores them and restarts programs that report how</span></td></tr>
         </tbody>
       </table>
     </div>
@@ -167,6 +168,7 @@
     <li><h2><a href="cmux/">Aubergine vs cmux</a></h2><p><strong>Choisissez cmux</strong> si vous voulez une app de terminal Mac native et rapide, avec des volets, un navigateur intégré et des notifications macOS, et que vous scriptez vous-même votre façon de travailler par-dessus.</p></li>
     <li><h2><a href="warp/">Aubergine vs Warp</a></h2><p><strong>Choisissez Warp</strong> si vous voulez une seule app de terminal pour tout, aussi sous Windows et Linux, avec son propre agent intégré et des agents dans le cloud que vous pouvez planifier.</p></li>
     <li><h2><a href="paradev/">Aubergine vs Paradev, anciennement Superset</a></h2><p><strong>Choisissez Paradev</strong> si vous voulez une app de bureau qui crée un worktree pour chaque tâche et la mène à travers le diff, les vérifications et la fusion, avec des apps mobiles et un cloud quand vous payez pour eux.</p></li>
+    <li><h2><a href="rex/"><span lang="en" dir="ltr">Aubergine vs Rex</span></a></h2><p><span lang="en" dir="ltr"><strong>Pick Rex</strong> if you want a native terminal app on your Mac, iPhone and iPad, sessions on several machines in one app, and programs brought back after a restart.</span></p></li>
   </ul>
   <div class="prose">
     <h2>Ce autour de quoi Aubergine est construite</h2>
@@ -194,10 +196,10 @@
 
     <h2>Questions</h2>
     <div class="questions">
-      <details><summary>Quel est le meilleur outil pour faire tourner plusieurs agents Claude Code à la fois ?</summary><p>Cela dépend de ce que vous voulez autour des agents. Pour une app Mac avec des diffs, des pull requests et la fusion : Conductor ou Paradev. Pour un programme dans le terminal que vous utilisez déjà : Claude Squad. Pour un tableau de tickets : Vibe Kanban. Pour un terminal Mac natif : cmux. Pour un terminal avec son propre agent et des agents dans le cloud : Warp. Pour de simples terminaux côte à côte dans une page du navigateur, maintenus en marche par tmux, sans compte : Aubergine.</p></details>
-      <details><summary>Lesquels de ces outils sont open source ?</summary><p>D’après ce qui a été lu le 26 novembre 2026 : Aubergine (MIT), Paradev (MIT), Vibe Kanban (Apache-2.0), Claude Squad (AGPL-3.0), l’app cmux (GPL-3.0-or-later) et le client Warp (AGPL-3.0). Les conditions de Conductor le disent propriétaire.</p></details>
-      <details><summary>Lesquels de ces outils tournent sous Linux ou Windows ?</summary><p>D’après leur propre documentation : Warp sous macOS, Windows et Linux ; Vibe Kanban sur les trois ; Claude Squad sous macOS et Linux, et sous Windows avec tmux par WSL ; Paradev sous macOS avec une version expérimentale pour Linux ; Conductor et cmux sous macOS seulement. Aubergine est faite pour macOS, n’a été lancée sous Linux que dans des conteneurs, et ne tourne sous Windows que dans WSL 2, pas encore essayé.</p></details>
-      <details><summary>Lesquels gardent les agents en marche après la fermeture de l’app ?</summary><p>Aubergine et Claude Squad font tourner chaque agent dans une session tmux. Paradev documente un daemon d’arrière-plan qui garde les terminaux quand sa fenêtre se ferme. cmux ne garde les processus en cours que dans son mode tmux, à activer. Conductor dit que les sessions locales s’arrêtent avec l’app. Warp restaure les fenêtres et la sortie récente, pas les programmes en cours. Conductor, cmux, Warp et Paradev ont aussi chacun un cloud où les agents continuent. Aucun, Aubergine comprise, ne garde un agent local en marche à travers un redémarrage de l’ordinateur.</p></details>
+      <details><summary>Quel est le meilleur outil pour faire tourner plusieurs agents Claude Code à la fois ?</summary><p><span lang="en" dir="ltr">It depends on what you want around the agents. For a Mac app with diffs, pull requests and merging: Conductor or Paradev. For a program inside the terminal you already use: Claude Squad. For a board of issues: Vibe Kanban. For a native Mac terminal: cmux. For a terminal with its own agent and cloud agents: Warp. For a native terminal app whose sessions follow you across your Mac, iPhone and iPad: Rex. For plain terminals side by side in a browser page, kept running by tmux, with no account: Aubergine.</span></p></details>
+      <details><summary>Lesquels de ces outils sont open source ?</summary><p><span lang="en" dir="ltr">As read on 26 November 2026: Aubergine (MIT), Paradev (MIT), Vibe Kanban (Apache-2.0), Claude Squad (AGPL-3.0), the cmux app (GPL-3.0-or-later) and the Warp client (AGPL-3.0). Conductor's terms call it proprietary. Rex is free by its download page; nothing was found, as read on 5 December 2026, that says its source is open.</span></p></details>
+      <details><summary>Lesquels de ces outils tournent sous Linux ou Windows ?</summary><p><span lang="en" dir="ltr">By their own documentation: Warp on macOS, Windows and Linux; Vibe Kanban on all three; Claude Squad on macOS and Linux, and on Windows with tmux through WSL; Paradev on macOS with an experimental Linux build; Conductor and cmux on macOS only; Rex has apps for macOS, iPhone and iPad and a Windows app in alpha, and its server also runs on Linux, FreeBSD and Windows. Aubergine is built for macOS, has been run on Linux in containers only, and runs on Windows only inside WSL 2, not yet tried.</span></p></details>
+      <details><summary>Lesquels gardent les agents en marche après la fermeture de l’app ?</summary><p><span lang="en" dir="ltr">Aubergine and Claude Squad run each agent in a tmux session. Paradev documents a background daemon that keeps terminals when its window closes. cmux keeps live processes only in its opt-in tmux mode. Conductor says local sessions end with the app. Warp restores windows and recent output, not running programs. Each of Conductor, cmux, Warp and Paradev also has a cloud where agents go on. Rex runs sessions in its own server, and documents that after a restart of that server, a reboot included, it restores sessions, tabs and panes and starts again the programs that report how, Claude Code among them. None of the others, Aubergine included, documents bringing a local agent back after a restart of the computer.</span></p></details>
     </div>
   </div>
 </div>
@@ -224,11 +226,13 @@
         <li><a href="../chatgpt/">Codex et ChatGPT</a></li>
         <li><a href="../install/">Installer</a></li>
         <li><a href="../guides/">Guides</a></li>
+        <li><a href="../docs/"><span lang="en" dir="ltr">Docs</span></a></li>
         <li><a href="../run-multiple-coding-agents/">Plusieurs agents à la fois</a></li>
         <li><a href="../working-copies/">Copies de travail</a></li>
         <li><a href="../queue-and-schedules/">File d’attente et planifications</a></li>
         <li><a href="../customize-terminal-themes/">Personnaliser</a></li>
         <li><a href="./" aria-current="page">Comparer</a></li>
+        <li><a href="rex/"><span lang="en" dir="ltr">Aubergine vs Rex</span></a></li>
         <li><a href="../security/">Sécurité</a></li>
         <li><a href="../roadmap/">Feuille de route</a></li>
         <li><a href="../faq/">FAQ</a></li>
@@ -240,12 +244,12 @@
     <div class="share">
       <p class="share-label">Partager cette page</p>
       <ul class="foot-links">
-        <li><a href="https://x.com/intent/post?text=7%20outils%20pour%20agents%20de%20code%20compar%C3%A9s%20%7C%20Aubergine&amp;url=https%3A%2F%2Fthirstyeggplant.com%2Ffr%2Fcompare%2F" rel="noopener nofollow">X</a></li>
-        <li><a href="https://bsky.app/intent/compose?text=7%20outils%20pour%20agents%20de%20code%20compar%C3%A9s%20%7C%20Aubergine%20https%3A%2F%2Fthirstyeggplant.com%2Ffr%2Fcompare%2F" rel="noopener nofollow">Bluesky</a></li>
+        <li><a href="https://x.com/intent/post?text=8%20tools%20for%20running%20coding%20agents%2C%20compared%20%7C%20Aubergine&amp;url=https%3A%2F%2Fthirstyeggplant.com%2Ffr%2Fcompare%2F" rel="noopener nofollow">X</a></li>
+        <li><a href="https://bsky.app/intent/compose?text=8%20tools%20for%20running%20coding%20agents%2C%20compared%20%7C%20Aubergine%20https%3A%2F%2Fthirstyeggplant.com%2Ffr%2Fcompare%2F" rel="noopener nofollow">Bluesky</a></li>
         <li><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fthirstyeggplant.com%2Ffr%2Fcompare%2F" rel="noopener nofollow">LinkedIn</a></li>
-        <li><a href="https://www.reddit.com/submit?url=https%3A%2F%2Fthirstyeggplant.com%2Ffr%2Fcompare%2F&amp;title=7%20outils%20pour%20agents%20de%20code%20compar%C3%A9s%20%7C%20Aubergine" rel="noopener nofollow">Reddit</a></li>
-        <li><a href="https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fthirstyeggplant.com%2Ffr%2Fcompare%2F&amp;t=7%20outils%20pour%20agents%20de%20code%20compar%C3%A9s%20%7C%20Aubergine" rel="noopener nofollow">Hacker News</a></li>
-        <li><a href="mailto:?subject=7%20outils%20pour%20agents%20de%20code%20compar%C3%A9s%20%7C%20Aubergine&amp;body=https%3A%2F%2Fthirstyeggplant.com%2Ffr%2Fcompare%2F">E-mail</a></li>
+        <li><a href="https://www.reddit.com/submit?url=https%3A%2F%2Fthirstyeggplant.com%2Ffr%2Fcompare%2F&amp;title=8%20tools%20for%20running%20coding%20agents%2C%20compared%20%7C%20Aubergine" rel="noopener nofollow">Reddit</a></li>
+        <li><a href="https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fthirstyeggplant.com%2Ffr%2Fcompare%2F&amp;t=8%20tools%20for%20running%20coding%20agents%2C%20compared%20%7C%20Aubergine" rel="noopener nofollow">Hacker News</a></li>
+        <li><a href="mailto:?subject=8%20tools%20for%20running%20coding%20agents%2C%20compared%20%7C%20Aubergine&amp;body=https%3A%2F%2Fthirstyeggplant.com%2Ffr%2Fcompare%2F">E-mail</a></li>
         <li><button type="button" class="share-copy" data-copy-text="https://thirstyeggplant.com/fr/compare/" data-copied="Copié" aria-live="polite" hidden>Copier le lien</button></li>
       </ul>
     </div>
