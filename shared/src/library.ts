@@ -148,6 +148,8 @@ export interface LibraryKind {
   lands: string;
   /** Reads the JSON of an item's file. Throws, with a sentence, when it is not one of this kind. */
   read(json: unknown, limits: WorkflowLimits): ReadItem;
+  /** What a reviewer would be shown of content as it was installed (`ReadItem.content`). Left out: the kind has no text of its own to compare. */
+  textOf?(content: unknown): string;
 }
 
 const kinds = new Map<string, LibraryKind>();
@@ -316,7 +318,7 @@ export const InstalledItem = z.object({
   /** The content as it was installed, whatever was done to the installed thing since. */
   content: z.unknown(),
   /** What it became here: a workflow, a shelf element, or for a kind without a place of its own nothing but this record. */
-  target: z.object({ workflowId: Id.optional(), shelfId: Id.optional() }).default({}),
+  target: z.object({ workflowId: Id.optional(), shelfId: Id.optional(), template: z.string().max(100).optional() }).default({}),
   /** What its source said about it at the last refresh. `gone`: no longer listed. */
   atSource: z.enum(['current', 'retired', 'gone']).default('current'),
   /** For one retired at its source: the name of what to use in its place, when the source named one. */

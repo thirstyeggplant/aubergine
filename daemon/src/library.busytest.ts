@@ -6,7 +6,7 @@ import { NO_ATTENTION, NO_STATUS, newId, type ChangeEvent, type Scope, type Sess
 import { GRANTABLE_SCOPES, sourceLabel, LIBRARY_INDEX_FILE, copyStatus, registerLibraryKind, unregisterLibraryKind, type InstalledItem, type LibraryItemDetail, type LibrarySource, type ListedItem } from '@aubergine/shared';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { chmod, mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, readdir, stat, symlink, writeFile } from 'node:fs/promises';
 import { createClient } from '@aubergine/client';
 import { parseLibraryCommand, runLibraryCommand } from './cli/library';
 import { GitFetcher, type LibraryFetcher } from './library/git';
@@ -70,6 +70,7 @@ async function start(): Promise<void> {
     libraryFetcher: fetcher,
     libraryCache: path.join(dir, 'library'),
     libraryBuiltin: builtin,
+    templatesDir: path.join(dir, 'templates'),
   });
   // What the server does while starting (reading the library that ships with it) is not what these tests are about.
   events = [];
@@ -850,6 +851,100 @@ describe('one more kind of item', () => {
   });
 });
 
+describe('a project in a source', () => {
+  const PROJECT = (name: string, instructions = 'Build {{task}}.') => ({
+    aubergine: 'project',
+    format: 1,
+    template: true,
+    name,
+    description: 'A line for tests.',
+    places: [{ name: 'main', hint: 'your repository', default: true }],
+    canvases: [{ ref: 'c1', name: 'Line', nodes: [{ x: 0, y: 0, width: 600, height: 400, terminal: { ref: 't1', name: 'intake', place: 'main', agent: 'claude-code' } }] }],
+    workflows: [{ ref: 'w1', file: { aubergine: 'workflow', format: 1, workflow: { name: 'Build it', inputs: [{ key: 'task', label: 'Task', required: true }], elements: [{ id: 'build', name: 'Build', instructions, doneWhen: 'It builds.' }] } } }],
+    elements: [{ ref: 'e1', element: { id: 'bring-in', name: 'Bring in', instructions: 'Propose a task for each open issue.', doneWhen: 'Done.' } }],
+    rules: [{ event: 'task.needs-owner', action: { kind: 'notify' } }],
+    schedules: [{ name: 'Mornings', time: '09:00', days: ['mon'], what: { element: 'e1' }, where: { terminal: 't1' }, task: 'the issues with the label ready' }],
+  });
+  const templates = async (): Promise<{ id: string; name: string; from: string }[]> => (await asOwner('GET', '/v1/project-templates')).body.templates;
+  const mine = async (): Promise<string[]> => (await templates()).filter((t) => t.from === 'yours').map((t) => `${t.id} ${t.name}`);
+
+  it('is read whole before it is installed, becomes a template among the owner\'s own and nothing else, and is updated and removed as that file', async () => {
+    const root = path.join(dir, 'factories');
+    await put(root, 'projects/line.json', PROJECT('Our line'));
+    await put(root, 'projects/broken.json', { ...PROJECT('Broken'), canvases: [{ ref: 'c1', name: 'Line', nodes: [{ x: 0, y: 0, width: 600, height: 400, terminal: { ref: 't1', name: 'intake', place: 'nowhere' } }] }] });
+    await put(root, LIBRARY_INDEX_FILE, indexOf([entry('line', 'project', 'projects/line.json'), entry('broken', 'project', 'projects/broken.json')]));
+    const source = await addSource('folder', root);
+    const listed = await itemsOf(source.id);
+    expect(listed.map((item) => [item.id, item.kindTitle, item.problem === null])).toEqual([['line', 'A project', true], ['broken', 'A project', false]]);
+    expect(listed[1]!.problem).toContain('Its file is not a project');
+
+    // What the reviewer reads: what it makes, and every word an agent would be told by it.
+    const text = (await detailOf(source.id, 'line')).text!;
+    expect(text).toContain('Project: Our line');
+    expect(text).toContain('makes nothing but a template among your project templates');
+    expect(text).toContain('1 canvas and 1 terminal, 1 of them meant for an agent');
+    expect(text).toContain('Schedules and rules arrive switched off.');
+    expect(text).toContain('=== The workflow “Build it” ===');
+    expect(text).toContain('Build (task).');
+    expect(text).toContain('=== The step “Bring in” ===');
+    expect(text).toContain('Propose a task for each open issue.');
+    expect(text).toContain('=== The task of the schedule “Mornings” ===\nthe issues with the label ready');
+
+    // Installed: one file among the owner's templates. No project, canvas, terminal, workflow, step, rule or schedule is made.
+    const before = { projects: hub.state.projects.length, canvases: hub.state.canvases.length, sessions: hub.state.sessions.length, workflows: hub.state.workflows.length, shelf: hub.state.shelf.length, rules: hub.state.queue.rules.length, schedules: hub.state.schedules.items.length };
+    expect(await mine()).toEqual([]);
+    const installed = await install(source.id, 'line');
+    expect(installed).toMatchObject({ kind: 'project', name: 'Our line', target: { template: 'yours:our-line' } });
+    expect(await mine()).toEqual(['yours:our-line Our line']);
+    expect((await stat(path.join(dir, 'templates', 'our-line.json'))).mode & 0o777).toBe(0o600);
+    expect({ projects: hub.state.projects.length, canvases: hub.state.canvases.length, sessions: hub.state.sessions.length, workflows: hub.state.workflows.length, shelf: hub.state.shelf.length, rules: hub.state.queue.rules.length, schedules: hub.state.schedules.items.length }).toEqual(before);
+    // The template is the file a project is made from, through the review of a project file.
+    const asTemplate = await asOwner('GET', '/v1/project-templates/yours:our-line');
+    expect((await asOwner('POST', '/v1/project-files/read', { text: asTemplate.body.text })).body).toMatchObject({ name: 'Our line', template: true, counts: { canvases: 1, terminals: 1, workflows: 1, elements: 1, rules: 1, schedules: 1 } });
+
+    // A newer version at the source: read as a difference, and written in place of the file when accepted.
+    await put(root, 'projects/line.json', PROJECT('Our line', 'Build {{task}}, with tests.'));
+    await put(root, LIBRARY_INDEX_FILE, indexOf([entry('line', 'project', 'projects/line.json', '2')]));
+    expect((await asOwner('POST', `/v1/library/sources/${source.id}/refresh`)).status).toBe(200);
+    expect((await itemsOf(source.id))[0]).toMatchObject({ standing: 'update' });
+    const request = await asOwner('POST', '/v1/library/installs', { sourceId: source.id, itemId: 'line' });
+    const read = await asOwner('GET', `/v1/library/requests/${request.body.id}`);
+    expect(read.body.text).toContain('Build (task), with tests.');
+    expect(read.body.previousText).toContain('Build (task).');
+    expect((await asOwner('POST', `/v1/library/requests/${request.body.id}/accept`, { digest: read.body.digest })).status).toBe(200);
+    expect(await mine()).toEqual(['yours:our-line Our line']);
+    expect(await readFile(path.join(dir, 'templates', 'our-line.json'), 'utf8')).toContain('with tests.');
+
+    // Removed: its file goes, and nothing else.
+    expect((await asOwner('DELETE', `/v1/library/installed/${installed.id}`)).status).toBe(204);
+    expect(await mine()).toEqual([]);
+  });
+
+  it('is never written over a template that is there, nor through a link', async () => {
+    const root = path.join(dir, 'factories');
+    await put(root, 'projects/line.json', PROJECT('Our line'));
+    await put(root, LIBRARY_INDEX_FILE, indexOf([entry('line', 'project', 'projects/line.json')]));
+    const source = await addSource('folder', root);
+    // The owner has a template of that name already, and a link where the next name would be.
+    await put(path.join(dir, 'templates'), 'our-line.json', PROJECT('Mine, by the same name'));
+    const outside = path.join(dir, 'outside.json');
+    await writeFile(outside, 'not to be touched');
+    await symlink(outside, path.join(dir, 'templates', 'our-line-2.json'));
+    const installed = await install(source.id, 'line');
+    expect(installed.target).toEqual({ template: 'yours:our-line-3' });
+    expect(await readFile(path.join(dir, 'templates', 'our-line.json'), 'utf8')).toContain('Mine, by the same name');
+    expect(await readFile(outside, 'utf8')).toBe('not to be touched');
+    // Its template replaced by a link since: an update does not write through it, and installs afresh beside it.
+    await rm(path.join(dir, 'templates', 'our-line-3.json'));
+    await symlink(outside, path.join(dir, 'templates', 'our-line-3.json'));
+    await put(root, 'projects/line.json', PROJECT('Our line', 'Build {{task}} again.'));
+    await put(root, LIBRARY_INDEX_FILE, indexOf([entry('line', 'project', 'projects/line.json', '2')]));
+    await asOwner('POST', `/v1/library/sources/${source.id}/refresh`);
+    expect((await install(source.id, 'line')).target).toEqual({ template: 'yours:our-line-4' });
+    expect(await readFile(outside, 'utf8')).toBe('not to be touched');
+  });
+});
+
 describe('the commands', () => {
   let answers: string[] = [];
   /** `aubergine library …` as the owner types it, in a folder. */
@@ -938,10 +1033,42 @@ describe('the commands', () => {
     expect(fetcher.calls).toEqual([]);
   });
 
+  it('publish a whole project as a template, which another server lists as a project and installs among its templates', async () => {
+    const project = hub.state.projects[0]!;
+    await asOwner('POST', '/v1/workflows', { name: 'Build it', elements: [{ name: 'Build', instructions: 'Build {{task}} with care.', doneWhen: 'It builds.' }], inputs: [{ key: 'task', label: 'Task', required: true }] });
+    fakeSession('builder', { note: 'A pinned note that stays here.', cwd: path.join(dir, 'a-folder-of-this-computer') });
+    const folder = path.join(dir, 'factories');
+    await mkdir(folder);
+    await expect(library(['export', 'No such project', '--whole-project', '--to', folder])).rejects.toThrow(/No project is named/);
+    const wrote = await library(['export', project.name, '--whole-project', '--to', folder]);
+    expect(wrote.out).toMatch(/Wrote .*projects\/[a-z0-9-]+\.json\nMade .*aubergine-library\.json: "[a-z0-9-]+", version 1\.\nNothing was committed or pushed/);
+    const files = (await filesUnder(folder)).map((file) => path.relative(folder, file)).sort();
+    expect(files).toHaveLength(2);
+    const written = await readFile(path.join(folder, files.find((file) => file.startsWith('projects/'))!), 'utf8');
+    // A template: nothing of this computer, and not its pinned notes.
+    expect(JSON.parse(written)).toMatchObject({ aubergine: 'project', template: true, name: project.name });
+    expect(written).toContain('"name": "builder"');
+    for (const secret of [dir, 'a-folder-of-this-computer', 'A pinned note that stays here.', project.id, ownerToken]) expect(written).not.toContain(secret);
+
+    // The folder is a source: its one item is a project, read whole, and installed as a template.
+    expect((await library(['add', folder, '--name', 'Factories'])).code).toBe(0);
+    const source = hub.state.library.sources.find((entry) => entry.name === 'Factories')!;
+    const [item] = await itemsOf(source.id);
+    expect(item).toMatchObject({ kindTitle: 'A project', problem: null, standing: 'available' });
+    expect((await detailOf(source.id, item!.id)).text).toContain(`Project: ${project.name}`);
+    const installed = await install(source.id, item!.id);
+    expect(installed.target.template).toMatch(/^yours:/);
+    expect((await asOwner('GET', '/v1/project-templates')).body.templates.filter((t: { from: string }) => t.from === 'yours').map((t: { name: string }) => t.name)).toEqual([project.name]);
+    // Unchanged, it keeps its version when written again.
+    expect((await library(['export', project.name, '--whole-project', '--to', folder])).out).toMatch(/version 1\./);
+  });
+
   it('are parsed strictly', () => {
     expect(parseLibraryCommand([])).toEqual({ action: 'list' });
     expect(parseLibraryCommand(['add', 'git@example.invalid:team/library.git', '--name', 'Team'])).toEqual({ action: 'add', address: 'git@example.invalid:team/library.git', name: 'Team' });
-    expect(parseLibraryCommand(['export', 'Ship', 'it', '--to', 'out', '--element', '--version', '1.2.0', '--id', 'ship'])).toEqual({ action: 'export', query: 'Ship it', to: 'out', element: true, version: '1.2.0', id: 'ship' });
+    expect(parseLibraryCommand(['export', 'Ship', 'it', '--to', 'out', '--element', '--version', '1.2.0', '--id', 'ship'])).toEqual({ action: 'export', query: 'Ship it', to: 'out', element: true, project: false, version: '1.2.0', id: 'ship' });
+    expect(parseLibraryCommand(['export', 'Our line', '--whole-project', '--to', 'out'])).toMatchObject({ action: 'export', query: 'Our line', project: true, element: false });
+    expect(() => parseLibraryCommand(['export', 'x', '--element', '--whole-project', '--to', 'out'])).toThrow(/not both/);
     expect(parseLibraryCommand(['refresh'])).toEqual({ action: 'refresh', query: null });
     for (const words of [['add'], ['add', 'a', 'b'], ['add', 'x', '--force'], ['export', 'x'], ['export', '--to', 'out'], ['export', 'x', '--to', 'out', '--version', 'one two'], ['export', 'x', '--to', 'out', '--id', 'Bad ID'], ['install'], ['show'], ['remove'], ['publish'], ['install', 'x', '--yes']]) {
       expect(() => parseLibraryCommand(words), words.join(' ')).toThrow();

@@ -24,7 +24,7 @@ export type LibraryCommand =
   | { action: 'list' }
   | { action: 'show'; query: string }
   | { action: 'install'; query: string }
-  | { action: 'export'; query: string; to: string; element: boolean; version: string | null; id: string | null };
+  | { action: 'export'; query: string; to: string; element: boolean; project: boolean; version: string | null; id: string | null };
 
 export function parseLibraryCommand(words: readonly string[]): LibraryCommand {
   const [action, ...rest] = words;
@@ -68,13 +68,14 @@ export function parseLibraryCommand(words: readonly string[]): LibraryCommand {
       const { value: to, rest: afterTo } = takeOption(rest, '--to');
       const { value: version, rest: afterVersion } = takeOption(afterTo, '--version');
       const { value: id, rest: afterId } = takeOption(afterVersion, '--id');
-      const unknown = afterId.find((word) => word.startsWith('--') && word !== '--element');
+      const unknown = afterId.find((word) => word.startsWith('--') && word !== '--element' && word !== '--whole-project');
       if (unknown) throw new UsageError(`library export does not know ${unknown}`);
-      const names = afterId.filter((word) => word !== '--element');
-      if (names.length === 0 || to === null) throw new UsageError('library export needs the name of a workflow (or, with --element, of a saved step) and --to <folder>');
+      const names = afterId.filter((word) => word !== '--element' && word !== '--whole-project');
+      if (afterId.includes('--element') && afterId.includes('--whole-project')) throw new UsageError('library export takes --element or --whole-project, not both');
+      if (names.length === 0 || to === null) throw new UsageError('library export needs the name of a workflow (or, with --element, of a saved step; or, with --whole-project, of a project) and --to <folder>');
       if (version !== null && !PublisherVersion.safeParse(version).success) throw new UsageError('--version is letters, digits, ".", "+", "-" and "_", such as 2 or 1.3.0');
       if (id !== null && !LibraryItemId.safeParse(id).success) throw new UsageError('--id is lower-case letters, digits, ".", "-" and "_"');
-      return { action: 'export', query: names.join(' '), to, element: afterId.includes('--element'), version, id };
+      return { action: 'export', query: names.join(' '), to, element: afterId.includes('--element'), project: afterId.includes('--whole-project'), version, id };
     }
     default:
       throw new UsageError('library needs one of: sources, add, remove, refresh, list, show, install, export');
@@ -234,7 +235,22 @@ async function exportToFolder(command: Extract<LibraryCommand, { action: 'export
 
   let name: string;
   let file: Record<string, unknown>;
-  if (command.element) {
+  if (command.project) {
+    // A whole project, written as a template is: its canvases, terminals, workflows, steps, rules and schedules, with
+    // no path, ID or credential of this computer and without its pinned notes. The server writes it out; this only puts it into the folder.
+    const projects: { id: string; name: string }[] = [];
+    await owner(async (client) => {
+      for await (const project of client.each.listProjects()) projects.push(project);
+    });
+    const wanted = command.query.trim().toLowerCase();
+    const matches = projects.filter((entry) => entry.id === wanted || entry.name.toLowerCase() === wanted);
+    if (matches.length !== 1) throw new UsageError(matches.length === 0 ? `No project is named "${command.query}". See: aubergine project list` : `${matches.length} projects are named "${command.query}". Use the ID of the one you mean.`);
+    const project = matches[0] as { id: string; name: string };
+    const exported = await owner((client) => client.exportProject({ projectId: project.id, query: { template: 'true' } }));
+    name = project.name;
+    file = JSON.parse(exported.text) as Record<string, unknown>;
+    for (const left of exported.leftOut) print(showControl(`Left out: ${left}`));
+  } else if (command.element) {
     const shelf: { id: string; element: Element }[] = [];
     await owner(async (client) => {
       for await (const item of client.each.listElements()) shelf.push(item as never);
@@ -259,7 +275,7 @@ async function exportToFolder(command: Extract<LibraryCommand, { action: 'export
     published.elements = published.elements.map(({ origin: _origin, ...element }) => element);
   }
 
-  const kind = command.element ? 'element' : 'workflow';
+  const kind = command.project ? 'project' : command.element ? 'element' : 'workflow';
   const slug = repositoryFileName(name).replace(/\.json$/, '');
   const id = command.id ?? slug;
   if (!LibraryItemId.safeParse(id).success) throw new UsageError(`"${name}" does not make an ID. Give one with --id.`);

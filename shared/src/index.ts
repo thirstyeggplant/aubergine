@@ -57,6 +57,7 @@ export * from './environment-api';
 export * from './work';
 export * from './projects';
 export * from './project-file';
+export * from './library-project';
 export * from './project-diff';
 export * from './tasks';
 export * from './terminal-happenings';

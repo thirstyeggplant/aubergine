@@ -1865,10 +1865,13 @@ A program with an API token that may propose workflows (`workflows:write`) can *
 mkdir -p ~/team-library
 aubergine library export "Fix a bug" --to ~/team-library            # a workflow
 aubergine library export "Tidy up" --element --to ~/team-library    # a saved step
+aubergine library export "Line" --whole-project --to ~/team-library # a project, as a template
 aubergine library add ~/team-library
 ```
 
 `export` writes the item's file and adds or updates its entry in the folder's index. It writes only inside the folder you name, and never commits or pushes. The version in the index is yours to give (`--version`); left out, an unchanged item keeps its version and a changed one gets the next number. The format is in [docs/library.md](docs/library.md).
+
+**A whole project, as a template.** With `--whole-project` the name is a project's: it is written as a template (its canvases, terminals, workflows, steps, rules and schedules, with no path, ID or credential of this computer and without its notes) and listed in the index with the kind `project`. Whoever adds the source sees it in the Library like a workflow, reads every word an agent would be told, and installs it by accepting that text. Installing makes a template among their own (`aubergine project templates` lists it as `yours:<name>`) and nothing else: no project, no terminal, no run. A project they make from it is theirs to change, and a newer version at the source is offered for the template, never applied to a project. This is how a team keeps one line for everyone, and how a factory is shared with anyone: push the folder yourself, and give people its address. Not built: a list of sources to browse inside the app (the site has [a page of published ones](https://thirstyeggplant.com/factories/)), and bringing a newer template into a project that was already made from it.
 
 ```sh
 aubergine library list                 # what the sources offer, and what is installed

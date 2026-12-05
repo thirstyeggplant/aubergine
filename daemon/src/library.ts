@@ -1,5 +1,6 @@
 import { packageRoot } from './package-root';
 import { ownerOfNew } from './project-context';
+import { closeSync, constants, lstatSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeSync } from 'node:fs';
 import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -157,6 +158,8 @@ export interface InstallerDeps {
   workflows: Workflows;
   drafts: Drafts;
   limits: () => WorkflowLimits;
+  /** Where the owner's project templates are kept; null where this server keeps none. */
+  templatesDir: string | null;
 }
 
 const installers = new Map<string, LibraryInstaller>();
@@ -232,7 +235,88 @@ export interface LibraryOptions {
   inventories?: Inventories | undefined;
   /** Where the library that ships with the app is. Left out, this copy's. For tests. */
   builtin?: string | undefined;
+  /** Where the owner's project templates are kept: a project from the library is installed there. Left out: such an item cannot be installed. */
+  templatesDir?: string | null | undefined;
 }
+
+/* A project: installed as a template among the owner's own. Nothing is made from it here: a project is made from a template by the owner, through the review of a project file. */
+
+const templateSlug = (text: string): string => text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'project';
+const templateFile = (dir: string, id: string | undefined): string | null => {
+  const name = id?.startsWith('yours:') ? id.slice('yours:'.length) : null;
+  return name !== null && /^[a-z0-9][a-z0-9-]{0,79}$/.test(name) ? path.join(dir, `${name}.json`) : null;
+};
+/** The text of a template that is a regular file; null when it is not there, is a link, or is too large to be one. */
+const templateText = (file: string | null): string | null => {
+  try {
+    if (file === null) return null;
+    const stats = lstatSync(file);
+    if (!stats.isFile() || stats.size > 2 * 1024 * 1024) return null;
+    return readFileSync(file, 'utf8');
+  } catch {
+    return null;
+  }
+};
+const templateTextOf = (content: unknown): string => `${JSON.stringify(content, null, 2)}\n`;
+
+registerLibraryInstaller({
+  kind: 'project',
+  install(content, _origin, _edited, { templatesDir }) {
+    if (templatesDir === null) throw new ConflictError('This server has no folder to keep project templates in. Nothing was installed.');
+    mkdirSync(templatesDir, { recursive: true, mode: 0o700 });
+    const base = templateSlug(String((content as { name?: unknown }).name ?? ''));
+    // Never over a template that is there: the owner's own, or another source's of the same name.
+    for (let n = 1; n <= 50; n += 1) {
+      const name = n === 1 ? base : `${base}-${n}`;
+      let handle: number;
+      try {
+        handle = openSync(path.join(templatesDir, `${name}.json`), constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o600);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'EEXIST') continue;
+        throw new ConflictError('The template could not be written. Nothing was installed.');
+      }
+      try {
+        writeSync(handle, templateTextOf(content));
+      } finally {
+        closeSync(handle);
+      }
+      return { template: `yours:${name}` };
+    }
+    throw new ConflictError('Too many templates have that name already. Nothing was installed.');
+  },
+  update(target, content, _edited, _from, { templatesDir }) {
+    const file = templatesDir === null ? null : templateFile(templatesDir, target.template);
+    if (file === null || templateText(file) === null) return false;
+    // In place of the file that was installed, whole: written beside it first, so that it is never half there.
+    const tmp = `${file}.${process.pid}.tmp`;
+    const handle = openSync(tmp, constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | constants.O_NOFOLLOW, 0o600);
+    try {
+      writeSync(handle, templateTextOf(content));
+    } finally {
+      closeSync(handle);
+    }
+    renameSync(tmp, file);
+    return true;
+  },
+  current(target, { templatesDir }) {
+    const text = templatesDir === null ? null : templateText(templateFile(templatesDir, target.template));
+    const textOf = libraryKind('project')?.textOf;
+    if (text === null || !textOf) return null;
+    try {
+      const said = textOf(JSON.parse(text));
+      return { text: said, changed: (installed) => { try { return textOf(installed) !== said; } catch { return true; } } };
+    } catch {
+      // Changed into something that is not a project file any more: it is not there as what was installed.
+      return null;
+    }
+  },
+  // A project made from the template is a copy at that moment, and keeps no mark of it.
+  uses: () => ({ uses: [], liveRuns: 0 }),
+  remove(target, { templatesDir }) {
+    const file = templatesDir === null ? null : templateFile(templatesDir, target.template);
+    if (file !== null && templateText(file) !== null) unlinkSync(file);
+  },
+});
 
 const MAX_ITEM_BYTES = 512 * 1024;
 const MAX_INDEX_BYTES = 1024 * 1024;
@@ -247,7 +331,7 @@ export class Library {
     drafts: Drafts,
     private readonly options: LibraryOptions,
   ) {
-    this.deps = { hub, workflows, drafts, limits: options.limits };
+    this.deps = { hub, workflows, drafts, limits: options.limits, templatesDir: options.templatesDir ?? null };
   }
 
   private get state() {
@@ -566,6 +650,8 @@ export class Library {
   /** What an agent would be told by the content as it was installed. */
   private textOf(installed: InstalledItem): string | null {
     try {
+      const own = libraryKind(installed.kind)?.textOf;
+      if (own) return own(installed.content);
       if (installed.kind === 'workflow') return wholeText(WorkflowContent.parse(installed.content));
       if (installed.kind === 'element') {
         const version = versionOfProposal({ workflow: null, element: Element.parse(installed.content) });

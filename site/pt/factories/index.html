@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="pt-BR" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A software factory of coding agents, with you at the gates | Aubergine</title>
+<meta name="description" content="A project where each issue gets an agent of its own, goes from plan to pull request down one workflow, is read by a second agent, and stops for you twice. The template that ships, and how to share your own.">
+<link rel="canonical" href="https://thirstyeggplant.com/pt/factories/">
+<link rel="alternate" hreflang="en" href="https://thirstyeggplant.com/factories/">
+<link rel="alternate" hreflang="es" href="https://thirstyeggplant.com/es/factories/">
+<link rel="alternate" hreflang="pt-BR" href="https://thirstyeggplant.com/pt/factories/">
+<link rel="alternate" hreflang="fr" href="https://thirstyeggplant.com/fr/factories/">
+<link rel="alternate" hreflang="de" href="https://thirstyeggplant.com/de/factories/">
+<link rel="alternate" hreflang="ja" href="https://thirstyeggplant.com/ja/factories/">
+<link rel="alternate" hreflang="zh-Hans" href="https://thirstyeggplant.com/zh/factories/">
+<link rel="alternate" hreflang="ko" href="https://thirstyeggplant.com/ko/factories/">
+<link rel="alternate" hreflang="id" href="https://thirstyeggplant.com/id/factories/">
+<link rel="alternate" hreflang="hi" href="https://thirstyeggplant.com/hi/factories/">
+<link rel="alternate" hreflang="bn" href="https://thirstyeggplant.com/bn/factories/">
+<link rel="alternate" hreflang="ar" href="https://thirstyeggplant.com/ar/factories/">
+<link rel="alternate" hreflang="x-default" href="https://thirstyeggplant.com/factories/">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#F7F0E4">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="preload" href="../../fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../style.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Aubergine">
+<meta property="og:title" content="A software factory of coding agents, with you at the gates | Aubergine">
+<meta property="og:description" content="A project where each issue gets an agent of its own, goes from plan to pull request down one workflow, is read by a second agent, and stops for you twice. The template that ships, and how to share your own.">
+<meta property="og:url" content="https://thirstyeggplant.com/pt/factories/">
+<meta property="og:image" content="https://thirstyeggplant.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Aubergine: um canvas de terminais, um ocupado e outro esperando por você">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://thirstyeggplant.com/og.png">
+<meta name="twitter:image:alt" content="Aubergine: um canvas de terminais, um ocupado e outro esperando por você">
+<meta name="twitter:title" content="A software factory of coding agents, with you at the gates | Aubergine">
+<meta name="twitter:description" content="A project where each issue gets an agent of its own, goes from plan to pull request down one workflow, is read by a second agent, and stops for you twice. The template that ships, and how to share your own.">
+<link rel="alternate" type="text/plain" href="../../llms.txt" title="llms.txt">
+</head>
+<body>
+<a class="skip" href="#main">Pular para a página</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="mark" href="../"><img src="../../icon.svg" alt="" width="32" height="32"><span>Aubergine</span></a>
+    <nav class="nav" aria-label="Páginas">
+      <ul>
+        <li><a href="../claude/">Claude Code</a></li>
+        <li><a href="../chatgpt/">Codex</a></li>
+        <li><a href="../install/">Instalar</a></li>
+        <li><a href="../guides/">Guias</a></li>
+        <li><a href="../security/">Segurança</a></li>
+        <li><a href="../faq/">FAQ</a></li>
+        <li><a href="https://github.com/thirstyeggplant/aubergine">GitHub</a></li>
+      </ul>
+    </nav>
+    
+    <details class="menu languages">
+      <summary aria-label="Idioma: Português"><span class="lang-long" aria-hidden="true">Português</span><span class="lang-short" aria-hidden="true">PT</span></summary>
+      <ul class="menu-list"><li><a href="../../factories/" hreflang="en" lang="en" dir="ltr">English</a></li><li><a href="../../es/factories/" hreflang="es" lang="es" dir="ltr">Español</a></li><li><a href="./" hreflang="pt-BR" lang="pt-BR" dir="ltr" aria-current="true">Português</a></li><li><a href="../../fr/factories/" hreflang="fr" lang="fr" dir="ltr">Français</a></li><li><a href="../../de/factories/" hreflang="de" lang="de" dir="ltr">Deutsch</a></li><li><a href="../../ja/factories/" hreflang="ja" lang="ja" dir="ltr">日本語</a></li><li><a href="../../zh/factories/" hreflang="zh-Hans" lang="zh-Hans" dir="ltr">简体中文</a></li><li><a href="../../ko/factories/" hreflang="ko" lang="ko" dir="ltr">한국어</a></li><li><a href="../../id/factories/" hreflang="id" lang="id" dir="ltr">Bahasa Indonesia</a></li><li><a href="../../hi/factories/" hreflang="hi" lang="hi" dir="ltr">हिन्दी</a></li><li><a href="../../bn/factories/" hreflang="bn" lang="bn" dir="ltr">বাংলা</a></li><li><a href="../../ar/factories/" hreflang="ar" lang="ar" dir="rtl">العربية</a></li></ul>
+    </details>
+        <details class="menu pages">
+      <summary>Menu</summary>
+      <ul class="menu-list">
+        <li><a href="../claude/">Claude Code</a></li>
+        <li><a href="../chatgpt/">Codex</a></li>
+        <li><a href="../install/">Instalar</a></li>
+        <li><a href="../guides/">Guias</a></li>
+        <li><a href="../security/">Segurança</a></li>
+        <li><a href="../faq/">FAQ</a></li>
+        <li><a href="https://github.com/thirstyeggplant/aubergine">GitHub</a></li>
+      </ul>
+    </details>
+  </div>
+</header>
+
+<div class="translated">
+  <div class="wrap translated-in">
+    <p>O Aubergine em si está em inglês: seus botões, menus e imagens são os da versão em inglês.</p>
+    <p>Esta página foi traduzida do inglês por uma máquina. <a href="https://github.com/thirstyeggplant/aubergine/issues">Envie uma correção</a>.</p>
+  </div>
+</div>
+<main id="main" tabindex="-1">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://github.com/thirstyeggplant#organization",
+      "name": "thirstyeggplant",
+      "url": "https://github.com/thirstyeggplant",
+      "logo": "https://thirstyeggplant.com/icon.svg"
+    },
+    {
+      "@type": "TechArticle",
+      "@id": "https://thirstyeggplant.com/pt/factories/#article",
+      "headline": "A factory: issues in, pull requests out, you at the gates",
+      "description": "A project where each issue gets an agent of its own, goes from plan to pull request down one workflow, is read by a second agent, and stops for you twice. The template that ships, and how to share your own.",
+      "url": "https://thirstyeggplant.com/pt/factories/",
+      "mainEntityOfPage": "https://thirstyeggplant.com/pt/factories/",
+      "datePublished": "2026-12-04",
+      "inLanguage": "pt-BR",
+      "author": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "publisher": { "@id": "https://github.com/thirstyeggplant#organization" },
+      "isPartOf": { "@id": "https://thirstyeggplant.com/#website" },
+      "about": { "@id": "https://thirstyeggplant.com/#software" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Aubergine", "item": "https://thirstyeggplant.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Guias", "item": "https://thirstyeggplant.com/guides/" },
+        { "@type": "ListItem", "position": 3, "name": "Factories", "item": "https://thirstyeggplant.com/pt/factories/" }
+      ]
+    }
+  ]
+}
+</script>
+<header class="page-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Onde você está"><ol><li><a href="../">Aubergine</a></li><li><a href="../guides/">Guias</a></li><li><span lang="en" dir="ltr">Factories</span></li></ol></nav>
+    <h1><span lang="en" dir="ltr">A factory: issues in, pull requests out, you at the gates</span></h1>
+    <p class="lead"><span lang="en" dir="ltr">A factory here is an ordinary project: a canvas, a workflow that takes one issue from a plan to a pull request, a queue that gives each task a terminal and a working copy of its own, and two places where the work stops until you have looked. Nothing merges by itself.</span></p>
+  </div>
+</header>
+<div class="wrap page-body">
+  <div class="prose">
+    <p class="note note-strong"><span lang="en" dir="ltr"><strong>What was tried.</strong> Every part of this is built and tested with stand-in terminals. No real agent has gone down the whole line yet, and the script that brings issues in was not run against a real tracker. Read it as a tool to try on a repository you can afford to make a mess in.</span></p>
+    <h2><span lang="en" dir="ltr">What goes down the line</span></h2>
+    <p><span lang="en" dir="ltr">The template <strong>Factory</strong> brings the workflow <strong>Issue to pull request</strong>. A task that takes it goes through these steps:</span></p>
+    <ol>
+      <li><span lang="en" dir="ltr"><strong>Plan.</strong> The agent reads the issue and the code and writes what it will change. Then it stops: you approve the plan or send it back with a comment.</span></li>
+      <li><span lang="en" dir="ltr"><strong>Build and check.</strong> It makes the change on its own branch, in its own working copy, and runs the project's checks.</span></li>
+      <li><span lang="en" dir="ltr"><strong>A second look.</strong> A second agent is started in a terminal of its own, in the same folder. It reads the change and hands in a list of what it found. The first agent takes that in, as another reader's view and not as orders.</span></li>
+      <li><span lang="en" dir="ltr"><strong>A draft pull request.</strong> The agent pushes its branch and opens the pull request with its own tools, signed in as you. Then it stops again: you see the pull request and how its checks stand, and approve or send it back.</span></li>
+      <li><span lang="en" dir="ltr"><strong>Hand over.</strong> It marks the pull request ready and writes what was done. Merging is yours.</span></li>
+    </ol>
+    <p><span lang="en" dir="ltr">Aubergine calls no model, pushes nothing and merges nothing. Only a person approves: no agent and no API token can. An approval is a place where a well-behaved agent stops, not a lock, since an agent in your terminal runs as you. Nothing that fails is tried again by itself.</span></p>
+    <h2><span lang="en" dir="ltr">Start one</span></h2>
+    <p><span lang="en" dir="ltr">Make a project from the template, saying where your repository is, and give the project a line: the workflow and the kind of terminal that a task gets when you say yes to it.</span></p>
+    <pre><code>aubergine project new "Line" --template app:factory --place main=~/code/your-repository
+aubergine task line --workflow "Issue to pull request" --to new:Line
+aubergine board --numbers</code></pre>
+    <p><span lang="en" dir="ltr">Tasks come in three ways: you write one on <strong>Runs</strong>; the agent in the intake terminal proposes one for each open issue you named, on a schedule that arrives switched off; or a small script of yours adds them through the API (<code>examples/intake/issues.mjs</code> in the repository). What an agent or a program adds waits for your yes. The last command prints how work went through: how many tasks were done, how long one took, how long runs waited for you and how often you sent one back.</span></p>
+    <h2><span lang="en" dir="ltr">Make it yours, and keep several</span></h2>
+    <p><span lang="en" dir="ltr">A factory is a project, so everything about it can be changed where it stands: the steps of the workflow in the editor (a change is a new version, and runs that are going keep theirs), the saved steps, the rules, the schedules, how many tasks run at once. Each project has its own queue, limit, rules and schedules, and the project menu switches between them, so a team's line and your own experiments do not mix.</span></p>
+    <h2><span lang="en" dir="ltr">Share one, with your team or with everyone</span></h2>
+    <p><span lang="en" dir="ltr">A project is written out as one file: its canvases, terminals, workflows, steps, rules and schedules, with no path, ID or credential of your computer and without its notes. Put it into a folder that is a library source, push that folder wherever you keep code, and anyone can add it by its address:</span></p>
+    <pre><code>mkdir -p ~/our-factories
+aubergine library export "Line" --whole-project --to ~/our-factories
+aubergine library add https://example.com/our-team/our-factories.git</code></pre>
+    <p><span lang="en" dir="ltr">In their <strong>Library</strong> the project is listed like a workflow or a step. Installing it makes one thing: a template among their own, from which they make a project when they choose to. Their copy is theirs to change. When you publish a newer version, they are told that there is one and read the difference before taking it; nothing updates by itself. Aubergine fetches a source only when its owner asks, and never commits or pushes for you.</span></p>
+    <p class="note"><span lang="en" dir="ltr"><strong>Read before you install.</strong> A factory from someone else is instructions that an agent will follow with everything it may do on your computer. Before anything is installed you are shown every word an agent would be told, and you accept exactly that text. That reading is the control, and the only one: nothing listed here or anywhere is checked by us.</span></p>
+    <h2 id="list"><span lang="en" dir="ltr">Published factories</span></h2>
+    <p><span lang="en" dir="ltr">Factories that people have published as library sources. The name and the description are the publisher's own claims.</span></p>
+    <table>
+      <thead><tr><th><span lang="en" dir="ltr">Name</span></th><th><span lang="en" dir="ltr">Published by</span></th><th><span lang="en" dir="ltr">Get it</span></th></tr></thead>
+      <tbody>
+        <tr><td>Factory</td><td><span lang="en" dir="ltr">Comes with Aubergine</span></td><td><code>aubergine project new "Line" --template app:factory</code></td></tr>
+      </tbody>
+    </table>
+    <p><span lang="en" dir="ltr">No one else's is listed yet (2026-12-04).</span></p>
+    <p><span lang="en" dir="ltr">To have yours listed, open a pull request on <a href="https://github.com/thirstyeggplant/aubergine">the repository</a> that adds a row to this page with the address of your source and one line on what it is for. Being listed says only that the address was given to us; it is no recommendation.</span></p>
+    <p><span lang="en" dir="ltr">Related: <a href="../queue-and-schedules/">the queue, For you and schedules</a>, <a href="../working-copies/">working copies</a>, <a href="../security/">security and privacy</a>.</span></p>
+  </div>
+</div>
+
+<section class="close" aria-labelledby="close-h">
+  <div class="wrap close-in">
+    <h2 id="close-h">Funcionando em cinco minutos</h2>
+    <div class="close-do">
+      <p>Você precisa de macOS com tmux 3.2 ou mais recente e Node.js 22 ou mais recente. <code>brew install tmux node</code> instala os dois.</p>
+      <p class="cmd cmd-big"><code>npm install -g @meatgarden/aubergine</code><button type="button" class="copy" data-copy data-copied="Copiado" aria-live="polite" hidden>Copiar</button></p>
+      <p class="actions"><a class="button" href="../install/">Instalar</a><a class="button button-quiet" href="https://github.com/thirstyeggplant/aubergine">Ler o código</a></p>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <a class="mark" href="../"><img src="../../icon.svg" alt="" width="28" height="28"><span>Aubergine</span></a>
+    <nav aria-label="Todas as páginas">
+      <ul class="foot-links">
+        <li><a href="../">Início</a></li>
+        <li><a href="../claude/">Claude Code</a></li>
+        <li><a href="../chatgpt/">Codex e ChatGPT</a></li>
+        <li><a href="../install/">Instalar</a></li>
+        <li><a href="../guides/">Guias</a></li>
+        <li><a href="../docs/"><span lang="en" dir="ltr">Docs</span></a></li>
+        <li><a href="../run-multiple-coding-agents/">Vários agentes ao mesmo tempo</a></li>
+        <li><a href="../working-copies/">Cópias de trabalho</a></li>
+        <li><a href="../queue-and-schedules/">Fila e agendamentos</a></li>
+        <li><a href="../customize-terminal-themes/">Personalizar</a></li>
+        <li><a href="../compare/">Comparar</a></li>
+        <li><a href="../compare/rex/"><span lang="en" dir="ltr">Aubergine vs Rex</span></a></li>
+        <li><a href="../security/">Segurança</a></li>
+        <li><a href="../roadmap/">Roadmap</a></li>
+        <li><a href="../faq/">Perguntas frequentes</a></li>
+        <li><a href="https://github.com/thirstyeggplant/aubergine">GitHub</a></li>
+        <li><a href="../../llms.txt">llms.txt</a></li>
+      </ul>
+    </nav>
+
+    <div class="share">
+      <p class="share-label">Compartilhar esta página</p>
+      <ul class="foot-links">
+        <li><a href="https://x.com/intent/post?text=A%20software%20factory%20of%20coding%20agents%2C%20with%20you%20at%20the%20gates%20%7C%20Aubergine&amp;url=https%3A%2F%2Fthirstyeggplant.com%2Fpt%2Ffactories%2F" rel="noopener nofollow">X</a></li>
+        <li><a href="https://bsky.app/intent/compose?text=A%20software%20factory%20of%20coding%20agents%2C%20with%20you%20at%20the%20gates%20%7C%20Aubergine%20https%3A%2F%2Fthirstyeggplant.com%2Fpt%2Ffactories%2F" rel="noopener nofollow">Bluesky</a></li>
+        <li><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fthirstyeggplant.com%2Fpt%2Ffactories%2F" rel="noopener nofollow">LinkedIn</a></li>
+        <li><a href="https://www.reddit.com/submit?url=https%3A%2F%2Fthirstyeggplant.com%2Fpt%2Ffactories%2F&amp;title=A%20software%20factory%20of%20coding%20agents%2C%20with%20you%20at%20the%20gates%20%7C%20Aubergine" rel="noopener nofollow">Reddit</a></li>
+        <li><a href="https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fthirstyeggplant.com%2Fpt%2Ffactories%2F&amp;t=A%20software%20factory%20of%20coding%20agents%2C%20with%20you%20at%20the%20gates%20%7C%20Aubergine" rel="noopener nofollow">Hacker News</a></li>
+        <li><a href="mailto:?subject=A%20software%20factory%20of%20coding%20agents%2C%20with%20you%20at%20the%20gates%20%7C%20Aubergine&amp;body=https%3A%2F%2Fthirstyeggplant.com%2Fpt%2Ffactories%2F">E-mail</a></li>
+        <li><button type="button" class="share-copy" data-copy-text="https://thirstyeggplant.com/pt/factories/" data-copied="Copiado" aria-live="polite" hidden>Copiar link</button></li>
+      </ul>
+    </div>
+    <p class="foot-line">O Aubergine é livre e de código aberto sob a <a href="https://github.com/thirstyeggplant/aubergine/blob/main/LICENSE">licença MIT</a>, e roda no seu próprio computador. É uma alternativa de código aberto ao Rex. O Aubergine não é afiliado ao Rex nem aos seus criadores; Rex é o nome do produto deles.</p>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('[data-copy]').forEach(function (button) {
+  button.hidden = false;
+  button.addEventListener('click', function () {
+    var words = button.textContent;
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(button.parentNode.querySelector('code').textContent).then(function () {
+      button.textContent = button.getAttribute('data-copied');
+      setTimeout(function () { button.textContent = words; }, 1600);
+    });
+  });
+});
+document.querySelectorAll('[data-copy-text]').forEach(function (button) {
+  if (!navigator.clipboard) return;
+  button.hidden = false;
+  button.addEventListener('click', function () {
+    var words = button.textContent;
+    navigator.clipboard.writeText(button.getAttribute('data-copy-text')).then(function () {
+      button.textContent = button.getAttribute('data-copied');
+      setTimeout(function () { button.textContent = words; }, 1600);
+    });
+  });
+});
+document.addEventListener('keydown', function (event) {
+  if (event.key !== 'Escape') return;
+  document.querySelectorAll('details.menu[open]').forEach(function (menu) { menu.open = false; menu.querySelector('summary').focus(); });
+});
+document.addEventListener('click', function (event) {
+  document.querySelectorAll('details.menu[open]').forEach(function (menu) { if (!menu.contains(event.target)) menu.open = false; });
+});
+document.querySelectorAll('details.menu').forEach(function (menu) {
+  menu.addEventListener('toggle', function () {
+    if (!menu.open) return;
+    document.querySelectorAll('details.menu[open]').forEach(function (other) { if (other !== menu) other.open = false; });
+  });
+});
+</script>
+</body>
+</html>

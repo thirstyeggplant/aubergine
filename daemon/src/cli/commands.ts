@@ -330,9 +330,10 @@ export const USAGE = `Usage: aubergine <command>
                              fetched now and on "refresh", and at no other time. No password is taken or stored
   library refresh [source]   Read a source again (all of them, with none named). The only thing that fetches
   library remove <source>    Remove a source. What was installed from it stays
-  library export <workflow> --to <folder> [--element] [--version v] [--id id]
-                             Write a workflow (or, with --element, a saved step) as a file into a folder and list
-                             it in that folder's index, so the folder can be a source. Never commits or pushes
+  library export <workflow> --to <folder> [--element | --whole-project] [--version v] [--id id]
+                             Write a workflow (or, with --element, a saved step; or, with --whole-project, a project
+                             as a template) as a file into a folder and list it in that folder's index, so the
+                             folder can be a source. Never commits or pushes
   history [folder]           The agent's earlier conversations in a folder (this one, when none is given): name or first
                              prompt, when, how many turns, and whether a canvas terminal is on it now
   history open <id> [--copy] [--folder f]

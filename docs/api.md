@@ -7460,6 +7460,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
   target: {
     workflowId?: string;
     shelfId?: string;
+    template?: string;
   };
   atSource: "current" | "retired" | "gone";
   useInstead: string | null;
@@ -7499,6 +7500,7 @@ An API token needs the scope `read`.
     target: {
       workflowId?: string;
       shelfId?: string;
+      template?: string;
     };
     atSource: "current" | "retired" | "gone";
     useInstead: string | null;
