@@ -355,6 +355,9 @@ describe('every route has a rule', () => {
     'POST /v1/tokens',
     'DELETE /v1/tokens/:tokenId',
     'GET /v1/activity',
+    'GET /v1/documents',
+    'GET /v1/documents/:documentId',
+    'DELETE /v1/documents/:documentId',
     // Reading a draft and deciding about it is the owner's alone.
     'POST /v1/drafts/:draftId/accept',
     'POST /v1/drafts/:draftId/return',
@@ -458,6 +461,7 @@ describe('every route has a rule', () => {
       'POST /v1/sessions/:sessionId/show',
       'GET /v1/events',
       'POST /v1/sessions/:sessionId/notes',
+      'POST /v1/sessions/:sessionId/documents',
     ]) {
       expect(have, wanted).toContain(wanted);
     }
@@ -567,6 +571,8 @@ describe('every route has a rule', () => {
       'PATCH /v1/sessions/:sessionId/links/:linkId',
       'POST /v1/sessions/:sessionId/asks',
       'POST /v1/sessions/:sessionId/described/check',
+      // A document handed in from itself: it cannot list, read or remove one.
+      'POST /v1/sessions/:sessionId/documents',
       'POST /v1/sessions/:sessionId/drafts',
       // Messages: its own inbox, an answer, and a message of its own. Exactly these three.
       'POST /v1/sessions/:sessionId/inbox',

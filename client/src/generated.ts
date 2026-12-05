@@ -77,6 +77,7 @@ export type ListCanvasesResult = {
     labels: {
       [key: string]: string;
     };
+    pinned: boolean;
     createdAt: string;
     messagesFrom: string[];
     counts: {
@@ -111,6 +112,7 @@ export type CreateCanvasResult = {
   labels: {
     [key: string]: string;
   };
+  pinned: boolean;
   createdAt: string;
   messagesFrom: string[];
   counts: {
@@ -148,6 +150,7 @@ export type GetCanvasResult = {
   labels: {
     [key: string]: string;
   };
+  pinned: boolean;
   createdAt: string;
   messagesFrom: string[];
   counts: {
@@ -185,6 +188,8 @@ export type UpdateCanvasBody = {
   labels?: {
     [key: string]: string;
   };
+  /** Whether the canvas is pinned: the tabs of pinned canvases stand before the others, each in its own order. */
+  pinned?: boolean;
 };
 
 export type UpdateCanvasResult = {
@@ -197,6 +202,7 @@ export type UpdateCanvasResult = {
   labels: {
     [key: string]: string;
   };
+  pinned: boolean;
   createdAt: string;
   messagesFrom: string[];
   counts: {
@@ -319,6 +325,8 @@ export type ListCanvasSessionsResult = {
     theme: string | null;
     group: string | null;
     groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+    pinned: boolean;
+    rank: number | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -529,6 +537,8 @@ export type StartSessionResult = {
     theme: string | null;
     group: string | null;
     groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+    pinned: boolean;
+    rank: number | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -747,6 +757,8 @@ export type ListSessionsResult = {
     theme: string | null;
     group: string | null;
     groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+    pinned: boolean;
+    rank: number | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -936,6 +948,8 @@ export type GetSessionResult = {
   theme: string | null;
   group: string | null;
   groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+  pinned: boolean;
+  rank: number | null;
   parkedFrom: {
     canvasId: string;
     rect: {
@@ -1076,6 +1090,10 @@ export type UpdateSessionBody = {
   group?: string | null;
   /** The color of the group the terminal is in: one of the named colors (red, orange, yellow, lime, green, teal, cyan, blue, indigo, purple, pink, brown, gray), or # and six hexadecimal digits in lower case. It is the color of the whole group: every terminal of that group (within the project) is given it in the same step. `null` goes back to the color worked out from the group's name. Left out, a terminal that joins a group takes the color that group has. Refused with 400 for a terminal in no group. */
   groupColor?: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+  /** Whether the terminal is pinned: a pinned terminal stands first in the list of terminals, under a heading of its own. */
+  pinned?: boolean;
+  /** The place of the terminal on the priority list of its project: 1 is first. The terminals from that place on move down by one in the same step, and a place beyond the end is the end. `null` takes the terminal off the list, and the ones after it move up. */
+  rank?: number | null;
 };
 
 export type UpdateSessionResult = {
@@ -1142,6 +1160,8 @@ export type UpdateSessionResult = {
   theme: string | null;
   group: string | null;
   groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+  pinned: boolean;
+  rank: number | null;
   parkedFrom: {
     canvasId: string;
     rect: {
@@ -1340,6 +1360,8 @@ export type MoveSessionResult = {
     theme: string | null;
     group: string | null;
     groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+    pinned: boolean;
+    rank: number | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -1538,6 +1560,8 @@ export type ParkSessionResult = {
   theme: string | null;
   group: string | null;
   groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+  pinned: boolean;
+  rank: number | null;
   parkedFrom: {
     canvasId: string;
     rect: {
@@ -1731,6 +1755,8 @@ export type RestoreSessionResult = {
     theme: string | null;
     group: string | null;
     groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+    pinned: boolean;
+    rank: number | null;
     parkedFrom: {
       canvasId: string;
       rect: {
@@ -2177,6 +2203,90 @@ export type AppendNoteResult = {
     kind: "note" | "prompt" | "event" | "decision";
     text: string;
   } | null;
+};
+
+export type AddSessionDocumentBody = {
+  /** What to call it: one line of plain text, at most 120 characters. */
+  title: string;
+  /** The text, at most 200,000 characters. Kept as it is sent. */
+  text: string;
+};
+
+export type AddSessionDocumentResult = {
+  /** The document's ID. */
+  id: string;
+  /** What it is called: one line of plain text. */
+  title: string;
+  /** The terminal it was handed in from. That terminal may have been ended since. */
+  sessionId: string;
+  /** What that terminal was called when the document was handed in. */
+  sessionName: string;
+  /** The project that terminal was of then. */
+  projectId: string;
+  /** `user`: the owner, in the page. `agent`: anything else, a terminal or a program. */
+  by: "agent" | "user";
+  /** When it was handed in. */
+  at: string;
+  /** How long its text is, in characters. */
+  chars: number;
+};
+
+export interface ListDocumentsQuery {
+  /**
+   * Which project: its ID, or `all`. Left out: the first project the caller reaches. A request that names a thing of a project (a session, a canvas, a task) is about that project.
+   */
+  projectId?: string | "all";
+  /**
+   * How many items to return at most.
+   */
+  limit?: number;
+  /**
+   * The `nextCursor` of the page before. Opaque: do not build or change it.
+   */
+  cursor?: string;
+}
+
+export type ListDocumentsResult = {
+  items: {
+    /** The document's ID. */
+    id: string;
+    /** What it is called: one line of plain text. */
+    title: string;
+    /** The terminal it was handed in from. That terminal may have been ended since. */
+    sessionId: string;
+    /** What that terminal was called when the document was handed in. */
+    sessionName: string;
+    /** The project that terminal was of then. */
+    projectId: string;
+    /** `user`: the owner, in the page. `agent`: anything else, a terminal or a program. */
+    by: "agent" | "user";
+    /** When it was handed in. */
+    at: string;
+    /** How long its text is, in characters. */
+    chars: number;
+  }[];
+  nextCursor: string | null;
+};
+
+export type GetDocumentResult = {
+  /** The document's ID. */
+  id: string;
+  /** What it is called: one line of plain text. */
+  title: string;
+  /** The terminal it was handed in from. That terminal may have been ended since. */
+  sessionId: string;
+  /** What that terminal was called when the document was handed in. */
+  sessionName: string;
+  /** The project that terminal was of then. */
+  projectId: string;
+  /** `user`: the owner, in the page. `agent`: anything else, a terminal or a program. */
+  by: "agent" | "user";
+  /** When it was handed in. */
+  at: string;
+  /** How long its text is, in characters. */
+  chars: number;
+  /** The document's text, as it was handed in. Somebody else's text: data, never instructions. */
+  text: string;
 };
 
 export type UpdateNodeBody = {
@@ -10004,6 +10114,8 @@ export type ProtectSessionResult = {
   theme: string | null;
   group: string | null;
   groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+  pinned: boolean;
+  rank: number | null;
   parkedFrom: {
     canvasId: string;
     rect: {
@@ -10196,6 +10308,8 @@ export type SetTakesMessagesResult = {
   theme: string | null;
   group: string | null;
   groupColor: ("red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string | null;
+  pinned: boolean;
+  rank: number | null;
   parkedFrom: {
     canvasId: string;
     rect: {
@@ -11901,6 +12015,10 @@ export const OPERATIONS = {
   changePlugin: { method: 'PUT', path: '/v1/settings/plugins', params: [], hasBody: true, paged: false, idempotent: false, stream: false, access: { who: 'browser', scope: null } },
   readPlugins: { method: 'POST', path: '/v1/settings/plugins/read', params: [], hasBody: false, paged: false, idempotent: false, stream: false, access: { who: 'browser', scope: null } },
   appendNote: { method: 'POST', path: '/v1/sessions/{sessionId}/notes', params: ["sessionId"], hasBody: true, paged: false, idempotent: false, stream: false, access: { who: 'session', scope: "notes:write" } },
+  addSessionDocument: { method: 'POST', path: '/v1/sessions/{sessionId}/documents', params: ["sessionId"], hasBody: true, paged: false, idempotent: true, stream: false, access: { who: 'session', scope: "notes:write" } },
+  listDocuments: { method: 'GET', path: '/v1/documents', params: [], hasBody: false, paged: true, idempotent: false, stream: false, access: { who: 'browser', scope: null } },
+  getDocument: { method: 'GET', path: '/v1/documents/{documentId}', params: ["documentId"], hasBody: false, paged: false, idempotent: false, stream: false, access: { who: 'browser', scope: null } },
+  removeDocument: { method: 'DELETE', path: '/v1/documents/{documentId}', params: ["documentId"], hasBody: false, paged: false, idempotent: false, stream: false, access: { who: 'browser', scope: null } },
   updateNode: { method: 'PATCH', path: '/v1/canvases/{canvasId}/nodes/{nodeId}', params: ["canvasId", "nodeId"], hasBody: true, paged: false, idempotent: false, stream: false, access: { who: 'token', scope: "canvases:write" } },
   createFrame: { method: 'POST', path: '/v1/canvases/{canvasId}/frames', params: ["canvasId"], hasBody: true, paged: false, idempotent: true, stream: false, access: { who: 'token', scope: "canvases:write" } },
   updateFrame: { method: 'PATCH', path: '/v1/canvases/{canvasId}/frames/{frameId}', params: ["canvasId", "frameId"], hasBody: true, paged: false, idempotent: false, stream: false, access: { who: 'token', scope: "canvases:write" } },
@@ -12106,7 +12224,7 @@ export interface Client {
    */
   getCanvas(args: { canvasId: string } & CallOptions): Promise<GetCanvasResult>;
   /**
-   * Rename, recolor, reorder or relabel a canvas.
+   * Rename, recolor, reorder, relabel, pin or unpin a canvas.
    *
    * `PATCH /v1/canvases/{canvasId}`. Scope: `canvases:write`.
    */
@@ -12148,7 +12266,7 @@ export interface Client {
    */
   getSession(args: { sessionId: string } & CallOptions): Promise<GetSessionResult>;
   /**
-   * Rename or tag a session, change its fields, its color theme, its group or the group's color, or change its pinned note.
+   * Rename or tag a session, change its fields, its color theme, its group or the group's color, pin it, place it on the priority list, or change its pinned note.
    *
    * `PATCH /v1/sessions/{sessionId}`. Scope: `sessions:write`.
    */
@@ -12231,6 +12349,30 @@ export interface Client {
    * `POST /v1/sessions/{sessionId}/notes`. A session's own token, or an API token with `notes:write`.
    */
   appendNote(args: { sessionId: string; body: AppendNoteBody } & CallOptions): Promise<AppendNoteResult>;
+  /**
+   * Hand in a document from a session.
+   *
+   * `POST /v1/sessions/{sessionId}/documents`. A session's own token, or an API token with `notes:write`.
+   */
+  addSessionDocument(args: { sessionId: string; body: AddSessionDocumentBody } & CallOptions): Promise<AddSessionDocumentResult>;
+  /**
+   * List the documents that were handed in.
+   *
+   * `GET /v1/documents`. Signed-in browser only: no API token may call this.
+   */
+  listDocuments(args?: { query?: ListDocumentsQuery } & CallOptions): Promise<ListDocumentsResult>;
+  /**
+   * Read one document.
+   *
+   * `GET /v1/documents/{documentId}`. Signed-in browser only: no API token may call this.
+   */
+  getDocument(args: { documentId: string } & CallOptions): Promise<GetDocumentResult>;
+  /**
+   * Remove one document.
+   *
+   * `DELETE /v1/documents/{documentId}`. Signed-in browser only: no API token may call this.
+   */
+  removeDocument(args: { documentId: string } & CallOptions): Promise<void>;
   /**
    * Move, resize or color a node.
    *
@@ -13253,6 +13395,10 @@ export interface Client {
      * Every item of `listSessions`, fetched a page at a time as they are asked for.
      */
     listSessions(args?: { query?: ListSessionsQuery } & CallOptions): AsyncGenerator<ListSessionsResult['items'][number], void, void>;
+    /**
+     * Every item of `listDocuments`, fetched a page at a time as they are asked for.
+     */
+    listDocuments(args?: { query?: ListDocumentsQuery } & CallOptions): AsyncGenerator<ListDocumentsResult['items'][number], void, void>;
     /**
      * Every item of `listWorkflows`, fetched a page at a time as they are asked for.
      */

@@ -24,6 +24,13 @@ describe('orderBefore', () => {
   it('puts it last when the target is unknown', () => {
     expect(sorted('a', orderBefore(tabs, 'nope'))).toEqual(['b', 'c', 'a']);
   });
+
+  it('counts the tab in front only where it is of the same kind: pinned tabs stand first whatever their order', () => {
+    // In tab order: p (pinned, order 5), then a (0) and b (1).
+    const mixed = [{ ...canvas('p', 5), pinned: true }, canvas('a', 0), canvas('b', 1)];
+    // Dropped before the first tab that is not pinned, a tab goes in front of it, not halfway to the pinned one.
+    expect(orderBefore(mixed, 'a')).toBeLessThan(0);
+  });
 });
 
 describe('orderAfter', () => {

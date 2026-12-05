@@ -334,6 +334,38 @@ export const TerminalNode = memo(function TerminalNode({ id, data, selected }: N
                   />
                 </span>
               )}
+              {draft === null && session && (
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={session.pinned}
+                  aria-pressed={session.pinned}
+                  aria-label={`Pinned: ${name}`}
+                  title={hint('terminal.pin', session.pinned ? 'Pinned: it stands first in the list of terminals. Click to let it go back among the others.' : 'Pin it: it then stands first in the list of terminals, under the heading Pinned')}
+                  data-testid="terminal-pin"
+                  onClick={() => {
+                    actHere('terminal.pin');
+                  }}
+                >
+                  Pinned
+                </button>
+              )}
+              {draft === null && session && (
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={session.rank !== null}
+                  aria-pressed={session.rank !== null}
+                  aria-label={`On the priority list: ${name}`}
+                  title={hint('terminal.prioritize', session.rank !== null ? 'On your priority list. Click to take it off; its order is changed in the side panel, under Priority.' : 'Put it at the end of your priority list: the list, in the side panel, of what to look at first')}
+                  data-testid="terminal-prioritize"
+                  onClick={() => {
+                    actHere('terminal.prioritize');
+                  }}
+                >
+                  On the priority list
+                </button>
+              )}
               {draft === null && (
                 <button
                   type="button"

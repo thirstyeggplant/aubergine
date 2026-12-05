@@ -877,6 +877,21 @@ Terminals can be put into a group, as a browser groups tabs. **Group…** in a t
 
 A program sets the same with `group` and `groupColor` on `PATCH /v1/sessions/<id>` (a color sent for one terminal is given to every terminal of its group), and an agent with the MCP tool `session_group`.
 
+### Pinning, and the priority list
+
+**Pin a terminal** and it stands first in the list of terminals, under the heading **Pinned**, whatever the list is laid out by. **Pinned** in a terminal's title menu, **Pin** in its row's menu, or *Pin or unpin the terminal* in the palette; the same line lets it go back among the others. The heading folds like any other.
+
+**Pin a canvas** and its tab stands before the tabs that are not pinned, with a small pin before its name, as tabs, as a list and as a column alike. **Pinned** in the tab's options, or *Pin or unpin the canvas* in the palette. Pinned canvases keep their own order among themselves, and so do the others.
+
+**The priority list** is the list you keep of what to look at first: **Priority** in the side panel's menu of sections (*Show the priority list* in the palette).
+
+- **Add a terminal** over the list puts one at its end; so does **On the priority list** in a terminal's title menu and **Add to the priority list** in its row's menu.
+- Each row says its place, the terminal's name, where it is and what it is doing where that is not ordinary. Pressing the row goes to the terminal, on whichever canvas it is.
+- The menu at the end of a row moves it up, down or to the top, or takes it off the list; the others close up. *Go to the first terminal on the priority list* in the palette goes to the one at the top.
+- The list is a project's own, holds 100 terminals at most, and is kept by the server, so it is the same in every browser.
+
+A program sets the same with `pinned` and `rank` on `PATCH /v1/sessions/<id>` (`rank` 1 is first, the terminals from that place on move down by one, and `null` takes the terminal off), and `pinned` on `PATCH /v1/canvases/<id>`. The first needs `sessions:write` and the second `canvases:write`, as renaming does. An agent sees whether a terminal is pinned and its place on the list in `sessions_list` and `session_get`.
+
 ### One terminal by itself in a browser tab
 
 A terminal that is running on a canvas can also be open by itself in a browser tab, filling the window: **Tab ↗** in its title beside **Details**, **Open in new browser tab** in the menu (**⋯**) of its title, in its row's menu in the list, or in the palette. Its address is `/t/<terminal>`. We call this the focus view.
@@ -970,6 +985,24 @@ aubergine note --decision "Kept the old parser: the new one fails on nested list
 **Log**, in the side panel's menu, is the log of every terminal of the project in one list, the newest first: who wrote each entry, in which terminal, and when. **Decisions** there lists the decisions alone. The name of a terminal on an entry opens that terminal's details. It lists the newest 200 entries; each terminal's own log has all of its own. A log belongs to its terminal: ending a terminal for good removes its log with it, and parking a terminal keeps it. What an agent writes into files stays where the agent wrote it; Aubergine has no folder of its own for documents.
 
 The palette searches both the summary and the log.
+
+### Documents
+
+A longer piece of writing that should be kept (a report, a plan, findings) is handed in as a **document**. An agent does it from inside its terminal, from a file, and the guide for agents tells it to:
+
+```sh
+aubergine doc add report.md --title "What the profiling found"
+```
+
+Without `--title` the document is called after the file; `-` reads standard input. Through the MCP server it is the tool `document_add`, and over the API `POST /v1/sessions/<id>/documents` (a token needs `notes:write`, the scope that adds to a note log).
+
+**Documents**, in the side panel's menu, lists the documents of every terminal of the project, the newest first: what each is called, which terminal it came from, and when. Pressing one opens it beside the panel, with **Copy text** and **Remove…**. The terminal's own log gets an entry saying that a document was handed in, with its title.
+
+- **A document is text.** It is shown as it was sent: no Markdown is drawn, no address is a link, and nothing in it is run. It is somebody else's text: an agent wrote it.
+- **It outlives its terminal.** Documents are kept in `documents/` in the data folder, one file each, and stay listed after their terminal was ended. They are not in the state file and not in a project file.
+- **Reading and removing are yours alone.** No API token and no terminal's own credential can list, read or remove a document, whatever its scopes; they can only hand one in. A terminal hands in from itself only.
+- **Limits.** A title is one line of at most 120 characters; a text at most 200,000 characters; 500 documents are kept, and one more is refused until you remove some.
+- **What it is not.** It is a copy of the file at the moment it was handed in: changing the file changes nothing here, and nothing is written back into a folder. Files an agent writes and does not hand in stay where it wrote them.
 
 ### What a terminal says about itself: links
 
@@ -1643,6 +1676,7 @@ aubergine device list          the paired devices and linked pages: their kind, 
 aubergine device add --watch [--project <name|id>]…   a watcher: it looks and changes nothing; with --project, only at those projects
 aubergine device for <name|id> <who>|--nobody   write again who a device is for; what it may do stays
 aubergine device revoke <name|id>   sign a device out at once (--yes: do not ask)
+aubergine directory join <address> --code <code>   ask a directory to list this server; one request, made now; lets nobody in
 aubergine workflow list        the workflows, with their steps and how many runs are going
 aubergine workflow show <name> one workflow in full
 aubergine workflow new <name> [--template <template>]   make one; `workflow templates` lists the templates
@@ -1690,6 +1724,7 @@ aubergine inbox                inside a session: its unread messages, which are 
 aubergine reply <id> <text>    inside a session: answer a message it received
 aubergine note <text>          inside a session: add an entry to its note log
 aubergine note --decision <text>   the same, marked as a decision: what was chosen, and why
+aubergine doc add <file> [--title "…"]   inside a session: hand in a file as a document your owner keeps (- reads standard input)
 aubergine describe [--name "…"] [--summary "…"]
                                inside a session: name its terminal after the work and keep its summary true
 aubergine link add <address> [--label "…"] [--kind <kind>] | remove <address or label> | list

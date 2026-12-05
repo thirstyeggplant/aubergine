@@ -338,6 +338,8 @@ export type Item =
   | { kind: 'row'; row: Row; indented: boolean };
 
 export const PARKED_GROUP = 'parked';
+/** The heading of the pinned terminals, which stand first in the list. */
+export const PINNED_GROUP = 'pinned';
 /** The heading, in the list by group, of the terminals that are in none. */
 export const NO_GROUP = 'no-group';
 
@@ -347,9 +349,22 @@ export const NO_GROUP = 'no-group';
  * group. With only one canvas in scope its heading is left out. The terminals
  * of a group stand together under the group's heading, which folds. By group:
  * each group whole, whatever canvas its terminals are on. Flat: the rows
- * alone, in the chosen order.
+ * alone, in the chosen order. In every layout the pinned terminals stand
+ * first, under the heading Pinned, which folds.
  */
 export function buildItems(rows: readonly Row[], view: ListView): Item[] {
+  // The pinned terminals first, under a heading of their own, in every layout; the rest is laid out as it would be without them.
+  // One whose group is folded away stays with its group: folded, it is listed nowhere.
+  const pinned = rows.filter((row) => row.session.pinned && !(row.session.group && view.collapsedGroups.includes(groupFoldId(row.session.group))));
+  if (pinned.length === 0) return layOut(rows, view);
+  const first = new Set(pinned);
+  const collapsed = view.collapsedGroups.includes(PINNED_GROUP);
+  const items: Item[] = [{ kind: 'group', id: PINNED_GROUP, title: 'Pinned', count: pinned.length, waiting: pinned.filter((row) => row.state === 'waiting').length, collapsed }];
+  if (!collapsed) for (const row of sortRows(pinned, view.grouping === 'flat' ? view.sort : 'canvas')) items.push({ kind: 'row', row, indented: true });
+  return [...items, ...layOut(rows.filter((row) => !first.has(row)), view)];
+}
+
+function layOut(rows: readonly Row[], view: ListView): Item[] {
   if (view.grouping === 'flat') return sortRows(rows, view.sort).map((row) => ({ kind: 'row', row, indented: false }));
 
   const items: Item[] = [];

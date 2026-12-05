@@ -35,6 +35,7 @@ import { pathWithCommand, writeCommandLauncher } from './command-path';
 import { FileDesktopOpener } from './desktop/open';
 import { FileDraftLog } from './draft-log';
 import { FileMessageLog } from './message-log';
+import { FolderDocumentStore } from './document-store';
 import { GitFetcher } from './library/git';
 import { FileInputAudit } from './input-audit';
 import { FileRunArchive } from './run-archive';
@@ -143,6 +144,7 @@ async function main(): Promise<void> {
     copiesDir: path.join(config.dataDir, 'copies'),
     defaultFolder: () => (settings.value.defaultFolder ? expandHome(settings.value.defaultFolder) : null),
     messageLog: new FileMessageLog(config.dataDir, () => settings.value.messages.logMaxBytes, (error) => console.warn(`Could not write the file of messages: ${String(error)}`)),
+    documentStore: new FolderDocumentStore(config.dataDir, (message) => console.warn(message)),
     draftLog: new FileDraftLog(config.dataDir, (error) => console.warn(`Could not write the record of drafts: ${String(error)}`)),
     taskArchive: new FileTaskArchive(config.dataDir),
     templatesDir: path.join(config.dataDir, 'templates'),

@@ -43,6 +43,7 @@ import { Draft, ShelfElement } from './drafts';
 import { ThemesAnswer } from './theme-files';
 import { CustomCssAnswer } from './custom-css';
 import { ChangePluginRequest, PluginsAnswer } from './plugins';
+import { AddDocumentRequest, DocumentDetail, DocumentList, DocumentRow } from './documents';
 import { AcceptThemeRequest, AcceptedTheme, ProposeThemeRequest, ThemeProposalList, ThemeProposalRow, ThemeRowList } from './theme-proposals';
 import { WriteRecapRequest, WrittenRecap } from './recap';
 import { AddLinkRequest, ChangeLinkRequest, DescribeCheckAnswer, DescribeCheckRequest, DescribeRequest, DescribedAnswer, DescribingSettings, FoundAnswer, KeepSeenRequest, LinkAnswer, LinksAnswer, SeenLinksAnswer, UseSuggestionRequest } from './links-api';
@@ -123,7 +124,7 @@ const ProjectList = pageOf(ProjectRow);
 /** For a route that is not a list and is about one project. */
 const ProjectQuery = z.object({ projectId: ProjectAsked });
 
-export const ROUTE_TAGS = ['Server', 'Canvases', 'Sessions', 'Notes', 'Links', 'Layout', 'Workflows', 'Runs', 'Drafts', 'Themes', 'Elements', 'Library', 'Environments', 'Queue', 'Projects', 'Repository workflows', 'Terminals', 'Messages', 'Events', 'Tokens', 'For a session itself'] as const;
+export const ROUTE_TAGS = ['Server', 'Canvases', 'Sessions', 'Notes', 'Documents', 'Links', 'Layout', 'Workflows', 'Runs', 'Drafts', 'Themes', 'Elements', 'Library', 'Environments', 'Queue', 'Projects', 'Repository workflows', 'Terminals', 'Messages', 'Events', 'Tokens', 'For a session itself'] as const;
 export type RouteTag = (typeof ROUTE_TAGS)[number];
 
 export interface RouteSpec {
@@ -180,6 +181,7 @@ const linkOfSession = z.object({ sessionId: Id, linkId: z.string().min(1).max(64
 const workflowId = z.object({ workflowId: Id });
 const runId = z.object({ runId: Id });
 const draftId = z.object({ draftId: Id });
+const documentId = z.object({ documentId: Id });
 const proposalId = z.object({ proposalId: Id });
 const elementId = z.object({ elementId: Id });
 import { ElementId } from './workflows';
@@ -263,8 +265,8 @@ export const ROUTES = {
     method: 'PATCH',
     path: '/v1/canvases/:canvasId',
     tag: 'Canvases',
-    summary: 'Rename, recolor, reorder or relabel a canvas',
-    description: 'Send any of `name`, `color`, `order`, `labels`. `labels` replaces the whole set.',
+    summary: 'Rename, recolor, reorder, relabel, pin or unpin a canvas',
+    description: 'Send any of `name`, `color`, `order`, `labels`, `pinned`. `labels` replaces the whole set. The tabs of pinned canvases stand before the others.',
     action: 'canvases.write',
     params: canvasId,
     body: UpdateCanvasRequest,
@@ -359,8 +361,8 @@ export const ROUTES = {
     method: 'PATCH',
     path: '/v1/sessions/:sessionId',
     tag: 'Sessions',
-    summary: 'Rename or tag a session, change its fields, its color theme, its group or the group\'s color, or change its pinned note',
-    description: 'Send any of `name`, `tags`, `fields`, `theme`, `group`, `groupColor`, `note`. `tags` and `fields` each replace the whole list; `theme` null clears the terminal\'s own color theme; `group` null takes the terminal out of its group; `groupColor` is the color of the whole group the terminal is in, given to every terminal of it at once (null: the color worked out from the group\'s name); what is not sent stays as it was. The pinned note is a note, not a property of the session, so it needs the scope for notes.',
+    summary: 'Rename or tag a session, change its fields, its color theme, its group or the group\'s color, pin it, place it on the priority list, or change its pinned note',
+    description: 'Send any of `name`, `tags`, `fields`, `theme`, `group`, `groupColor`, `pinned`, `rank`, `note`. `pinned` keeps the terminal first in the list of terminals; `rank` is its place on the priority list of its project (1 is first; the terminals from there on move down by one; null takes it off). `tags` and `fields` each replace the whole list; `theme` null clears the terminal\'s own color theme; `group` null takes the terminal out of its group; `groupColor` is the color of the whole group the terminal is in, given to every terminal of it at once (null: the color worked out from the group\'s name); what is not sent stays as it was. The pinned note is a note, not a property of the session, so it needs the scope for notes.',
     action: 'sessions.write',
     fieldActions: { note: 'notes.write' },
     params: sessionId,
@@ -530,6 +532,59 @@ export const ROUTES = {
     body: AppendNoteRequest,
     response: AppendNoteResponse,
     status: 201,
+    errors: [404],
+  }),
+
+  /* ---------- Documents ---------- */
+  addSessionDocument: route({
+    method: 'POST',
+    path: '/v1/sessions/:sessionId/documents',
+    tag: 'Documents',
+    summary: 'Hand in a document from a session',
+    description:
+      "A piece of writing (a report, a plan, findings) with a title, kept with the session it came from and read by the owner in one place. It is kept as text: nothing in it is run or drawn as markup. The session's note log says that one was handed in, with its title. No more than 500 are kept: one more is refused with 409 until the owner removes some. A session's own credential may hand one in from itself; reading and removing documents are the owner's alone.",
+    action: 'document.add',
+    params: sessionId,
+    body: AddDocumentRequest,
+    response: DocumentRow,
+    status: 201,
+    idempotent: true,
+    errors: [404, 409],
+  }),
+  listDocuments: route({
+    method: 'GET',
+    path: '/v1/documents',
+    tag: 'Documents',
+    summary: 'List the documents that were handed in',
+    description: 'For the owner only: no token and no session can do this, whatever its scopes. The newest first, without their text. One whose session was ended is still listed.',
+    action: 'documents.read',
+    query: PageQuery,
+    response: DocumentList,
+    status: 200,
+    paged: true,
+  }),
+  getDocument: route({
+    method: 'GET',
+    path: '/v1/documents/:documentId',
+    tag: 'Documents',
+    summary: 'Read one document',
+    description: 'For the owner only: no token and no session can do this, whatever its scopes. With its text, as it was handed in.',
+    action: 'documents.read',
+    params: documentId,
+    response: DocumentDetail,
+    status: 200,
+    errors: [404],
+  }),
+  removeDocument: route({
+    method: 'DELETE',
+    path: '/v1/documents/:documentId',
+    tag: 'Documents',
+    summary: 'Remove one document',
+    description: 'For the owner only: no token and no session can do this, whatever its scopes. It is gone for good.',
+    action: 'documents.manage',
+    params: documentId,
+    response: null,
+    status: 204,
     errors: [404],
   }),
 

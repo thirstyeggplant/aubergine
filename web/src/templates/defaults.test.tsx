@@ -37,7 +37,7 @@ function session(name: string, extra: Partial<Session> = {}): Session {
     typedBy: null,
     recap: null,
     takesMessages: false,
-    theme: null, group: null, groupColor: null,
+    theme: null, group: null, groupColor: null, pinned: false, rank: null,
     untold: null,
     messages: { unread: 0, from: null, forOwner: 0, paused: 0, at: null },
     links: [],
@@ -95,6 +95,8 @@ beforeAll(() => {
   process.env.TZ = ZONE;
   // What a tooltip asks of the window, to know the keys: a browser tab.
   vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+  // A tooltip says a time of day: the expected markup holds it as it is in UTC, whatever zone the machine is in.
+  vi.stubEnv('TZ', 'UTC');
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
   const state = app();
