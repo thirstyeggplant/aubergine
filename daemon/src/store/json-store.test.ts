@@ -537,9 +537,12 @@ describe('JsonStore', () => {
     expect(state.queue.rules.length).toBeGreaterThan(0);
     expect(state.queue.rules.map((rule) => rule.problem)).toEqual(state.queue.rules.map(() => null));
     const queueBefore = { ...before.queue, rules: (before.queue.rules as object[]).map((rule) => ({ ...rule, problem: null })) };
+    // And a canvas's terminals arranged by hand: each canvas of the file has them in reading order.
+    expect(state.canvases.map((canvas) => canvas.terminalOrder)).toEqual(before.canvases.map(() => []));
+    const canvasesBefore = (before.canvases as object[]).map((canvas) => ({ ...canvas, terminalOrder: [] }));
     // And themes proposed by agents: none wait.
     expect(state.themeProposals).toEqual({ waiting: [], decided: [] });
-    expect({ ...state, devices: undefined, themeProposals: undefined }).toEqual({ ...before, sessions: sessionsBefore, queue: queueBefore, devices: undefined, themeProposals: undefined });
+    expect({ ...state, devices: undefined, themeProposals: undefined }).toEqual({ ...before, canvases: canvasesBefore, sessions: sessionsBefore, queue: queueBefore, devices: undefined, themeProposals: undefined });
 
     await store.save(state);
     const raw = JSON.parse(await readFile(store.file, 'utf8'));

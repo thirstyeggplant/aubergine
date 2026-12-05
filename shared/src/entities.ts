@@ -341,6 +341,11 @@ export type FrameRect = z.infer<typeof FrameRect>;
 
 export const FrameLabel = z.string().trim().max(80);
 
+/** The most terminals a canvas's order by hand names. */
+export const TERMINAL_ORDER_MAX = 1000;
+/** Sessions in the order the list shows them. */
+export const TerminalOrder = z.array(Id).max(TERMINAL_ORDER_MAX);
+
 /** A labeled rectangle behind the nodes, used to group them. */
 export const Frame = FrameRect.extend({ id: Id, label: FrameLabel, color: NodeColor.default('none') });
 export type Frame = z.infer<typeof Frame>;
@@ -382,6 +387,11 @@ export const Canvas = z.object({
   color: NodeColor.default('none'),
   /** Position among the tabs; lower comes first. Any number: reordering picks one between its neighbours. */
   order: z.number().finite(),
+  /**
+   * Its terminals in the order the list shows them, where the owner arranged them by hand. One that is not named
+   * follows the named ones, in reading order; an ID that is not on the canvas says nothing. Empty: reading order.
+   */
+  terminalOrder: TerminalOrder.default([]),
   labels: Labels.default({}),
   createdAt: Timestamp,
   layout: Layout,
@@ -442,7 +452,7 @@ export function newCanvas(projectId: string, name: string, order: number, now: D
     labels: {},
     createdAt: now.toISOString(),
     layout: { nodes: [], frames: [] },
-    messagesFrom: [],
+    terminalOrder: [], messagesFrom: [],
   };
 }
 
