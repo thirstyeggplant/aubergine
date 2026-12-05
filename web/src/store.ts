@@ -21,8 +21,7 @@ import {
   type PluginsAnswer,
   NO_PLUGINS_ANSWER,
   firstProject,
-  stateOf,
-} from '@aubergine/shared';
+  stateOf, type Looker } from '@aubergine/shared';
 import { ApiError, NotUnderstood, api, askAbout, isRefusal, isSuperseded, lookAt, ownApi, showTarget, subscribeToEvents, whenRefused } from './api';
 import { findServer, loadServers, withPageSettings, type LinkedServer } from './servers';
 import { NOT_FOLLOWING, behind, takeChange, takeWhole, type Following } from './following';
@@ -134,6 +133,8 @@ export interface AppStore {
    * nothing there. The page says so; the server is what refuses.
    */
   watching: boolean;
+  /** The signed-in tabs that show a canvas of the server shown, as it last said: memory there and here. */
+  lookers: Looker[];
   /** The webhooks a rule of the server shown may name: each by its name and its address's host. Where one goes, and its secret, never reach the page. */
   webhooks: WebhookShown[];
   /** Whether the dialog that adds a device is open. What it shows (the code) is the dialog's own, and nobody else's. */
@@ -300,6 +301,7 @@ export const useApp = create<AppStore>((set, get) => ({
   panel: null,
   here: true,
   watching: false,
+  lookers: [],
   webhooks: [],
   addingDevice: false,
   settingsAt: null,
@@ -729,6 +731,7 @@ whenRefused(() => {
 /** What names something of the server shown, set back as it is before anything is read: nothing of one server is left for the next. */
 const NOTHING_OF_A_SERVER = {
   watching: false,
+  lookers: [] as Looker[],
   webhooks: [] as WebhookShown[],
   runtime: null,
   settingsFile: null,
@@ -853,7 +856,9 @@ export function startSync(): () => void {
         const store = useApp.getState();
         if (store.whole?.canvases.some((c) => c.id === canvasId)) store.setCanvas(canvasId);
       },
-      onDown: () => useApp.setState({ live: false }),
+      onLooking: (lookers) => useApp.setState({ lookers }),
+      // While the stream is down nothing is known of who else is here.
+      onDown: () => useApp.setState({ live: false, lookers: [] }),
       // The device was revoked: the state is asked for once more, so that the own server's refusal shows the sign-in,
       // and a linked server's is said where every such refusal is said.
       onRevoked: () => {

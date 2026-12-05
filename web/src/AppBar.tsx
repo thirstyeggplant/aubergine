@@ -6,6 +6,7 @@ import { runCommand } from './commands';
 import { ProjectSwitcher } from './projects/ProjectSwitcher';
 import { itemsOfListing, useRepositoryListing } from './review/repository-source';
 import { hint } from './shortcuts';
+import { lookersWords } from './devices/words';
 import { useApp } from './store';
 import { useEndedRuns } from './workflows/ended-runs';
 import { Badge, Button } from './ui';
@@ -46,6 +47,9 @@ function ForYou() {
 export function AppBar() {
   const live = useApp((s) => s.live);
   const watching = useApp((s) => s.watching);
+  const lookers = useApp((s) => s.lookers);
+  const canvasId = useApp((s) => s.canvasId);
+  const here = useMemo(() => lookersWords(lookers, canvasId), [lookers, canvasId]);
   useApp((s) => s.settings.shortcuts);
   const page = useApp((s) => s.page);
   // A place in the app: the one being looked at is marked, and pressing it again leads back to the canvas.
@@ -73,6 +77,11 @@ export function AppBar() {
         {watching && (
           <Badge title="This device is a watcher on this server: you can look at everything here, and change nothing. What you try to change is refused." data-testid="watching">
             Watching
+          </Badge>
+        )}
+        {here && (
+          <Badge title={here.title} data-testid="lookers">
+            {here.says}
           </Badge>
         )}
         <ForYou />

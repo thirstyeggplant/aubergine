@@ -889,6 +889,52 @@ describe('a watcher', () => {
     expect(opened).toEqual([]);
   }, 120_000);
 
+  it('is said to the owner’s tabs where it shows a canvas, by its device’s name, is told of nobody, and none of it is state', async () => {
+    const watcher = await pairWatcher('Board', 'Ada');
+    expect((await asWatcher(watcher, 'GET', paths.state)).status).toBe(200);
+    await hub.flush();
+    const before = JSON.stringify(hub.state);
+    const canvasId = hub.state.canvases[0]!.id;
+    const told = (socket: WebSocket): { all: string[]; looking: () => unknown[] } => {
+      const all: string[] = [];
+      socket.on('message', (data) => all.push(data.toString()));
+      return { all, looking: () => all.map((text) => JSON.parse(text) as { type: string; lookers?: unknown[] }).filter((m) => m.type === 'looking').map((m) => m.lookers) };
+    };
+    const owners = openSocket(paths.events, { host: `127.0.0.1:${port}`, cookie: masterCookie() }, here);
+    const owner = told(owners);
+    expect(await upgradeStatus(owners)).toBe(101);
+    await expect.poll(() => owner.all.length, { timeout: 5000 }).toBeGreaterThan(0);
+    // Nobody is anywhere until a tab says which canvas it shows; a canvas that is not there is nowhere.
+    owners.send(JSON.stringify({ type: 'viewing', canvasId: newId() }));
+    owners.send(JSON.stringify({ type: 'viewing', canvasId }));
+    await expect.poll(() => owner.looking(), { timeout: 5000 }).toEqual([[{ canvasId, device: null, person: null, watching: false, you: true }]]);
+
+    const watchers = openSocket(paths.events, { host: OUTSIDE_HOST, cookie: watcher.cookie }, OUTSIDE);
+    const watched = told(watchers);
+    expect(await upgradeStatus(watchers)).toBe(101);
+    await expect.poll(() => watched.all.length, { timeout: 5000 }).toBeGreaterThan(0);
+    watchers.send(JSON.stringify({ type: 'viewing', canvasId }));
+    const both = [
+      { canvasId, device: null, person: null, watching: false, you: true },
+      { canvasId, device: 'Board', person: 'Ada', watching: true, you: false },
+    ];
+    await expect.poll(() => owner.looking().at(-1), { timeout: 5000 }).toEqual(both);
+    // Said again for the same canvas, nobody is told again.
+    watchers.send(JSON.stringify({ type: 'viewing', canvasId }));
+    // Who it is for, written again, is what the next telling says.
+    expect((await asOwnerHere('PATCH', paths.device(watcher.id), { person: 'Grace' })).status).toBe(200);
+    watchers.close();
+    await expect.poll(() => owner.looking().at(-1), { timeout: 5000 }).toEqual([both[0]]);
+    expect(owner.looking()).toHaveLength(3);
+    // A watcher is told of nobody, itself included.
+    expect(watched.looking()).toEqual([]);
+    await hub.flush();
+    const after = JSON.parse(JSON.stringify(hub.state)) as { devices: { person: unknown; lastUsedAt?: unknown }[] };
+    expect(after.devices.at(-1)?.person).toBe('Grace');
+    expect(JSON.stringify(hub.state)).not.toContain('"lookers"');
+    expect(before).not.toContain('"lookers"');
+  });
+
   it('reads under /v1 exactly what a token with read and terminal:read reads, route for route', async () => {
     const { session } = await sessions.create({});
     const watcher = await pairWatcher();
