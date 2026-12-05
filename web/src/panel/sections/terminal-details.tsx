@@ -57,7 +57,7 @@ function foundFacts(found: Session, themeFrom: TerminalThemeFrom['from']): MoreF
         </button>
       ),
     });
-  if (at?.pullRequest) facts.push({ group: 'place', key: 'pull-request', label: 'Pull request', value: <LinkChip url={at.pullRequest.url} kind="pull-request" label={`PR ${at.pullRequest.number}`} about={showControl(at.pullRequest.title)} state={at.pullRequest.state} testid="fact-pull-request" /> });
+  if (at?.pullRequest) facts.push({ group: 'place', key: 'pull-request', label: 'Pull request', value: <LinkChip url={at.pullRequest.url} kind="pull-request" label={`PR ${at.pullRequest.number}`} about={showControl(at.pullRequest.title)} state={at.pullRequest.state} checks={at.pullRequest.checks} testid="fact-pull-request" /> });
   // Its own theme, where it has one: something known about it, changed where it is said. Without one it is drawn in the
   // default, and Theme… in the menu at the end of the head gives it one.
   if (found.theme) facts.push({ group: 'about', key: 'theme', label: 'Theme', value: <DetailsTheme sessionId={found.id} theme={found.theme} /> });

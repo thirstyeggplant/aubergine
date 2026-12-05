@@ -686,9 +686,10 @@ What reading a file in does **not** do:
 
 A file is other people's instructions for agents. The review is where you read them; nothing else checks them.
 
-**Templates** are the same file, marked as a template: **Save as template** on the Projects page keeps one (without the pinned notes) in `templates/` in the data folder, and **New project from a template…** in the switcher lists yours and the two that come with Aubergine:
+**Templates** are the same file, marked as a template: **Save as template** on the Projects page keeps one (without the pinned notes) in `templates/` in the data folder, and **New project from a template…** in the switcher lists yours and the three that come with Aubergine:
 
 - **Feature work**: one piece of work on one repository. Two agent terminals (one builds, one reviews), a plain shell, a workflow that stops for your approval before finishing, and a rule that notifies you when a task needs you.
+- **Factory**: issues in, pull requests out, with you at the gates. An agent terminal that brings issues in as proposed tasks (on a schedule, which arrives switched off), a plain shell, the workflow **Issue to pull request** (plan, your yes, build, check, a second agent's look in a terminal of its own, a draft pull request, your look, hand over) and the step **Review the change** for a second agent. Say yes to a task, give it that workflow and a new terminal of its own, and it works in a working copy of its own. The agents push and open pull requests with their own tools and your access; Aubergine pushes and merges nothing. No real agent has gone through it yet: tried once (2026-12-04), a task's new terminal and working copy were made and the agent started, and it stopped at its own question of whether the new folder is trusted. Each task's working copy is a new folder, so expect that question in each new terminal; until you answer it the task says working and nothing tells you.
 - **Morning list**: a list of what is open for you every weekday at 08:30. One agent terminal, the step that gathers the list, and its schedule. The agent there needs whatever connections your list comes from; the template brings none.
 
 A project from a template goes through the same review, and starts nothing either.
@@ -1011,6 +1012,8 @@ Without `--title` the document is called after the file; `-` reads standard inpu
 A terminal that runs an agent describes itself, so that many of them can be followed at a glance: a **name** after the work, a **summary**, and the **links** of the work (the ticket, the chat thread, the design, the document, the branch, the pull request). Three sources fill one record, and each item says where it came from:
 
 - **Found by Aubergine, with no one asked:** the agent's conversation id, the branch and the repository of the terminal's folder, the pull request of that branch (only if the `gh` tool is installed and signed in), and addresses seen in the terminal.
+- **A pull request's checks:** where the tool says how the checks of that pull request stand, its chip says so too (checks pass, checks fail, checks running), as last asked. A run that waits for your approval shows the pull request of its terminal with them and asks again when you open it; while they fail the button says **Approve anyway**. It is advice: the decision is yours either way.
+- **Putting finished work away:** a task that is done has **Put away with its terminal**, which parks the terminal (its shell is not ended) and puts the task away; where the pull requests of finished tasks are merged, the Done column offers to do that for all of them. A working copy stays in the list of working copies until you end it there.
 - **Written by the agent:** `aubergine describe --name "…" --summary "…"`, `aubergine link add <address>` and `aubergine field set <label> <value>` in its terminal, or the same as MCP tools (fields have none yet). An agent Aubergine starts is told to do this when it begins, and is reminded once when it stops with no name of its own or no summary. Switch the reminder off in **Settings**.
 - **Written by you, always:** in a terminal's details, the name, the summary, **Add a link**, and each link's menu (**Copy address**, **Edit…**, **Remove**). Your own words win: what an agent says about the same thing is kept beside yours with **Use this**, and never replaces it.
 
@@ -1069,6 +1072,10 @@ aubergine ask "the staging key expires this week: rotate it, or say who can"
 
 Both land on your list. A proposal starts nothing until you **Accept** it; declined ones are kept on record. Each terminal and each program may have ten proposals and ten requests waiting, and is refused past that. A program adds through the API with a token that has `tasks:write`; a token you made with review switched off queues its tasks without asking.
 
+**A line for what you accept.** A proposal says what and why, never how it is done. Under **Starting tasks** on Runs (or with `aubergine task line --workflow "Issue to pull request" --to new:Line`) a project can have a line: the workflow and the kind of terminal that a task gets when you say yes to it and it names neither. A task that names its own workflow or terminal keeps them, a task you write by hand is as you wrote it, and a line whose workflow or canvas is gone gives nothing. A token you made with review off adds straight onto the line. Nothing starts because of a line.
+
+**From a tracker.** [`examples/intake/issues.mjs`](examples/intake/issues.mjs) is a script with no dependencies that reads the open issues with a label through your own `gh` and adds a task for each, once; run it yourself or from your own cron. An issue is written by whoever may open one and becomes what an agent is told, so bring in only issues from people you would take a task from. The saved step **Bring in issues** does the same from inside an agent terminal, as proposals.
+
 From a line of a checklist an agent handed in, or from anything written on your list, **To the queue…** makes a task: tick the lines, send them, and fill in the small form.
 
 ### Rules: when something happens, do something
@@ -1093,6 +1100,7 @@ aubergine task list
 aubergine task start
 aubergine task accept "Add a test for the retry"
 aubergine task move "Fix the retry" --first
+aubergine task line --workflow "Issue to pull request" --to new:Line   # what a task you accept gets; --none takes it away
 aubergine todo                              # everything that waits on you
 aubergine todo add "Renew the certificate"
 aubergine rule add --when task.done --notify
@@ -1308,6 +1316,19 @@ The run is named by its ID or by the name of its terminal.
 
 **What this does not stop.** An agent in your terminal runs as you. It can run `aubergine` the way you do, or read your sign-in from Aubergine's data folder, and approve as you. The `approve` and `send-back` commands refuse to work inside a canvas terminal, which is a sentence in an agent's way and not a lock. A decision made from a command line, by anyone, is written in the activity log as coming from outside the browser, so it can be seen afterwards. A program with a token that may stop runs and start runs can also stop the waiting run and start another without the approval; that shows on the board and in the run's record, and it is not an approval. If an agent must not be able to do something, do not give it the means to do it: an approval is a place where a well-behaved agent stops and you look, not a wall around one that does not.
 
+### A second pair of eyes: a step another agent does
+
+A workflow can have a step that the run's own agent does not do. **Add review by another agent** in the editor makes one: instructions for a second agent, and what it hands in (a checklist, usually).
+
+When a run reaches such a step:
+
+- A **new agent terminal** is started on the same canvas, in the folder the first terminal is in, named after the step. It is on a run of that one step: it is told the step's instructions with the run's inputs filled in, and what the step before handed in, marked as another agent's words.
+- The run stays on the step, working. Its own agent is told to stop and wait; `aubergine workflow done` is refused there, and so is jumping off the step or over it, for an agent and for a token. You can jump, as on any run.
+- When the second agent reports done, what it handed in becomes what the step handed in: the next step shows it to the first agent as another agent's words, to weigh and not as orders, and a list can be ticked on the run like any other. The first agent is told to read its status again with the same fixed sentence that starts a run. The second terminal is parked: its shell is not ended, and it is on no canvas until you put it back.
+- If the second terminal is ended or its run is stopped before it handed in, or it could not be started, the run is **blocked** and says why. Jump back to an earlier step to have it done again (a new terminal is given the step), jump past it, or stop the run. Nothing tries again by itself.
+
+**What this is not.** The second agent works in the same folder as the first, as you, with everything an agent in your terminal can do. Its step tells it to read and to change nothing; that is a sentence, and nothing enforces it. It sees uncommitted work, since it is the same folder. What it starts sets off no rule, like a run a rule started, and it does not count against the limit of tasks that run at once. So far it is Claude Code that is started, as for a task's new terminal. No real agent has done such a step yet: it was run in tests with stand-ins.
+
 ### By step (the board)
 
 **By step**, a tab of **Runs** (or `Shift+B`), shows every run that is going, on every canvas, on one screen, each workflow with a column for each of its steps.
@@ -1323,6 +1344,8 @@ The run is named by its ID or by the name of its terminal.
 **Start on several terminals…** on the board starts one workflow on many terminals at once. Pick the workflow, tick the terminals, and give one task for all or one each. Beside each terminal it says what is known: whether an agent is in front, or that nothing will be typed there. Each terminal gets a run of its own, and the answer says, terminal by terminal, whether it started and if not why (one that is already on a run is refused unless you tick the box to replace). One that cannot start does not stop the others.
 
 The same picture is `aubergine board` in a terminal, `GET /v1/board` for a program with a token that may `read`, and the `board` tool for an agent with tools. It holds nothing such a program cannot already read from the lists of runs and terminals.
+
+**How work went through.** Over the columns of **Runs**, once something was done, failed or decided, one quiet line says it in numbers: tasks done today and in the last 7 days, how many failed, how long a task takes from added to done (the one in the middle), how long a run waits for you at an approval, and how often you sent one back. `aubergine board --numbers` prints the same and, under it, the steps where runs were sent back. These are counts and times only, worked out when asked from the newest tasks that were put away and the newest runs that are over (a page of each, so a very busy week is counted short), and nothing a task said is in them. A task counts when you put it away.
 
 ### Let an agent write one
 
@@ -1703,6 +1726,7 @@ aubergine here --copy [--claude]   the same as here, in a working copy of its ow
 aubergine copies               the working copies there are; `copies show`, `keep-branch`, `keep`, `discard`, `forget` <copy>
 aubergine where                inside a session: whether it works in a working copy, its branch, and what to leave alone
 aubergine board [--canvas <name>] [--workflow <name>] [--status <status>] [--tag <tag>]      every run that is going
+aubergine board --numbers                              how work went through: done today and this week, how long, how often sent back
 aubergine workflow status      inside a session on a run: where it stands and what to do now
 aubergine workflow done [--note <text>] [--output <file>]   the current step is finished; prints what comes next
 aubergine workflow brief       inside a session asked to write a workflow or a step: the request
@@ -1806,7 +1830,7 @@ The **Library** (in the toolbar, or ⌘K, `Library…`) is a place to browse wor
 
 **Sources.** A source is a place with an index of items:
 
-- **Comes with Aubergine**: a small library inside the app (six steps and three workflows, written in plain language). It needs no network and is why Browse is not empty the first time. For infrastructure as code it brings a workflow, **Plan, review, apply** (say the change, make the plan with the repository's own tool, stop for your yes, apply exactly that plan, check), and two steps, **Check for drift** (read-only, made for a schedule) and **Describe this stack**. The approval is a checkpoint for you, not a lock: the agent runs with your cloud access, so give it a read-only profile for planning and drift. None of the three was run against a real cloud account.
+- **Comes with Aubergine**: a small library inside the app (eight steps and four workflows, written in plain language). It needs no network and is why Browse is not empty the first time. For infrastructure as code it brings a workflow, **Plan, review, apply** (say the change, make the plan with the repository's own tool, stop for your yes, apply exactly that plan, check), and two steps, **Check for drift** (read-only, made for a schedule) and **Describe this stack**. The approval is a checkpoint for you, not a lock: the agent runs with your cloud access, so give it a read-only profile for planning and drift. None of the three was run against a real cloud account. For work that comes from issues it brings the workflow **Issue to pull request** and the steps **Bring in issues** (made for a schedule: it proposes a task for each issue and starts none) and **Review the change**; the agent uses the repository's own issue and pull request tool with your access, and none of these was run with a real agent.
 - **A folder** on this computer.
 - **A Git repository**, by its address: `https://…`, `ssh://…`, `user@host:path` or `file://…`.
 
@@ -1841,10 +1865,13 @@ A program with an API token that may propose workflows (`workflows:write`) can *
 mkdir -p ~/team-library
 aubergine library export "Fix a bug" --to ~/team-library            # a workflow
 aubergine library export "Tidy up" --element --to ~/team-library    # a saved step
+aubergine library export "Line" --whole-project --to ~/team-library # a project, as a template
 aubergine library add ~/team-library
 ```
 
 `export` writes the item's file and adds or updates its entry in the folder's index. It writes only inside the folder you name, and never commits or pushes. The version in the index is yours to give (`--version`); left out, an unchanged item keeps its version and a changed one gets the next number. The format is in [docs/library.md](docs/library.md).
+
+**A whole project, as a template.** With `--whole-project` the name is a project's: it is written as a template (its canvases, terminals, workflows, steps, rules and schedules, with no path, ID or credential of this computer and without its notes) and listed in the index with the kind `project`. Whoever adds the source sees it in the Library like a workflow, reads every word an agent would be told, and installs it by accepting that text. Installing makes a template among their own (`aubergine project templates` lists it as `yours:<name>`) and nothing else: no project, no terminal, no run. A project they make from it is theirs to change, and a newer version at the source is offered for the template, never applied to a project. This is how a team keeps one line for everyone, and how a factory is shared with anyone: push the folder yourself, and give people its address. Not built: a list of sources to browse inside the app (the site has [a page of published ones](https://thirstyeggplant.com/factories/)), and bringing a newer template into a project that was already made from it.
 
 ```sh
 aubergine library list                 # what the sources offer, and what is installed

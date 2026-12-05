@@ -104,7 +104,37 @@ export const FoundPullRequest = z.object({
   number: z.number().int().min(1).max(99_999_999),
   title: z.string().max(300),
   state: z.enum(['open', 'merged', 'closed', 'draft']),
+  /** How its checks stood when it was asked: all passed, one failed, some still going. Null: it has none, or the tool did not say. */
+  checks: z.enum(['passing', 'failing', 'pending']).nullable().default(null),
 });
+/** How a pull request's checks stand, in the words a chip and a sentence use. */
+export const CHECKS_WORDS: Record<NonNullable<z.infer<typeof FoundPullRequest>['checks']>, string> = { passing: 'checks pass', failing: 'checks fail', pending: 'checks running' };
+
+/**
+ * How a list of checks stands as a whole, from what the tool prints for each: a check run has a `status` and, once it
+ * is over, a `conclusion`; a commit status has a `state`. One that failed makes the whole fail; else one that is not
+ * over makes it pending; an empty list, or one that is not a list, is null. A check that was skipped or is neutral
+ * counts as passed. Pure.
+ */
+export function checksOf(rollup: unknown): 'passing' | 'failing' | 'pending' | null {
+  if (!Array.isArray(rollup) || rollup.length === 0) return null;
+  const FAILED = ['FAILURE', 'ERROR', 'TIMED_OUT', 'CANCELLED', 'ACTION_REQUIRED', 'STARTUP_FAILURE', 'STALE'];
+  const PASSED = ['SUCCESS', 'NEUTRAL', 'SKIPPED'];
+  let pending = false;
+  let known = false;
+  for (const one of rollup) {
+    if (typeof one !== 'object' || one === null) continue;
+    const { status, conclusion, state } = one as Record<string, unknown>;
+    const ended = typeof conclusion === 'string' && conclusion !== '' ? conclusion : typeof state === 'string' ? state : null;
+    if (ended !== null && FAILED.includes(ended.toUpperCase())) return 'failing';
+    if (ended !== null && PASSED.includes(ended.toUpperCase())) known = true;
+    else if (ended !== null || typeof status === 'string') {
+      pending = true;
+      known = true;
+    }
+  }
+  return !known ? null : pending ? 'pending' : 'passing';
+}
 export type FoundPullRequest = z.infer<typeof FoundPullRequest>;
 
 /** What the server found about a terminal's folder by looking, and when. */

@@ -6,6 +6,7 @@ import { useApp } from '../store';
 import { actionView } from './action-views';
 import { Banner } from '../ui';
 import { goTo } from './go-to';
+import { putAway, terminalOnCanvas } from './put-away';
 import { itemsOfListing, useRepositoryListing } from '../review/repository-source';
 import { runCommand } from '../commands';
 import { toReadWords } from '../review/to-read';
@@ -20,6 +21,8 @@ import { useShallow } from 'zustand/react/shallow';
 
 export function TaskRow({ task, waiting, onMove, onDropOn }: { task: Task; waiting: boolean; onMove?: (by: -1 | 1) => void; onDropOn?: (draggedId: string) => void }) {
   const session = useApp((s) => (task.sessionId ? s.app?.sessions.find((x) => x.id === task.sessionId) : undefined));
+  // A task that is done and still in the queue, whose terminal is still on a canvas: both can be put away at once.
+  const withTerminal = useApp((s) => task.state === 'done' && s.whole !== null && s.whole.queue.tasks.some((one) => one.id === task.id) && terminalOnCanvas(s.whole, task) !== null);
   const [busy, setBusy] = useState(false);
   const act = async (work: () => Promise<unknown>): Promise<void> => {
     setBusy(true);
@@ -90,6 +93,24 @@ export function TaskRow({ task, waiting, onMove, onDropOn }: { task: Task; waiti
         {session && BUSY_STATES.includes(task.state) && (
           <button type="button" className="quiet" onClick={() => goTo(`session:${session.id}`)}>
             Go to “{session.name}”
+          </button>
+        )}
+        {withTerminal && (
+          <button
+            type="button"
+            className="quiet"
+            disabled={busy}
+            aria-busy={busy}
+            title="Parks its terminal and puts the task away. The shell is not ended, and its working copy stays in the list of working copies."
+            onClick={() =>
+              void act(async () => {
+                const whole = useApp.getState().whole;
+                if (whole) useApp.getState().say(await putAway(whole, task));
+              })
+            }
+            data-testid="task-put-away"
+          >
+            Put away with its terminal
           </button>
         )}
       </div>

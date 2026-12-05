@@ -593,11 +593,11 @@ describe('nothing is made', () => {
 });
 
 describe('templates', () => {
-  it('two come with the app; a project is saved as one without its notes unless they are kept; a name that clashes is asked again, not overwritten', async () => {
+  it('three come with the app; a project is saved as one without its notes unless they are kept; a name that clashes is asked again, not overwritten', async () => {
     const list = await asOwner('GET', '/v1/project-templates');
-    expect(list.body.templates.map((t: { id: string; name: string; from: string }) => [t.id, t.name, t.from])).toEqual([['app:feature-work', 'Feature work', 'app'], ['app:morning-list', 'Morning list', 'app']]);
+    expect(list.body.templates.map((t: { id: string; name: string; from: string }) => [t.id, t.name, t.from])).toEqual([['app:factory', 'Factory', 'app'], ['app:feature-work', 'Feature work', 'app'], ['app:morning-list', 'Morning list', 'app']]);
     // The ones that come with the app read as project files, say what they are for, and can be made as they are.
-    for (const [id, counts] of [['app:feature-work', { canvases: 1, terminals: 3, agents: 2, workflows: 1, elements: 1, rules: 1, schedules: 0 }], ['app:morning-list', { canvases: 1, terminals: 1, agents: 1, workflows: 0, elements: 1, rules: 1, schedules: 1 }]] as const) {
+    for (const [id, counts] of [['app:factory', { canvases: 1, terminals: 2, agents: 1, workflows: 1, elements: 2, rules: 1, schedules: 1 }], ['app:feature-work', { canvases: 1, terminals: 3, agents: 2, workflows: 1, elements: 1, rules: 1, schedules: 0 }], ['app:morning-list', { canvases: 1, terminals: 1, agents: 1, workflows: 0, elements: 1, rules: 1, schedules: 1 }]] as const) {
       const { text } = (await asOwner('GET', `/v1/project-templates/${id}`)).body as { text: string };
       const read = await reading(text);
       expect(read).toMatchObject({ template: true, nameTaken: false, counts });
@@ -633,7 +633,7 @@ describe('templates', () => {
     // With the notes kept, they are in it.
     expect((await asOwner('POST', `/v1/projects/${projectId}/template`, { notes: true })).status).toBe(201);
     expect((await asOwner('GET', '/v1/project-templates/yours:garden-site')).body.text).toContain('Keep the tests green');
-    expect((await asOwner('GET', '/v1/project-templates')).body.templates.map((t: { id: string }) => t.id)).toEqual(['app:feature-work', 'app:morning-list', 'yours:garden-site']);
+    expect((await asOwner('GET', '/v1/project-templates')).body.templates.map((t: { id: string }) => t.id)).toEqual(['app:factory', 'app:feature-work', 'app:morning-list', 'yours:garden-site']);
   });
 
   it('fields a file holds that this version does not know are written out again', async () => {

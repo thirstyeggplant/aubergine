@@ -1,4 +1,4 @@
-import { KIND_WORDS, middleCut, showControl, splitAddresses, tellLink, type FoundPullRequest, type LinkKind } from '@aubergine/shared';
+import { CHECKS_WORDS, KIND_WORDS, middleCut, showControl, splitAddresses, tellLink, type FoundPullRequest, type LinkKind } from '@aubergine/shared';
 import type { ReactNode } from 'react';
 
 /**
@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
  * the address itself, which is in the tooltip. Pressing it opens the address, exactly as stored, in a new tab. This
  * is the one way a link is drawn: in the details, a terminal's title, a note and the owner's list.
  */
-export function LinkChip({ url, kind, label, about, state, markOnly = false, testid = 'link-chip' }: { url: string; kind: LinkKind; label: string; about?: string | undefined; state?: FoundPullRequest['state'] | undefined; markOnly?: boolean; testid?: string }) {
+export function LinkChip({ url, kind, label, about, state, checks, markOnly = false, testid = 'link-chip' }: { url: string; kind: LinkKind; label: string; about?: string | undefined; state?: FoundPullRequest['state'] | undefined; checks?: FoundPullRequest['checks'] | undefined; markOnly?: boolean; testid?: string }) {
   const words = KIND_WORDS[kind];
   const shown = showControl(label);
   return (
@@ -15,8 +15,8 @@ export function LinkChip({ url, kind, label, about, state, markOnly = false, tes
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      title={[`${words.name}: ${shown}`, about, showControl(url)].filter(Boolean).join('\n')}
-      aria-label={`${words.name}: ${shown}${state ? `, ${state}` : ''}`}
+      title={[`${words.name}: ${shown}`, about, checks ? `Its ${CHECKS_WORDS[checks]}, as last asked` : undefined, showControl(url)].filter(Boolean).join('\n')}
+      aria-label={`${words.name}: ${shown}${state ? `, ${state}` : ''}${checks ? `, ${CHECKS_WORDS[checks]}` : ''}`}
       // A chip in a terminal's title or a row is pressed for itself, not for what it stands in.
       onClick={(event) => event.stopPropagation()}
       data-testid={testid}
@@ -29,6 +29,11 @@ export function LinkChip({ url, kind, label, about, state, markOnly = false, tes
       {!markOnly && state && (
         <span className={`link-state is-${state}`} data-testid="link-state">
           {state}
+        </span>
+      )}
+      {!markOnly && checks && (
+        <span className={`link-state link-checks is-${checks}`} data-testid="link-checks">
+          {CHECKS_WORDS[checks]}
         </span>
       )}
     </a>

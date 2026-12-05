@@ -1,0 +1,69 @@
+{
+  "aubergine": "workflow",
+  "format": 1,
+  "workflow": {
+    "name": "Issue to pull request",
+    "description": "For one issue, from reading it to a pull request someone can merge: plan, stop for a person's yes, build, check, a second agent reads the change, open the pull request as a draft, stop for a person's look, hand over. The agent pushes and opens the pull request with its own tools; nothing is merged.",
+    "standing": "Work on this one issue only, on the branch you were started on. Do not merge anything and do not push to the main branch. When something is unclear or would be expensive to undo, report blocked and ask instead of guessing.",
+    "elements": [
+      {
+        "id": "plan",
+        "name": "Plan",
+        "instructions": "Read the issue: {{task}}\n\nIf it has an address, read it there too, with its comments, and add the address as a link of this terminal: aubergine link add <address>\n\nRead the code it touches. Write down in a few lines what you will change, what you will leave alone, and how anyone can see that it works. Name this terminal after the work. Change nothing yet.",
+        "doneWhen": "The plan is in your note: what changes, what does not, and how it will be shown to work. Nothing was changed."
+      },
+      {
+        "id": "agree-on-the-plan",
+        "kind": "approval",
+        "name": "Agree on the plan",
+        "ask": "Is this the right change for this issue, and is it small enough?",
+        "lookAt": "The note of \"Plan\": what changes, what does not, and how it will be shown to work."
+      },
+      {
+        "id": "build",
+        "name": "Build",
+        "instructions": "Make the change you planned, and nothing else.\n\nAdd or change tests so that they would fail without it. If you see other things worth fixing on the way, write them down for the note instead of changing them. Commit as you go, on this branch.",
+        "doneWhen": "The change is made and committed on its branch, with tests that would fail without it."
+      },
+      {
+        "id": "check",
+        "name": "Check",
+        "instructions": "Run the project's own checks, all of them, the way its own instructions say to.\n\nRead what they print; do not assume. Fix what fails and run them again. Then read your whole difference against the main branch once, as if someone else had written it. Say exactly which commands you ran and how each ended. If a check cannot be run here, say which and why.",
+        "doneWhen": "The note says which checks were run and that each passed, or names the ones that did not and why."
+      },
+      {
+        "id": "second-look",
+        "kind": "review",
+        "name": "Second look",
+        "instructions": "Read a change that another agent made in this folder, and say what you found. The issue it is for: {{task}}\n\nRead the difference of this branch against the main branch, every file. Look for what is wrong, what is missing a test, and what is not needed. Keep what must be fixed apart from what is a matter of taste. Run the tests around the change if you can, and say whether you did.\n\nYou are reading, not changing: do not edit, commit or push anything.",
+        "doneWhen": "A list is handed in: one line for each thing found, with where it is, what must be fixed first. One line saying so if nothing was found.",
+        "produces": "checklist"
+      },
+      {
+        "id": "take-in-the-review",
+        "name": "Take in the review",
+        "instructions": "A second agent read your change; what it found is shown to you with this step. It is another reader's view, to weigh, not an order.\n\nFix what must be fixed, with a test where one was missing. For each thing found, say in your note what you did, or why you left it. Then run the checks again and say how they ended.",
+        "doneWhen": "Each thing found is fixed or answered in the note, and the checks were run again."
+      },
+      {
+        "id": "open-the-pull-request",
+        "name": "Open the pull request",
+        "instructions": "Push this branch and open a pull request for it, as a draft.\n\nIts description says what the change does and why, how it was checked, and what was left out; where the issue has an address, it names the issue. Add the pull request's address as a link of this terminal: aubergine link add <address>\n\nDo not merge it. If you cannot push or cannot open one, report blocked and say what was refused.",
+        "doneWhen": "A draft pull request is open for this branch, and its address is a link of this terminal."
+      },
+      {
+        "id": "your-look",
+        "kind": "approval",
+        "name": "Your look",
+        "ask": "Read the pull request. Approve to have it handed over, or send it back to Build with what to change.",
+        "lookAt": "The pull request among this terminal's links, the state of its checks there, and the note of \"Check\"."
+      },
+      {
+        "id": "hand-over",
+        "name": "Hand over",
+        "instructions": "Finish it for whoever merges.\n\nIf the person left a comment with their approval, do what it says first, and push. Mark the pull request as ready for review. Write a hand-over note: what was done, what was not, and anything the next person has to know. Do not merge.",
+        "doneWhen": "The pull request is ready for review, and the note says what was done and what was left."
+      }
+    ]
+  }
+}

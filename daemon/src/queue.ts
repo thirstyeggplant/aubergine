@@ -37,6 +37,7 @@ import {
   terminalHappening,
   orderAtEnd,
   placeOfSession,
+  onTheLine,
   queueWords,
   stepTask,
   taskSource,
@@ -65,6 +66,7 @@ import {
   type Run,
   type StartedTasks,
   type Task,
+  type TaskLine,
   type TaskStep,
   type TasksQuery,
 } from '@aubergine/shared';
@@ -167,6 +169,11 @@ export class Queue {
     this.terminals = new Map(hub.state.sessions.map((session) => [session.id, terminalBefore(session)]));
     this.webhooks = new Map((options.webhooks ?? []).map((entry) => [entry.name, entry]));
     this.unsubscribe = hub.subscribe((event) => this.on(event));
+    // A step given to another terminal was arranged in its workflow: what comes about because of it sets off no rule, like a rule's own run.
+    workflows.given = ({ sessionId, runId, projectId }) => {
+      this.unheard.add(sessionId);
+      if (runId !== null) this.emitSettings(projectId, { ruleRuns: [...this.queue.ruleRuns, runId].slice(-200) });
+    };
   }
 
   close(): void {
@@ -322,8 +329,8 @@ export class Queue {
 
   /** How one project's tasks are started, and how its queue stands. */
   settings(projectId: string): QueueSettings {
-    const { limit, hold, automatic } = queueSettingsOf(this.queue, projectId);
-    return { projectId, limit, hold, automatic, summary: queueWords(this.queue.tasks.filter((task) => task.projectId === projectId)) };
+    const { limit, hold, automatic, line } = queueSettingsOf(this.queue, projectId);
+    return { projectId, limit, hold, automatic, line, summary: queueWords(this.queue.tasks.filter((task) => task.projectId === projectId)) };
   }
 
   /** What waits on the owner: gathered from the state, and from the runs that ended lately for the lists they handed in. */
@@ -379,7 +386,7 @@ export class Queue {
       if (waiting >= PROPOSALS_WAITING_MAX) throw new ConflictError(`${waiting} tasks you proposed already wait for the owner's yes, and that is as many as may. Wait for the owner; do not look for another way to add this.`);
     }
     const at = new Date().toISOString();
-    const task: Task = {
+    const made: Task = {
       id: newId(),
       projectId: asker.projectId,
       title: body.title,
@@ -402,6 +409,8 @@ export class Queue {
       updatedAt: at,
       endedAt: null,
     };
+    // A program the owner let add without a yes each time: its task goes on the project's line, as one the owner accepted would.
+    const task = asker.trusted && !asker.owner && arranged === undefined ? onTheLine(made, this.lineOf(asker.projectId)) : made;
     this.hub.emit({ type: 'task.changed', task });
     return task;
   }
@@ -417,8 +426,25 @@ export class Queue {
     return next;
   }
 
+  /**
+   * The owner's yes. A task that says nothing of how it is done is put on its project's line with it: the line's
+   * workflow and taker, while what the line names is still there. One that names its own keeps them.
+   */
   accept(taskId: string): Promise<Task> {
-    return this.apply(this.find(taskId), { type: 'accept' });
+    const task = this.find(taskId);
+    return this.apply(task.state === 'proposed' ? onTheLine(task, this.lineOf(task.projectId)) : task, { type: 'accept' });
+  }
+
+  /** A project's line, or null where it has none or what it names is gone: a task is never given a workflow or a terminal that is not there. */
+  private lineOf(projectId: string): TaskLine | null {
+    const { line } = queueSettingsOf(this.queue, projectId);
+    if (line === null) return null;
+    try {
+      this.check(line, projectId);
+      return line;
+    } catch {
+      return null;
+    }
   }
 
   decline(taskId: string): Promise<Task> {
@@ -463,13 +489,15 @@ export class Queue {
     return this.settings(projectId);
   }
 
-  private emitSettings(projectId: string, change: Partial<{ limit: number; hold: boolean; automatic: boolean; ruleRuns: string[] }>): void {
-    const { limit, hold, automatic } = queueSettingsOf(this.queue, projectId);
-    this.hub.emit({ type: 'queue.settings', projectId, limit, hold, automatic, ruleRuns: this.queue.ruleRuns, ...change });
+  private emitSettings(projectId: string, change: Partial<{ limit: number; hold: boolean; automatic: boolean; line: TaskLine | null; ruleRuns: string[] }>): void {
+    const { limit, hold, automatic, line } = queueSettingsOf(this.queue, projectId);
+    this.hub.emit({ type: 'queue.settings', projectId, limit, hold, automatic, line, ruleRuns: this.queue.ruleRuns, ...change });
   }
 
-  /** The limit, the hold and automatic starting of one project. Another project's are not touched. */
+  /** The limit, the hold, automatic starting and the line of one project. Another project's are not touched. */
   changeSettings(projectId: string, body: Omit<ChangeQueueRequest, 'projectId'>): QueueSettings {
+    // A line names a workflow and a terminal or a canvas of this project, as a task does.
+    if (body.line) this.check(body.line, projectId);
     const given = Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined));
     if (Object.keys(given).length > 0) this.emitSettings(projectId, given);
     return this.settings(projectId);

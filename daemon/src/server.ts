@@ -370,6 +370,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     limits: workflowLimits,
     inventories: options.inventories,
     builtin: options.libraryBuiltin,
+    templatesDir: options.templatesDir ?? null,
   });
   // Where sessions work. The session code asks this for a place by the name of a kind, and knows no kind itself.
   const environments = new Environments(hub, { keptIn: options.copiesDir ?? null, defaultFolder: () => options.defaultFolder?.() ?? os.homedir(), onError: (error) => console.error('Could not read a working copy:', error) });

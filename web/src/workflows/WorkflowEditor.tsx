@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { copyStatus, elementIdFor, elementKind, elementKindNames, latestVersion, previewRun, sourceOf, waitsForPerson, type Element } from '@aubergine/shared';
+import { copyStatus, elementIdFor, elementKind, elementKindNames, latestVersion, previewRun, sourceOf, type Element } from '@aubergine/shared';
 import { api } from '../api';
 import { runCommand } from '../commands';
 import { useApp } from '../store';
@@ -367,13 +367,13 @@ export function WorkflowEditor() {
               </button>
               {/* Every other kind there is, by what it is called: no kind is named here. */}
               {elementKindNames()
-                .filter((kind) => waitsForPerson(kind))
+                .filter((kind) => elementKind(kind)?.says !== undefined)
                 .map((kind) => (
                   <button
                     key={kind}
                     type="button"
                     className="quiet"
-                    title="A place where the run stops until you have approved it or sent it back"
+                    title={elementKind(kind)?.says}
                     onClick={() => {
                       const next = addElement(draft, elementKind(kind)?.title ?? kind, kind);
                       change(next);

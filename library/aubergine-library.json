@@ -52,6 +52,22 @@
       "path": "elements/describe-this-stack.json"
     },
     {
+      "id": "bring-in-issues",
+      "kind": "element",
+      "name": "Bring in issues",
+      "description": "For a schedule: read the open issues you name (by a label, say) and propose a task for each that has none yet, with its address. It starts none of them: you say yes to each. It needs the repository's own issue tool, signed in, on that terminal.",
+      "version": "1",
+      "path": "elements/bring-in-issues.json"
+    },
+    {
+      "id": "review-the-change",
+      "kind": "element",
+      "name": "Review the change",
+      "description": "For a second agent: read a branch's difference against the main branch and hand in a list of what it found, what must be fixed first. It changes nothing.",
+      "version": "1",
+      "path": "elements/review-the-change.json"
+    },
+    {
       "id": "reproduce-fix-verify",
       "kind": "workflow",
       "name": "Reproduce, fix, verify",
@@ -74,6 +90,14 @@
       "description": "For infrastructure as code: say the change, plan it with the repository's own tool, stop for your yes, apply that plan, check. The approval is a checkpoint for you, not a lock: the agent runs with your cloud access. Give it a read-only profile for planning.",
       "version": "1",
       "path": "workflows/plan-review-apply.json"
+    },
+    {
+      "id": "issue-to-pull-request",
+      "kind": "workflow",
+      "name": "Issue to pull request",
+      "description": "From an issue to a pull request: plan, your yes, build, check, a second agent reads the change, a draft pull request, your look, hand over. The agent pushes and opens it with its own tools; nothing is merged. The approvals are checkpoints for you, not locks.",
+      "version": "1",
+      "path": "workflows/issue-to-pull-request.json"
     }
   ]
 }

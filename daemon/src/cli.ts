@@ -30,6 +30,10 @@ import {
   whereWords,
   RunStatus,
   boardText,
+  lineNumbers,
+  numbersText,
+  type ArchivedRun,
+  type Task,
   type RecapRun,
   type Run,
   DemoStatus,
@@ -741,6 +745,18 @@ async function main(): Promise<number> {
         for await (const item of items) all.push(item);
         return all;
       };
+      if (command.numbers) {
+        // From what is on record: the tasks that are over and the runs in the archive, the newest of each. Counts and times only.
+        const numbers = await v1(config, async (client) => {
+          const tasks = (await client.listTasks({ query: { state: 'ended', limit: 200 } })).items;
+          const runs = (await client.listRuns({ query: { status: 'ended', limit: 200 } })).items;
+          const day = new Date();
+          day.setHours(0, 0, 0, 0);
+          return lineNumbers({ tasks: tasks as Task[], runs: runs as ArchivedRun[], now: Date.now(), dayStart: day.getTime() });
+        });
+        console.log(showControl(numbersText(numbers)));
+        return 0;
+      }
       const board = await v1(config, async (client) => {
         const canvases = command.canvas !== null ? await collectAll(client.each.listCanvases()) : [];
         const workflows = command.workflow !== null ? await collectAll(client.each.listWorkflows()) : [];

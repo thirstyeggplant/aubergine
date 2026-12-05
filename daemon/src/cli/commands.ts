@@ -68,7 +68,7 @@ export type Command =
   /** `library …`: its own words, parsed by the library commands. */
   | { name: 'library'; words: string[] }
   /** `board`: every run that is going, as text. */
-  | { name: 'board'; canvas: string | null; workflow: string | null; status: string | null; tag: string | null }
+  | { name: 'board'; canvas: string | null; workflow: string | null; status: string | null; tag: string | null; numbers?: true }
   /** Inside a session: take its unread messages. */
   | { name: 'inbox' }
   /** Inside a session: answer a message it received. */
@@ -249,6 +249,8 @@ export const USAGE = `Usage: aubergine <command>
   task start [task]          Start the next task that someone can take, or the one named. Only you can
   task accept | decline <task>   Say yes or no to a proposed task. Only you can
   task move <task> --first | --last | --before <task>
+  task line [--workflow <name>] [--to any | <terminal> | new:<canvas>] | --none
+                             The line of this project: what a task you accept gets when it names no workflow and no terminal. Only you can
   task withdraw | again | clear <task>   Take one back; put a failed one back; put away one that is over
   todo                       What waits on you: terminals, approvals, drafts, proposals, done and failed tasks, what was asked
   todo add <text> | todo done <item>
@@ -328,9 +330,10 @@ export const USAGE = `Usage: aubergine <command>
                              fetched now and on "refresh", and at no other time. No password is taken or stored
   library refresh [source]   Read a source again (all of them, with none named). The only thing that fetches
   library remove <source>    Remove a source. What was installed from it stays
-  library export <workflow> --to <folder> [--element] [--version v] [--id id]
-                             Write a workflow (or, with --element, a saved step) as a file into a folder and list
-                             it in that folder's index, so the folder can be a source. Never commits or pushes
+  library export <workflow> --to <folder> [--element | --whole-project] [--version v] [--id id]
+                             Write a workflow (or, with --element, a saved step; or, with --whole-project, a project
+                             as a template) as a file into a folder and list it in that folder's index, so the
+                             folder can be a source. Never commits or pushes
   history [folder]           The agent's earlier conversations in a folder (this one, when none is given): name or first
                              prompt, when, how many turns, and whether a canvas terminal is on it now
   history open <id> [--copy] [--folder f]
@@ -620,6 +623,10 @@ export function parseCommand(argv: readonly string[]): Command {
     case 'themes':
       return { name: 'theme', words: rest };
     case 'board': {
+      if (rest.includes('--numbers')) {
+        if (rest.length > 1) throw new UsageError('board --numbers takes nothing else');
+        return { name: 'board', canvas: null, workflow: null, status: null, tag: null, numbers: true };
+      }
       const canvas = takeOption(rest, '--canvas');
       const workflow = takeOption(canvas.rest, '--workflow');
       const status = takeOption(workflow.rest, '--status');

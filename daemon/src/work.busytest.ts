@@ -107,7 +107,7 @@ async function repository(name = 'project'): Promise<string> {
   git(root, 'commit', '--quiet', '-m', 'First');
   return root;
 }
-const request = (number: number, state: FoundPullRequest['state'] = 'open'): FoundPullRequest => ({ url: `https://github.com/acme/project/pull/${number}`, number, title: `Change ${number}`, state });
+const request = (number: number, state: FoundPullRequest['state'] = 'open'): FoundPullRequest => ({ url: `https://github.com/acme/project/pull/${number}`, number, title: `Change ${number}`, state, checks: null });
 
 beforeEach(async () => {
   dir = await mkdtemp(path.join(os.tmpdir(), 'aubergine-work-'));

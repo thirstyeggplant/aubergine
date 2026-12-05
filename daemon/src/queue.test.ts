@@ -316,6 +316,47 @@ describe('proposals', () => {
   });
 });
 
+describe('a project\'s line', () => {
+  it('gives a task the owner accepts its workflow and its taker when the task names neither; a task that names its own keeps them; a line whose workflow is gone gives nothing', async () => {
+    const worker = agent('worker');
+    const canvasId = hub.state.canvases[0]!.id;
+    const flow = (await asOwner('POST', '/v1/workflows', { name: 'Issue to pull request', elements: [{ id: 'do', name: 'Do', instructions: 'Do {{task}}.' }] })).body as { id: string };
+    // None at first, and what it names must be there.
+    expect((await asOwner('GET', '/v1/queue')).body.line).toBeNull();
+    expect((await asOwner('PUT', '/v1/queue', { line: { workflowId: newId(), taker: { kind: 'any' } } })).status).toBe(404);
+    expect((await asOwner('PUT', '/v1/queue', { line: { workflowId: flow.id, taker: { kind: 'new', canvasId: newId() } } })).status).toBe(404);
+    expect(queueNow().settings).toEqual({});
+    const line = { workflowId: flow.id, taker: { kind: 'new', canvasId } };
+    expect((await asOwner('PUT', '/v1/queue', { line })).body).toMatchObject({ line, limit: 3, hold: false, automatic: false });
+    // Changing something else leaves it as it was.
+    expect((await asOwner('PUT', '/v1/queue', { limit: 4 })).body).toMatchObject({ line, limit: 4 });
+
+    // A proposal says what and why: with the owner's yes it is on the line. Until then it is as it was proposed.
+    const proposed = (await asSession(worker, 'POST', `/v1/sessions/${worker.id}/tasks`, { title: 'From an issue', details: 'https://tracker.example.com/acme/app/issues/12' })).body as Task;
+    expect(taskNow(proposed.id)).toMatchObject({ state: 'proposed', workflowId: null, taker: { kind: 'any' } });
+    expect((await asOwner('POST', `/v1/tasks/${proposed.id}/accept`)).body).toMatchObject({ state: 'queued', workflowId: flow.id, taker: { kind: 'new', canvasId } });
+    // What the owner writes by hand is the owner's own choice, and so is a task that names a terminal.
+    expect(await add('By hand')).toMatchObject({ state: 'queued', workflowId: null, taker: { kind: 'any' } });
+    const program = await makeToken('ci', ['read', 'tasks:write']);
+    const own = (await call(program, 'POST', '/v1/tasks', { title: 'Its own terminal', taker: { kind: 'session', sessionId: worker.id } })).body as Task;
+    expect((await asOwner('POST', `/v1/tasks/${own.id}/accept`)).body).toMatchObject({ state: 'queued', workflowId: null, taker: { kind: 'session', sessionId: worker.id } });
+    // A program the owner lets add without a yes each time: on the line at once, and said where it came from.
+    const trusted = await makeToken('intake', ['read', 'tasks:write'], { reviewWorkflowChanges: false });
+    const brought = (await call(trusted, 'POST', '/v1/tasks', { title: 'Brought in', source: { kind: 'issue', name: '#12', address: 'https://tracker.example.com/acme/app/issues/12' } })).body as Task;
+    expect(brought).toMatchObject({ state: 'queued', workflowId: flow.id, taker: { kind: 'new', canvasId }, source: { kind: 'issue', name: '#12' } });
+    // Nothing started by any of this.
+    expect(hub.state.runs).toEqual([]);
+    expect(typed).toEqual([]);
+
+    // The workflow is removed: the line gives nothing, and says nothing of a workflow that is not there.
+    expect((await asOwner('DELETE', `/v1/workflows/${flow.id}`)).status).toBeLessThan(300);
+    const later = (await asSession(worker, 'POST', `/v1/sessions/${worker.id}/tasks`, { title: 'Later' })).body as Task;
+    expect((await asOwner('POST', `/v1/tasks/${later.id}/accept`)).body).toMatchObject({ state: 'queued', workflowId: null, taker: { kind: 'any' } });
+    // Taken away.
+    expect((await asOwner('PUT', '/v1/queue', { line: null })).body.line).toBeNull();
+  });
+});
+
 describe('what stays the owner\'s', () => {
   it('no token of any scope and no session can accept, decline, reorder, change the limit, hold, automatic starting or a rule; and nothing starts through any route', async () => {
     const worker = agent('worker');
@@ -329,7 +370,7 @@ describe('what stays the owner\'s', () => {
     const before = JSON.stringify(queueNow());
     typed = [];
     // Everything that could change what was decided, and nothing that a token may rightly do (add a task of its own, ask).
-    const bodies: (object | undefined)[] = [undefined, {}, { taskIds: [b.id, a.id] }, { limit: 9, hold: true, automatic: true }, { automatic: true }, { taskId: a.id }, { event: 'task.failed', action: { kind: 'notify' } }, { details: 'changed', taker: { kind: 'session', sessionId: free.id } }, { type: 'accept' }];
+    const bodies: (object | undefined)[] = [undefined, {}, { taskIds: [b.id, a.id] }, { limit: 9, hold: true, automatic: true }, { automatic: true }, { line: { workflowId: null, taker: { kind: 'session', sessionId: free.id } } }, { taskId: a.id }, { event: 'task.failed', action: { kind: 'notify' } }, { details: 'changed', taker: { kind: 'session', sessionId: free.id } }, { type: 'accept' }];
     let tried = 0;
     for (const route of publicRoutesOf(app)) {
       if (route.url === '/v1/events') continue;
@@ -361,6 +402,8 @@ describe('what stays the owner\'s', () => {
         ['PUT', '/v1/queue', { limit: 9 }],
         ['PUT', '/v1/queue', { hold: true }],
         ['PUT', '/v1/queue', { automatic: true }],
+        ['PUT', '/v1/queue', { line: { workflowId: null, taker: { kind: 'any' } } }],
+        ['PUT', '/v1/queue', { line: null }],
         ['GET', '/v1/rules', undefined],
         ['POST', '/v1/rules', { event: 'task.done', action: { kind: 'notify' } }],
         ['DELETE', `/v1/rules/${rule.id}`, undefined],
@@ -874,6 +917,15 @@ describe('the commands', () => {
     expect((await typed_(parseRuleCommand(['on', '1']))).out).toBe('On: When a task is done, notify me in the open page.');
     expect(queueNow().rules).toMatchObject([{ on: true }]);
     expect(() => parseRuleCommand(['off'])).toThrow(/rule off needs a rule/);
+    // The line, by names.
+    expect((await task(['line'])).out).toContain('This project has no line');
+    expect((await task(['line', '--to', `new:${hub.state.canvases[0]!.name}`])).out).toBe(`A task you accept that names no workflow and no terminal of its own goes through one step, on a new terminal on “${hub.state.canvases[0]!.name}”.`);
+    expect(queueNow().settings[hub.state.projects[0]!.id]?.line).toEqual({ workflowId: null, taker: { kind: 'new', canvasId: hub.state.canvases[0]!.id } });
+    expect((await task(['line', '--to', 'any'])).out).toContain('one step, on any terminal with a free agent');
+    expect((await task(['line', '--none'])).out).toContain('This project has no line');
+    expect(() => parseTaskCommand(['line', '--none', '--to', 'any'])).toThrow(/goes with nothing else/);
+    expect(() => parseTaskCommand(['line', 'x'])).toThrow(/task line takes/);
+    expect((await task(['line', '--to', 'any'], one)).code).toBe(1);
     expect((await typed_(parseRuleCommand(['remove', '1']))).out).toBe('Removed.');
     expect(queueNow().rules).toEqual([]);
     expect(() => parseRuleCommand(['add', '--when', 'task.done'])).toThrow(/needs what to do/);

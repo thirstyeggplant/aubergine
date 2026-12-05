@@ -1,0 +1,10 @@
+{
+  "aubergine": "element",
+  "format": 1,
+  "element": {
+    "name": "Review the change",
+    "instructions": "Read a change that someone else made, and say what you found: {{task}}\n\nRead the difference of this repository's branch against its main branch, every file. Look for what is wrong, what is missing a test, and what is not needed. Keep what must be fixed apart from what is a matter of taste. Run the tests around the change if you can, and say whether you did.\n\nYou are reading, not changing: do not edit, commit or push anything.",
+    "doneWhen": "A list is handed in: one line for each thing found, with where it is, what must be fixed first. An empty list if nothing was found.",
+    "produces": "checklist"
+  }
+}

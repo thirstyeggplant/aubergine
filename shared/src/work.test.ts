@@ -12,7 +12,7 @@ const place = (over: Partial<WorkPlace> = {}, counts: Partial<NonNullable<WorkPl
   gone: null,
   ...over,
 });
-const request = (number: number): NonNullable<WorkPlace['pullRequest']> => ({ url: `https://github.com/acme/project/pull/${number}`, number, title: 'A change', state: 'open' });
+const request = (number: number): NonNullable<WorkPlace['pullRequest']> => ({ url: `https://github.com/acme/project/pull/${number}`, number, title: 'A change', state: 'open', checks: null });
 
 describe('what a terminal changed, in words', () => {
   it('a place says something when a file differs, it holds a commit, or a pull request is known', () => {

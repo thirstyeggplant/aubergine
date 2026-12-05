@@ -784,6 +784,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       at: string;
     } | null;
@@ -817,6 +818,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
       gone: string | null;
@@ -1011,6 +1013,7 @@ An API token needs the scope `sessions:write`. Sending `command` needs `terminal
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       at: string;
     } | null;
@@ -1044,6 +1047,7 @@ An API token needs the scope `sessions:write`. Sending `command` needs `terminal
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
       gone: string | null;
@@ -1241,6 +1245,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       at: string;
     } | null;
@@ -1274,6 +1279,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
       gone: string | null;
@@ -1453,6 +1459,7 @@ An API token needs the scope `read`.
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     at: string;
   } | null;
@@ -1486,6 +1493,7 @@ An API token needs the scope `read`.
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
     gone: string | null;
@@ -1679,6 +1687,7 @@ An API token needs the scope `sessions:write`. Sending `note` needs `notes:write
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     at: string;
   } | null;
@@ -1712,6 +1721,7 @@ An API token needs the scope `sessions:write`. Sending `note` needs `notes:write
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
     gone: string | null;
@@ -1921,6 +1931,7 @@ An API token needs the scope `sessions:write`.
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       at: string;
     } | null;
@@ -1954,6 +1965,7 @@ An API token needs the scope `sessions:write`.
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
       gone: string | null;
@@ -2145,6 +2157,7 @@ An API token needs the scope `sessions:write`.
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     at: string;
   } | null;
@@ -2178,6 +2191,7 @@ An API token needs the scope `sessions:write`.
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
     gone: string | null;
@@ -2364,6 +2378,7 @@ An API token needs the scope `sessions:write`.
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       at: string;
     } | null;
@@ -2397,6 +2412,7 @@ An API token needs the scope `sessions:write`.
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
       gone: string | null;
@@ -3301,7 +3317,7 @@ An API token needs the scope `workflows:write`. A token whose changes to workflo
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -3401,7 +3417,7 @@ An API token needs the scope `read`.
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -3511,7 +3527,7 @@ An API token needs the scope `workflows:write`. A token whose changes to workflo
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -3639,7 +3655,7 @@ An API token needs the scope `workflows:write`. A token whose changes to workflo
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -3727,7 +3743,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -3816,7 +3832,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
       elements: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -3922,7 +3938,7 @@ An API token needs the scope `workflows:write`. A token whose changes to workflo
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -4033,6 +4049,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
           name?: string;
         } | null;
         sessionId: string | null;
+        otherRunId: string | null;
         sentBack: {
           comment: string;
           fromElementId: string;
@@ -4139,6 +4156,7 @@ An API token needs the scope `runs:write`.
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -4238,6 +4256,7 @@ An API token needs the scope `read`.
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -4338,6 +4357,7 @@ An API token needs the scope `runs:write`.
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -4444,6 +4464,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -4544,6 +4565,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -4652,6 +4674,7 @@ An API token needs the scope `runs:write`.
             name?: string;
           } | null;
           sessionId: string | null;
+          otherRunId: string | null;
           sentBack: {
             comment: string;
             fromElementId: string;
@@ -4907,6 +4930,7 @@ An API token needs the scope `runs:write`.
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -4995,7 +5019,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
       elements: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -5039,7 +5063,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -5106,7 +5130,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
         elements: {
           /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
           id: string;
-          /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+          /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
           kind: string;
           /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
           name: string;
@@ -5150,7 +5174,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
       element: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -5243,7 +5267,7 @@ An API token needs the scope `workflows:write`.
       elements: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -5287,7 +5311,7 @@ An API token needs the scope `workflows:write`.
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -5354,7 +5378,7 @@ An API token needs the scope `workflows:write`.
         elements: {
           /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
           id: string;
-          /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+          /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
           kind: string;
           /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
           name: string;
@@ -5398,7 +5422,7 @@ An API token needs the scope `workflows:write`.
       element: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -5489,7 +5513,7 @@ An API token needs the scope `read`.
       elements: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -5533,7 +5557,7 @@ An API token needs the scope `read`.
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -5600,7 +5624,7 @@ An API token needs the scope `read`.
         elements: {
           /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
           id: string;
-          /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+          /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
           kind: string;
           /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
           name: string;
@@ -5644,7 +5668,7 @@ An API token needs the scope `read`.
       element: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -5743,7 +5767,7 @@ An API token needs the scope `workflows:write`.
       elements: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -5787,7 +5811,7 @@ An API token needs the scope `workflows:write`.
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -5854,7 +5878,7 @@ An API token needs the scope `workflows:write`.
         elements: {
           /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
           id: string;
-          /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+          /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
           kind: string;
           /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
           name: string;
@@ -5898,7 +5922,7 @@ An API token needs the scope `workflows:write`.
       element: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -6040,7 +6064,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -6084,7 +6108,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
   element: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -6151,7 +6175,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
       elements: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -6195,7 +6219,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -6324,7 +6348,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
       elements: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -6368,7 +6392,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -6435,7 +6459,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
         elements: {
           /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
           id: string;
-          /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+          /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
           kind: string;
           /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
           name: string;
@@ -6479,7 +6503,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
       element: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -7444,6 +7468,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
   target: {
     workflowId?: string;
     shelfId?: string;
+    template?: string;
   };
   atSource: "current" | "retired" | "gone";
   useInstead: string | null;
@@ -7483,6 +7508,7 @@ An API token needs the scope `read`.
     target: {
       workflowId?: string;
       shelfId?: string;
+      template?: string;
     };
     atSource: "current" | "retired" | "gone";
     useInstead: string | null;
@@ -7565,7 +7591,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -7612,7 +7638,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
       element: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -7687,7 +7713,7 @@ An API token needs the scope `workflows:write`. A token whose changes to workflo
 | Field | Type | Required | |
 |---|---|---|---|
 | `id` | `string` | no | Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. |
-| `kind` | `string` | no | What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. |
+| `kind` | `string` | no | What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. |
 | `name` | `string` | yes | What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. |
 | `instructions` | `string` | no | What to do, written for whoever does the work and knows nothing else about it. Plain text or Markdown. `{{task}}` and the other inputs of a run are filled in. |
 | `ask` | `string` | no | For an approval: what the person is asked to decide, in plain text. It is shown to the person beside the buttons; an approval has no instructions for an agent. |
@@ -7708,7 +7734,7 @@ An API token needs the scope `workflows:write`. A token whose changes to workflo
   element: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -7755,7 +7781,7 @@ An API token needs the scope `workflows:write`. A token whose changes to workflo
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -7849,7 +7875,7 @@ An API token needs the scope `workflows:write`. A token whose changes to workflo
   element: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -7896,7 +7922,7 @@ An API token needs the scope `workflows:write`. A token whose changes to workflo
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -7994,7 +8020,7 @@ An API token needs the scope `workflows:write`. A token whose changes to workflo
   element: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -8041,7 +8067,7 @@ An API token needs the scope `workflows:write`. A token whose changes to workflo
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -8125,7 +8151,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -8248,7 +8274,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
   element: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -8295,7 +8321,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -8369,7 +8395,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
   element: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -8416,7 +8442,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -8522,7 +8548,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -8627,6 +8653,7 @@ An API token needs the scope `runs:write`.
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -8736,6 +8763,7 @@ An API token needs the scope `runs:write`.
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -8881,7 +8909,7 @@ An API token needs the scope `read`.
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -9049,6 +9077,7 @@ An API token needs the scope `runs:write`.
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -9823,6 +9852,21 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
   hold: boolean;
   /** True: a task starts by itself when a place is free. Off unless the owner switched it on. */
   automatic: boolean;
+  /** The line of this project: the workflow and the taker that a task gets when the owner accepts it and it names neither. Null: none is set. */
+  line: {
+    /** The workflow such a task goes through. Null: it is told as one step. */
+    workflowId: string | null;
+    /** Who takes such a task: `{"kind":"any"}`, one terminal, or a new agent terminal on a canvas. */
+    taker: {
+      kind: "any";
+    } | {
+      kind: "session";
+      sessionId: string;
+    } | {
+      kind: "new";
+      canvasId: string;
+    };
+  } | null;
   /** The counts in one line. */
   summary: string;
 }
@@ -9886,6 +9930,21 @@ An API token needs the scope `read`.
   hold: boolean;
   /** True: a task starts by itself when a place is free. Off unless the owner switched it on. */
   automatic: boolean;
+  /** The line of this project: the workflow and the taker that a task gets when the owner accepts it and it names neither. Null: none is set. */
+  line: {
+    /** The workflow such a task goes through. Null: it is told as one step. */
+    workflowId: string | null;
+    /** Who takes such a task: `{"kind":"any"}`, one terminal, or a new agent terminal on a canvas. */
+    taker: {
+      kind: "any";
+    } | {
+      kind: "session";
+      sessionId: string;
+    } | {
+      kind: "new";
+      canvasId: string;
+    };
+  } | null;
   /** The counts in one line. */
   summary: string;
 }
@@ -9914,6 +9973,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
 | `limit` | `number` | no | How many tasks may be at work at once. |
 | `hold` | `boolean` | no |  |
 | `automatic` | `boolean` | no |  |
+| `line` | `{ /** The workflow such a task goes through. Null: it is told as on…` | no | The line of the project: what an accepted task gets that names no workflow and no taker. Null takes it away; left out, it stays as it was. |
 
 **Answer** `200`:
 
@@ -9927,6 +9987,21 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
   hold: boolean;
   /** True: a task starts by itself when a place is free. Off unless the owner switched it on. */
   automatic: boolean;
+  /** The line of this project: the workflow and the taker that a task gets when the owner accepts it and it names neither. Null: none is set. */
+  line: {
+    /** The workflow such a task goes through. Null: it is told as one step. */
+    workflowId: string | null;
+    /** Who takes such a task: `{"kind":"any"}`, one terminal, or a new agent terminal on a canvas. */
+    taker: {
+      kind: "any";
+    } | {
+      kind: "session";
+      sessionId: string;
+    } | {
+      kind: "new";
+      canvasId: string;
+    };
+  } | null;
   /** The counts in one line. */
   summary: string;
 }
@@ -12281,6 +12356,7 @@ For a session's own token, about that session; or an API token with the scope `r
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
       gone: string | null;
@@ -12538,6 +12614,7 @@ For a session's own token, about that session; or an API token with the scope `r
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -12801,6 +12878,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     at: string;
   } | null;
@@ -12834,6 +12912,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
     gone: string | null;
@@ -13016,6 +13095,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     at: string;
   } | null;
@@ -13049,6 +13129,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
     gone: string | null;
@@ -14256,6 +14337,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     at: string;
   } | null;
@@ -14393,6 +14475,7 @@ For a session's own token, about that session; or an API token with the scope `r
         name?: string;
       } | null;
       sessionId: string | null;
+      otherRunId: string | null;
       sentBack: {
         comment: string;
         fromElementId: string;
@@ -14509,7 +14592,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
       elements: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -14553,7 +14636,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -14620,7 +14703,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
         elements: {
           /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
           id: string;
-          /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+          /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
           kind: string;
           /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
           name: string;
@@ -14664,7 +14747,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
       element: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -14756,7 +14839,7 @@ For a session's own token, about that session. No API token may call this.
     elements: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;
@@ -14800,7 +14883,7 @@ For a session's own token, about that session. No API token may call this.
   element: {
     /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
     id: string;
-    /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+    /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
     kind: string;
     /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
     name: string;
@@ -14867,7 +14950,7 @@ For a session's own token, about that session. No API token may call this.
       elements: {
         /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
         id: string;
-        /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+        /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
         kind: string;
         /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
         name: string;
@@ -14911,7 +14994,7 @@ For a session's own token, about that session. No API token may call this.
     element: {
       /** Its ID inside its workflow. It stays the same when the step is edited, so that a run can tell which step it is on. You do not write it: it is made for you. */
       id: string;
-      /** What sort of step it is: `instructions` (text an agent reads and follows) or `approval` (a place where the run stops until a person has decided). Nothing in a step is run by a computer. */
+      /** What sort of step it is: `instructions` (text an agent reads and follows), `approval` (a place where the run stops until a person has decided) or `review` (instructions that an agent in another terminal follows, while the run waits for what it hands in). Nothing in a step is run by a computer. */
       kind: string;
       /** What it is called: one line of plain text, shown in lists, in the strip of a run and in terminals. */
       name: string;

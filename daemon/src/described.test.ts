@@ -314,7 +314,7 @@ describe('what is found by looking', () => {
     expect(first.body.found).toMatchObject({ branch: 'fix-login', repository: 'acme-co/widgets', repositoryUrl: 'https://github.com/acme-co/widgets', pullRequest: null });
     expect(toolAsked).toHaveLength(1);
     // Asked again at once: the folder is not looked at again so soon, and the tool is not asked twice in a minute.
-    pullRequest = { url: 'https://github.com/acme-co/widgets/pull/54', number: 54, title: 'Fix the double redirect', state: 'open' };
+    pullRequest = { url: 'https://github.com/acme-co/widgets/pull/54', number: 54, title: 'Fix the double redirect', state: 'open', checks: 'passing' };
     await asOwner('POST', `/v1/sessions/${session.id}/found`);
     expect(factsAsked).toBe(1);
     expect(toolAsked).toHaveLength(1);
@@ -327,7 +327,7 @@ describe('what is found by looking', () => {
     facts = { ...facts, branch: 'fix-login-2' };
     await call(own, 'POST', `/v1/sessions/${session.id}/described/check`, { event: 'tool' });
     expect(toolAsked).toHaveLength(2);
-    expect(now(session.id).found).toMatchObject({ branch: 'fix-login-2', pullRequest: { number: 54, state: 'open', title: 'Fix the double redirect' } });
+    expect(now(session.id).found).toMatchObject({ branch: 'fix-login-2', pullRequest: { number: 54, state: 'open', title: 'Fix the double redirect', checks: 'passing' } });
     // Switched off by hand in the settings file: the tool is not asked.
     await writeFile(path.join(dir, 'config.json'), JSON.stringify({ api: { rateLimitPerMinute: 100_000 }, describe: { pullRequests: false } }));
     facts = { ...facts, branch: 'another' };
@@ -345,7 +345,15 @@ describe('what is found by looking', () => {
     }
     // Under the test runner, with no stand-in named, the tool is not started at all.
     expect(await ghFinder(() => '/bin/echo').find(dir)).toBeNull();
-    expect(readPullRequest('{"number":54,"url":"https://github.com/acme-co/widgets/pull/54","title":"Fix","state":"MERGED","isDraft":false}')).toEqual({ number: 54, url: 'https://github.com/acme-co/widgets/pull/54', title: 'Fix', state: 'merged' });
+    expect(readPullRequest('{"number":54,"url":"https://github.com/acme-co/widgets/pull/54","title":"Fix","state":"MERGED","isDraft":false}')).toEqual({ number: 54, url: 'https://github.com/acme-co/widgets/pull/54', title: 'Fix', state: 'merged', checks: null });
+    // Its checks, summed up: one that failed makes the whole fail, one still going makes it pending, none says nothing.
+    const withChecks = (rollup: unknown): unknown => readPullRequest(JSON.stringify({ number: 2, url: 'https://github.com/a/b/pull/2', title: 'T', state: 'OPEN', isDraft: false, statusCheckRollup: rollup }))?.checks;
+    expect(withChecks([{ __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SUCCESS' }, { __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SKIPPED' }, { __typename: 'StatusContext', state: 'SUCCESS' }])).toBe('passing');
+    expect(withChecks([{ status: 'COMPLETED', conclusion: 'SUCCESS' }, { status: 'IN_PROGRESS', conclusion: '' }])).toBe('pending');
+    expect(withChecks([{ state: 'PENDING' }])).toBe('pending');
+    expect(withChecks([{ status: 'IN_PROGRESS', conclusion: '' }, { status: 'COMPLETED', conclusion: 'FAILURE' }])).toBe('failing');
+    expect(withChecks([{ state: 'ERROR' }])).toBe('failing');
+    for (const none of [[], undefined, 'x', [null, 7], [{}]]) expect(withChecks(none), JSON.stringify(none)).toBeNull();
     expect(readPullRequest('{"number":1,"url":"https://github.com/a/b/pull/1","title":"T","state":"OPEN","isDraft":true}')?.state).toBe('draft');
     for (const printed of ['', 'no pull requests found', '{"number":"x"}', '{"number":1,"url":"javascript:alert(1)","title":"T","state":"OPEN"}', '[]']) expect(readPullRequest(printed), printed).toBeNull();
   });
