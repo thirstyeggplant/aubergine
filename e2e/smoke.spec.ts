@@ -5559,7 +5559,9 @@ test('a theme of your own: a file in the data folder, read again from Settings, 
     await page.keyboard.press('Enter');
     const menu = nodes.first().getByTestId('terminal-theme-menu');
     await expect(menu.getByTestId('terminal-theme-harbor')).toHaveText('Harbor · yours');
-    await menu.getByTestId('terminal-theme-harbor').click();
+    // Chosen with the keyboard: the menu is long, and on a machine with terminals open elsewhere the bar over the canvas is wide enough to lie over its last lines.
+    await menu.getByTestId('terminal-theme-harbor').focus();
+    await page.keyboard.press('Enter');
     await expect(menu).toHaveCount(0);
     await expect(nodes.first().getByTestId('node-body')).toHaveAttribute('data-theme-preview', 'nord');
     await expect(nodes.first().getByTestId('node-body')).toHaveAttribute('data-theme-id', 'harbor');
