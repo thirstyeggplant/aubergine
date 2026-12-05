@@ -59,6 +59,8 @@ export type Command =
   /** `element …`: the shelf, running one element by itself, proposing one. */
   | { name: 'element'; words: string[] }
   | { name: 'note'; text: string; decision: boolean }
+  /** Inside a session: hand in a file as a document. `file` is a path, or `-` for standard input. */
+  | { name: 'doc-add'; file: string; title: string | null }
   /** `library …`: its own words, parsed by the library commands. */
   | { name: 'library'; words: string[] }
   /** `board`: every run that is going, as text. */
@@ -330,6 +332,9 @@ export const USAGE = `Usage: aubergine <command>
   inbox                      Inside a session: the unread messages for it, which are then read
   reply <id> <text>          Inside a session: answer a message it received
   note <text>                Inside a session: add an entry to that session's note log
+  note --decision <text>     The same, marked as a decision: what was chosen, and why
+  doc add <file> [--title <text>]
+                             Inside a session: hand in a file as a document your owner keeps (- reads standard input)
   describe [--name "<a few words>"] [--summary "<what is being done>"]
                              Inside a session: name its terminal after the work and keep its summary true. With
                              nothing: how it stands, and what is missing. What the owner wrote in their own hand
@@ -651,6 +656,18 @@ export function parseCommand(argv: readonly string[]): Command {
       const words = decision ? rest.slice(1) : rest;
       if (words.join(' ').trim() === '') throw new UsageError(decision ? 'note --decision needs what was decided, and why: aubergine note --decision "<what, and why>"' : 'note needs some text');
       return { name: 'note', text: words.join(' '), decision };
+    }
+    case 'doc': {
+      const DOC_USAGE = 'doc needs: add <file> [--title "<what it is called>"]. The file is plain text or Markdown; - reads standard input, and then --title is needed.';
+      const [action, ...after] = rest;
+      if (action !== 'add') throw new UsageError(DOC_USAGE);
+      const { value: title, rest: words } = takeOption(after, '--title');
+      const unknown = words.find((word) => word.startsWith('--'));
+      if (unknown) throw new UsageError(`doc add does not know ${unknown}`);
+      const [file, ...more] = words;
+      if (file === undefined || more.length > 0) throw new UsageError(DOC_USAGE);
+      if (file === '-' && (title === null || title.trim() === '')) throw new UsageError('A document read from standard input needs a title: aubergine doc add - --title "<what it is called>"');
+      return { name: 'doc-add', file, title };
     }
     case 'where':
       if (rest.length > 0) throw new UsageError('where takes no arguments');

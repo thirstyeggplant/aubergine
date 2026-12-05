@@ -42,15 +42,16 @@ As a tool: attention_set.
 
 (Needs the terminal's own credential, or an API token with the scope notes:write.)
 
-Each terminal has a note log with times, which your owner reads. Add an entry when something is worth knowing later: a decision, a result, where you stopped. Plain text. Never put a secret in a note. Where you chose between ways of doing something, put --decision first and say what you chose and why: your owner reads the decisions of every terminal in one list.
+Each terminal has a note log with times, which your owner reads. Add an entry when something is worth knowing later: a decision, a result, where you stopped. Plain text. Never put a secret in a note. Where you chose between ways of doing something, put --decision first and say what you chose and why: your owner reads the decisions of every terminal in one list. A longer piece of writing your owner should keep (a report, a plan, findings) is handed in from a file as a document, and your owner reads the documents of every terminal in one list too. Never put a secret in one.
 
 (Needs the terminal's own credential.)
 
     aubergine note "Tests pass on the branch. The migration is not written yet."
+    aubergine doc add report.md --title "What the profiling found"
 
 (Needs the terminal's own credential, or an API token with the scope notes:write.)
 
-As a tool: note_add, with decision for a decision.
+As a tool: note_add, with decision for a decision; document_add for a document.
 
 ## Describing your terminal
 
@@ -315,7 +316,7 @@ A terminal marked "people only" is closed to every program, and a token reaches 
 
 ## What is your owner's alone
 
-No command and no tool of yours does these, and none of them is missing by mistake: making, listing or revoking credentials; reading the record of what credentials did; changing settings; stopping a program outside Aubergine; terminals that are not on a canvas; accepting, sending back or discarding a draft; accepting a workflow kept in a repository; saving a workflow into a repository; marking a terminal "people only", or opening it again; keeping a link that was only seen in a terminal, or putting what an agent suggested in place of the owner's own words; making or removing the demo; reading how an agent is set up; asking an agent for a recap; the list of what changed while the owner was away; an agent's past conversations; deciding which terminals may message each other, and pausing or stopping a thread; retiring a saved step or bringing it back, and taking a newer version of one into a workflow; adding, removing or refreshing a library source, accepting an install or an update, and removing what was installed; approving a run that waits for a person, or sending it back; removing or discarding a working copy; accepting, declining, reordering or starting tasks, and changing how many run at once; writing or removing a rule; making, changing, switching, removing or running a schedule; opening a terminal in a window of the owner's own terminal application; making, changing, archiving or removing a project, and moving a canvas to another project; saying what is shared between projects; pairing another device with this server, and revoking one; accepting or declining a proposed color theme, and reading the theme files again; reading the owner's own stylesheet again; switching a plugin (the owner's own code in the page) on or off, reading the plugins again, and being sent a plugin's files.
+No command and no tool of yours does these, and none of them is missing by mistake: reading the documents that were handed in; removing a document that was handed in; making, listing or revoking credentials; reading the record of what credentials did; changing settings; stopping a program outside Aubergine; terminals that are not on a canvas; accepting, sending back or discarding a draft; accepting a workflow kept in a repository; saving a workflow into a repository; marking a terminal "people only", or opening it again; keeping a link that was only seen in a terminal, or putting what an agent suggested in place of the owner's own words; making or removing the demo; reading how an agent is set up; asking an agent for a recap; the list of what changed while the owner was away; an agent's past conversations; deciding which terminals may message each other, and pausing or stopping a thread; retiring a saved step or bringing it back, and taking a newer version of one into a workflow; adding, removing or refreshing a library source, accepting an install or an update, and removing what was installed; approving a run that waits for a person, or sending it back; removing or discarding a working copy; accepting, declining, reordering or starting tasks, and changing how many run at once; writing or removing a rule; making, changing, switching, removing or running a schedule; opening a terminal in a window of the owner's own terminal application; making, changing, archiving or removing a project, and moving a canvas to another project; saying what is shared between projects; pairing another device with this server, and revoking one; accepting or declining a proposed color theme, and reading the theme files again; reading the owner's own stylesheet again; switching a plugin (the owner's own code in the page) on or off, reading the plugins again, and being sent a plugin's files.
 
 (Needs an Aubergine terminal.)
 

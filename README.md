@@ -971,6 +971,24 @@ aubergine note --decision "Kept the old parser: the new one fails on nested list
 
 The palette searches both the summary and the log.
 
+### Documents
+
+A longer piece of writing that should be kept (a report, a plan, findings) is handed in as a **document**. An agent does it from inside its terminal, from a file, and the guide for agents tells it to:
+
+```sh
+aubergine doc add report.md --title "What the profiling found"
+```
+
+Without `--title` the document is called after the file; `-` reads standard input. Through the MCP server it is the tool `document_add`, and over the API `POST /v1/sessions/<id>/documents` (a token needs `notes:write`, the scope that adds to a note log).
+
+**Documents**, in the side panel's menu, lists the documents of every terminal of the project, the newest first: what each is called, which terminal it came from, and when. Pressing one opens it beside the panel, with **Copy text** and **Remove…**. The terminal's own log gets an entry saying that a document was handed in, with its title.
+
+- **A document is text.** It is shown as it was sent: no Markdown is drawn, no address is a link, and nothing in it is run. It is somebody else's text: an agent wrote it.
+- **It outlives its terminal.** Documents are kept in `documents/` in the data folder, one file each, and stay listed after their terminal was ended. They are not in the state file and not in a project file.
+- **Reading and removing are yours alone.** No API token and no terminal's own credential can list, read or remove a document, whatever its scopes; they can only hand one in. A terminal hands in from itself only.
+- **Limits.** A title is one line of at most 120 characters; a text at most 200,000 characters; 500 documents are kept, and one more is refused until you remove some.
+- **What it is not.** It is a copy of the file at the moment it was handed in: changing the file changes nothing here, and nothing is written back into a folder. Files an agent writes and does not hand in stay where it wrote them.
+
 ### What a terminal says about itself: links
 
 A terminal that runs an agent describes itself, so that many of them can be followed at a glance: a **name** after the work, a **summary**, and the **links** of the work (the ticket, the chat thread, the design, the document, the branch, the pull request). Three sources fill one record, and each item says where it came from:
@@ -1690,6 +1708,7 @@ aubergine inbox                inside a session: its unread messages, which are 
 aubergine reply <id> <text>    inside a session: answer a message it received
 aubergine note <text>          inside a session: add an entry to its note log
 aubergine note --decision <text>   the same, marked as a decision: what was chosen, and why
+aubergine doc add <file> [--title "…"]   inside a session: hand in a file as a document your owner keeps (- reads standard input)
 aubergine describe [--name "…"] [--summary "…"]
                                inside a session: name its terminal after the work and keep its summary true
 aubergine link add <address> [--label "…"] [--kind <kind>] | remove <address or label> | list

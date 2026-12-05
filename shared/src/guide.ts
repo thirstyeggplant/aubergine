@@ -50,6 +50,8 @@ export interface GuideReader {
 /** What stays with the owner, in the guide's words, for every action no token may do. */
 export const OWNERS_ALONE: Record<(typeof NEVER_BY_TOKEN)[number], string> = {
   'tokens.manage': 'making, listing or revoking credentials',
+  'documents.read': 'reading the documents that were handed in',
+  'documents.manage': 'removing a document that was handed in',
   'activity.read': 'reading the record of what credentials did',
   'settings.write': 'changing settings',
   'processes.signal': 'stopping a program outside Aubergine',
@@ -140,9 +142,9 @@ export const GUIDE: readonly GuideSection[] = [
     id: 'notes',
     title: 'Notes',
     parts: [
-      { needs: ['note.append'], text: ['Each terminal has a note log with times, which your owner reads. Add an entry when something is worth knowing later: a decision, a result, where you stopped. Plain text. Never put a secret in a note. Where you chose between ways of doing something, put --decision first and say what you chose and why: your owner reads the decisions of every terminal in one list.'] },
-      { needs: ['note.append'], inTerminal: true, text: ['    aubergine note "Tests pass on the branch. The migration is not written yet."'] },
-      { needs: ['note.append'], text: ['As a tool: note_add, with decision for a decision.'], tools: ['note_add'] },
+      { needs: ['note.append'], text: ['Each terminal has a note log with times, which your owner reads. Add an entry when something is worth knowing later: a decision, a result, where you stopped. Plain text. Never put a secret in a note. Where you chose between ways of doing something, put --decision first and say what you chose and why: your owner reads the decisions of every terminal in one list. A longer piece of writing your owner should keep (a report, a plan, findings) is handed in from a file as a document, and your owner reads the documents of every terminal in one list too. Never put a secret in one.'] },
+      { needs: ['note.append'], inTerminal: true, text: ['    aubergine note "Tests pass on the branch. The migration is not written yet."', '    aubergine doc add report.md --title "What the profiling found"'] },
+      { needs: ['note.append', 'document.add'], text: ['As a tool: note_add, with decision for a decision; document_add for a document.'], tools: ['note_add', 'document_add'] },
     ],
   },
   {

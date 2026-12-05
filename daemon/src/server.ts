@@ -133,6 +133,8 @@ import { REAL_CLOCK, Schedules, ownZone, type ScheduleClock } from './schedules'
 import { MemoryTaskArchive, type TaskArchive } from './task-archive';
 import { FetchRefusal, type LibraryFetcher } from './library/git';
 import type { MessageLog } from './message-log';
+import type { DocumentStore } from './document-store';
+import { Documents } from './documents';
 import { Workflows } from './workflows';
 
 export interface ServerOptions {
@@ -202,6 +204,8 @@ export interface ServerOptions {
   libraryBuiltin?: string;
   /** Where messages between sessions are kept. Left out, in memory only. */
   messageLog?: MessageLog;
+  /** Where documents handed in from terminals are kept. Left out, in memory only. */
+  documentStore?: DocumentStore;
   /** Reads an agent's past conversations. Left out, those routes answer that it is not available. */
   histories?: (sessions: Sessions) => Histories;
   /** Reads what is switched on for an agent. Left out, that route answers that it is not available. */
@@ -358,6 +362,8 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
   const messageSettings = (await options.settings()).messages;
   const messages = new Messages(hub, sessions, () => messageSettings, options.messageLog);
   await messages.load();
+  const documents = new Documents(sessions, options.documentStore);
+  await documents.load();
   const library = new Library(hub, sessions, workflows, drafts, {
     cacheDir: options.libraryCache ?? path.join(os.tmpdir(), 'aubergine-no-library-cache'),
     fetcher: options.libraryFetcher ?? NO_FETCHER,
@@ -1393,6 +1399,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     workflows,
     drafts,
     themeProposals,
+    documents,
     repositories,
     terminals,
     messages,

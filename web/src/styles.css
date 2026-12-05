@@ -3098,6 +3098,42 @@ tr[data-status='expired'] strong {
   padding: var(--space-1) var(--space-2) var(--space-2);
 }
 
+/* A document that was handed in, read in the drawer: where it came from, what can be done with it, then its text as text. */
+.document-read {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-4);
+  overflow-y: auto;
+}
+.document-facts {
+  margin: 0;
+  color: var(--text-muted);
+}
+.document-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.document-text {
+  margin: 0;
+  padding: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--font-body);
+  line-height: var(--leading);
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.runs-row[aria-current='true'] {
+  background: var(--surface-active);
+}
+
 /* The log of every terminal, in the side panel: the entries are the note's own; each begins with its terminal's name, which is pressed. */
 .log-section {
   display: flex;

@@ -26,7 +26,7 @@ import { loadOrCreateToken } from './token';
 const ZSH = ['/bin/zsh', '/usr/bin/zsh'].find((p) => existsSync(p));
 const COMMAND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'bin', 'aubergine.mjs');
 
-const OWN_WORK = ['workflow_status', 'workflow_done', 'workflow_blocked', 'workflow_goto', 'note_add', 'describe_self', 'link_add', 'links_read', 'link_remove', 'attention_set', 'draft_brief', 'draft_propose_element', 'draft_propose_workflow', 'themes_list', 'theme_propose', 'messages_inbox', 'message_reply', 'message_send', 'task_propose', 'ask_owner', 'queue_read', 'projects_list', 'repository_workflows', 'where_am_i'];
+const OWN_WORK = ['workflow_status', 'workflow_done', 'workflow_blocked', 'workflow_goto', 'note_add', 'document_add', 'describe_self', 'link_add', 'links_read', 'link_remove', 'attention_set', 'draft_brief', 'draft_propose_element', 'draft_propose_workflow', 'themes_list', 'theme_propose', 'messages_inbox', 'message_reply', 'message_send', 'task_propose', 'ask_owner', 'queue_read', 'projects_list', 'repository_workflows', 'where_am_i'];
 const READING = ['workflow_status', 'links_read', 'themes_list', 'queue_read', 'for_you_read', 'schedules_read', 'projects_list', 'board', 'library_list', 'library_show', 'repository_workflows', 'canvases_list', 'sessions_list', 'session_get', 'where_am_i', 'notes_read', 'workflows_list', 'runs_list', 'run_get'];
 const EVERYTHING = [
   'workflow_status',
@@ -34,6 +34,7 @@ const EVERYTHING = [
   'workflow_blocked',
   'workflow_goto',
   'note_add',
+  'document_add',
   'link_add',
   'links_read',
   'link_remove',
@@ -354,6 +355,8 @@ describe.runIf(ZSH)('aubergine mcp, through the protocol', () => {
       expect(where.text).toContain('works in the folder it was started in');
       expect(where.data).toMatchObject({ kind: 'full', folder: null, branch: null });
       await ok('note_add', { session: 'target', text: 'Found the cause.' });
+      await ok('document_add', { session: 'target', title: 'What was found', text: '# Findings\n\nThe cookie is set twice.' });
+      expect(hub.state.sessions.find((x) => x.name === 'target')?.noteLog.at(-1)).toMatchObject({ kind: 'event', text: 'Handed in a document: What was found' });
       // Links: added with the kind and label told from the address, read back quoted, and removed.
       const added = await ok('link_add', { session: 'target', url: 'https://acme.atlassian.net/browse/ABC-123' });
       expect(added.text).toBe('Added: Ticket, "ABC-123".');
