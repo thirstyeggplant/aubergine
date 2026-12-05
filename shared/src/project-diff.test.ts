@@ -280,7 +280,7 @@ describe('a comparison under its headings', () => {
   it('is the differences in their order, a canvas named in the heading of its terminals, each thing said by its name', () => {
     const comparison = diffProject(
       changed((raw) => {
-        (raw.canvases as Loose[])[0].name = 'Renamed';
+        (raw.canvases as Loose[])[0]!.name = 'Renamed';
       }),
       read(full()),
     );

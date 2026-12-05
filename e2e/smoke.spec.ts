@@ -2850,6 +2850,22 @@ test('what a terminal changed: a badge with the lines added and removed, a place
     await expect(badge).toHaveAttribute('data-pull-requests', '2');
     await expect(badge).toContainText('2 PRs');
     await expect(badge).toHaveAttribute('title', /on 2 branches · 2 pull requests/);
+    // In a browser tab of its own the terminal says the same in its head, and the same panel opens there.
+    const alone = await page.context().newPage();
+    try {
+      await alone.goto(`/t/${id}`);
+      const aloneBadge = alone.getByTestId('terminal-page-head').getByTestId('changes-badge');
+      await expect(aloneBadge).toContainText('2 PRs');
+      await aloneBadge.click();
+      const alonePanel = alone.getByTestId('changes-panel');
+      await expect(alonePanel.getByTestId('changes-place')).toHaveCount(2);
+      await alonePanel.getByTestId('changes-place').nth(1).getByTestId('changes-file').first().click();
+      await expect(alonePanel.getByTestId('difference-text')).toContainText('+docs');
+      await alone.keyboard.press('Escape');
+      await expect(alonePanel).toHaveCount(0);
+    } finally {
+      await alone.close();
+    }
     // Reading never moved the checkout: it is where the agent left it.
     expect(git('symbolic-ref', '--short', 'HEAD')).toBe('add-docs');
   } finally {

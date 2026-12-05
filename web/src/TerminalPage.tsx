@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { shownAddress, terminalOnCanvasHref } from './address';
+import { ChangesPanel } from './changes/ChangesPanel';
 import { FocusCanvases, FocusDetails, FocusNote } from './FocusColumns';
 import { setFocusColumns, useFocusColumns } from './focus-view';
 import { useApp } from './store';
@@ -19,7 +20,7 @@ const selectRows = createRowSelector();
  * terminal as its node on a canvas: one more viewer over its own socket, so both show it and either can type. Closing
  * the tab ends nothing. The two share one size, the size of the one typed into last (the runtime's `window-size latest`).
  * Beside it, when asked for, three columns: the canvases of its project, its details, its note. The terminal has the
- * room they leave.
+ * room they leave. What it changed (the badge in its head) opens here as it does on the canvas.
  */
 export function TerminalPage({ sessionId }: { sessionId: string }) {
   const session = useApp((s) => s.whole?.sessions.find((x) => x.id === sessionId) ?? null);
@@ -36,6 +37,12 @@ export function TerminalPage({ sessionId }: { sessionId: string }) {
   useEffect(() => {
     if (present) useApp.getState().focusSession(sessionId);
   }, [sessionId, present]);
+
+  // What it changed opens over the terminal; when that closes, the keyboard goes back to the terminal.
+  const viewingChanges = useApp((s) => s.viewingChanges !== null);
+  useEffect(() => {
+    if (present && !viewingChanges) useApp.getState().focusSession(sessionId);
+  }, [sessionId, present, viewingChanges]);
 
   // Its body is drawn in its own theme, as on the canvas; the head and the columns are the page's.
   const bodyTheme = useBodyTheme(sessionId);
@@ -120,6 +127,7 @@ export function TerminalPage({ sessionId }: { sessionId: string }) {
         </div>
         {columns.note && <FocusNote sessionId={sessionId} takeKeyboard={noteAsked} />}
       </div>
+      <ChangesPanel />
     </main>
   );
 }
