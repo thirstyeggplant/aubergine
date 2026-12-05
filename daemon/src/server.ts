@@ -233,6 +233,9 @@ export interface ServerOptions {
  */
 export const PAGE_POLICY = "frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:";
 
+/** What a file with a hash of its content in its name is sent with: kept for a year, never asked for again. */
+export const ASSET_CACHE = 'public, max-age=31536000, immutable';
+
 /** Where a request came in, worked out from its `Host` alone: under this computer's own name, or an outside address. */
 export type CameIn = 'here' | 'outside';
 
@@ -1682,7 +1685,18 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
   /* ---------- The web app ---------- */
 
   if (existsSync(options.webDist)) {
-    await app.register(fastifyStatic, { root: options.webDist, index: false });
+    // The page's own files. A file under `assets/` has a hash of its content in its name, so a browser may keep it
+    // for good and never ask again: the page, which names them, is the one thing asked for each time. Where the
+    // build wrote a file once more compressed, that one is sent to a browser that takes it.
+    const assetsDir = path.join(options.webDist, 'assets') + path.sep;
+    await app.register(fastifyStatic, {
+      root: options.webDist,
+      index: false,
+      preCompressed: true,
+      setHeaders: (answer, file) => {
+        if (file.startsWith(assetsDir)) void answer.header('cache-control', ASSET_CACHE);
+      },
+    });
     // The page is sent with the theme that is chosen already written on it, so that it is never drawn in the other
     // one first: light, dark or the system's, the color theme of each, and the colors set by hand over each. Only
     // those words of the settings are in it, each in a shape that needs no escaping (`pageAttributes`). Never kept
