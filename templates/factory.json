@@ -1,0 +1,192 @@
+{
+  "aubergine": "project",
+  "format": 1,
+  "template": true,
+  "name": "Factory",
+  "description": "Issues in, pull requests out, with you at the gates. An agent terminal that brings issues in as proposed tasks, a plain shell, the workflow “Issue to pull request” with two stops for you, the step “Review the change” for a second agent, a schedule that brings issues in every weekday morning, and a rule that notifies you when a task needs you. Give a task a new terminal of its own and it works in a working copy of its own. The agents need the repository's issue and pull request tool, signed in; the template brings none, and nothing is merged for you.",
+  "color": "green",
+  "places": [
+    {
+      "name": "main",
+      "hint": "your repository",
+      "default": true
+    }
+  ],
+  "canvases": [
+    {
+      "ref": "c1",
+      "name": "Line",
+      "color": "green",
+      "frames": [
+        {
+          "x": 20,
+          "y": 20,
+          "width": 1420,
+          "height": 500,
+          "label": "Intake",
+          "color": "none"
+        }
+      ],
+      "nodes": [
+        {
+          "x": 60,
+          "y": 80,
+          "width": 660,
+          "height": 400,
+          "color": "green",
+          "terminal": {
+            "ref": "t1",
+            "name": "intake",
+            "tags": [
+              "agent"
+            ],
+            "place": "main",
+            "agent": "claude-code",
+            "note": "Brings issues in as proposed tasks, on the schedule “Bring in issues”. It starts none: say yes to a task on Runs, give it the workflow “Issue to pull request” and a new terminal on this canvas."
+          }
+        },
+        {
+          "x": 760,
+          "y": 80,
+          "width": 660,
+          "height": 400,
+          "color": "none",
+          "terminal": {
+            "ref": "t2",
+            "name": "shell",
+            "place": "main",
+            "note": "Yours: look at a branch, run the checks yourself."
+          }
+        }
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "ref": "w1",
+      "shared": false,
+      "file": {
+        "aubergine": "workflow",
+        "format": 1,
+        "workflow": {
+          "name": "Issue to pull request",
+          "description": "For one issue, from reading it to a pull request someone can merge: plan, stop for a person's yes, build, check, open the pull request as a draft, stop for a person's look, hand over. The agent pushes and opens the pull request with its own tools; nothing is merged.",
+          "standing": "Work on this one issue only, on the branch you were started on. Do not merge anything and do not push to the main branch. When something is unclear or would be expensive to undo, report blocked and ask instead of guessing.",
+          "elements": [
+            {
+              "id": "plan",
+              "name": "Plan",
+              "instructions": "Read the issue: {{task}}\n\nIf it has an address, read it there too, with its comments, and add the address as a link of this terminal: aubergine link add <address>\n\nRead the code it touches. Write down in a few lines what you will change, what you will leave alone, and how anyone can see that it works. Name this terminal after the work. Change nothing yet.",
+              "doneWhen": "The plan is in your note: what changes, what does not, and how it will be shown to work. Nothing was changed."
+            },
+            {
+              "id": "agree-on-the-plan",
+              "kind": "approval",
+              "name": "Agree on the plan",
+              "ask": "Is this the right change for this issue, and is it small enough?",
+              "lookAt": "The note of \"Plan\": what changes, what does not, and how it will be shown to work."
+            },
+            {
+              "id": "build",
+              "name": "Build",
+              "instructions": "Make the change you planned, and nothing else.\n\nAdd or change tests so that they would fail without it. If you see other things worth fixing on the way, write them down for the note instead of changing them. Commit as you go, on this branch.",
+              "doneWhen": "The change is made and committed on its branch, with tests that would fail without it."
+            },
+            {
+              "id": "check",
+              "name": "Check",
+              "instructions": "Run the project's own checks, all of them, the way its own instructions say to.\n\nRead what they print; do not assume. Fix what fails and run them again. Then read your whole difference against the main branch once, as if someone else had written it. Say exactly which commands you ran and how each ended. If a check cannot be run here, say which and why.",
+              "doneWhen": "The note says which checks were run and that each passed, or names the ones that did not and why."
+            },
+            {
+              "id": "open-the-pull-request",
+              "name": "Open the pull request",
+              "instructions": "Push this branch and open a pull request for it, as a draft.\n\nIts description says what the change does and why, how it was checked, and what was left out; where the issue has an address, it names the issue. Add the pull request's address as a link of this terminal: aubergine link add <address>\n\nDo not merge it. If you cannot push or cannot open one, report blocked and say what was refused.",
+              "doneWhen": "A draft pull request is open for this branch, and its address is a link of this terminal."
+            },
+            {
+              "id": "your-look",
+              "kind": "approval",
+              "name": "Your look",
+              "ask": "Read the pull request. Approve to have it handed over, or send it back to Build with what to change.",
+              "lookAt": "The pull request among this terminal's links, the state of its checks there, and the note of \"Check\"."
+            },
+            {
+              "id": "hand-over",
+              "name": "Hand over",
+              "instructions": "Finish it for whoever merges.\n\nIf the person left a comment with their approval, do what it says first, and push. Mark the pull request as ready for review. Write a hand-over note: what was done, what was not, and anything the next person has to know. Do not merge.",
+              "doneWhen": "The pull request is ready for review, and the note says what was done and what was left."
+            }
+          ],
+          "inputs": [
+            {
+              "key": "task",
+              "label": "Issue",
+              "description": "The issue: its address, and what is asked.",
+              "required": true
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "elements": [
+    {
+      "ref": "e1",
+      "shared": false,
+      "element": {
+        "id": "bring-in-issues",
+        "name": "Bring in issues",
+        "instructions": "Propose a task for each open issue that is ready to be worked on: {{task}}\n\nWhat stands above says which issues: a label, a list, a milestone. If it names none, take the open issues of this repository that are assigned to nobody.\n\n1. See what is in the queue already: aubergine task list\n2. List the issues with the tool this repository uses for them. Read each one that has no task yet.\n3. For each, propose one task. Its title is the issue's title; its details begin with the issue's address on a line of its own, then say in a few lines what is asked:\n       aubergine task add \"<title>\" --details \"<address, then what is asked>\"\n\nPropose at most ten at a time, the oldest first. Do not propose an issue twice: one whose title is in the queue already is left alone. Do not start any of them, and do not change the issues. Your owner says yes to each.",
+        "doneWhen": "A list is handed in: one line for each issue proposed, with its address, then one line for each left out and why. An empty list if there was nothing to bring in.",
+        "produces": "checklist",
+        "needs": [
+          {
+            "kind": "other",
+            "name": "the repository's issue tool, signed in",
+            "note": "A command-line tool or a connection that can list and read this repository's issues."
+          }
+        ]
+      }
+    },
+    {
+      "ref": "e2",
+      "shared": false,
+      "element": {
+        "id": "review-the-change",
+        "name": "Review the change",
+        "instructions": "Read a change that someone else made, and say what you found: {{task}}\n\nRead the difference of this repository's branch against its main branch, every file. Look for what is wrong, what is missing a test, and what is not needed. Keep what must be fixed apart from what is a matter of taste. Run the tests around the change if you can, and say whether you did.\n\nYou are reading, not changing: do not edit, commit or push anything.",
+        "doneWhen": "A list is handed in: one line for each thing found, with where it is, what must be fixed first. An empty list if nothing was found.",
+        "produces": "checklist"
+      }
+    }
+  ],
+  "rules": [
+    {
+      "event": "task.needs-owner",
+      "action": {
+        "kind": "notify"
+      }
+    }
+  ],
+  "schedules": [
+    {
+      "name": "Bring in issues",
+      "time": "09:00",
+      "days": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri"
+      ],
+      "what": {
+        "element": "e1"
+      },
+      "where": {
+        "terminal": "t1"
+      },
+      "task": "the open issues with the label “ready”"
+    }
+  ]
+}

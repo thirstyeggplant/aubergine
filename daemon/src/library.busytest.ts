@@ -230,9 +230,12 @@ describe('what comes with the app', () => {
       ['hand-over', 'A step', 'available', null],
       ['check-for-drift', 'A step', 'available', null],
       ['describe-this-stack', 'A step', 'available', null],
+      ['bring-in-issues', 'A step', 'available', null],
+      ['review-the-change', 'A step', 'available', null],
       ['reproduce-fix-verify', 'A workflow', 'available', null],
       ['read-and-report', 'A workflow', 'available', null],
       ['plan-review-apply', 'A workflow', 'available', null],
+      ['issue-to-pull-request', 'A workflow', 'available', null],
     ]);
     for (const item of items) {
       const detail = await detailOf(source!.id, item.id);
@@ -910,7 +913,7 @@ describe('the commands', () => {
     const added = await library(['add', 'my-library', '--name', 'Mine']);
     expect(added.code).toBe(0);
     expect(added.out).toMatch(/^Mine {2}\(folder: .*my-library\)\n {2}2 items; last read /);
-    expect((await library(['sources'])).out).toMatch(/Comes with Aubergine {2}\(comes with Aubergine\)\n {2}9 items/);
+    expect((await library(['sources'])).out).toMatch(/Comes with Aubergine {2}\(comes with Aubergine\)\n {2}12 items/);
     const listed = (await library(['list'])).out;
     expect(listed).toMatch(/ship-a-change +a workflow, version 2, from "Mine": Ship a Change!\. Ships a change\.\n +not installed/);
     const shown = await library(['show', 'tidy-up']);

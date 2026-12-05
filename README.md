@@ -686,9 +686,10 @@ What reading a file in does **not** do:
 
 A file is other people's instructions for agents. The review is where you read them; nothing else checks them.
 
-**Templates** are the same file, marked as a template: **Save as template** on the Projects page keeps one (without the pinned notes) in `templates/` in the data folder, and **New project from a template…** in the switcher lists yours and the two that come with Aubergine:
+**Templates** are the same file, marked as a template: **Save as template** on the Projects page keeps one (without the pinned notes) in `templates/` in the data folder, and **New project from a template…** in the switcher lists yours and the three that come with Aubergine:
 
 - **Feature work**: one piece of work on one repository. Two agent terminals (one builds, one reviews), a plain shell, a workflow that stops for your approval before finishing, and a rule that notifies you when a task needs you.
+- **Factory**: issues in, pull requests out, with you at the gates. An agent terminal that brings issues in as proposed tasks (on a schedule, which arrives switched off), a plain shell, the workflow **Issue to pull request** (plan, your yes, build, check, a draft pull request, your look, hand over) and the step **Review the change** for a second agent. Say yes to a task, give it that workflow and a new terminal of its own, and it works in a working copy of its own. The agents push and open pull requests with their own tools and your access; Aubergine pushes and merges nothing. No real agent has gone through it yet.
 - **Morning list**: a list of what is open for you every weekday at 08:30. One agent terminal, the step that gathers the list, and its schedule. The agent there needs whatever connections your list comes from; the template brings none.
 
 A project from a template goes through the same review, and starts nothing either.
@@ -1806,7 +1807,7 @@ The **Library** (in the toolbar, or ⌘K, `Library…`) is a place to browse wor
 
 **Sources.** A source is a place with an index of items:
 
-- **Comes with Aubergine**: a small library inside the app (six steps and three workflows, written in plain language). It needs no network and is why Browse is not empty the first time. For infrastructure as code it brings a workflow, **Plan, review, apply** (say the change, make the plan with the repository's own tool, stop for your yes, apply exactly that plan, check), and two steps, **Check for drift** (read-only, made for a schedule) and **Describe this stack**. The approval is a checkpoint for you, not a lock: the agent runs with your cloud access, so give it a read-only profile for planning and drift. None of the three was run against a real cloud account.
+- **Comes with Aubergine**: a small library inside the app (eight steps and four workflows, written in plain language). It needs no network and is why Browse is not empty the first time. For infrastructure as code it brings a workflow, **Plan, review, apply** (say the change, make the plan with the repository's own tool, stop for your yes, apply exactly that plan, check), and two steps, **Check for drift** (read-only, made for a schedule) and **Describe this stack**. The approval is a checkpoint for you, not a lock: the agent runs with your cloud access, so give it a read-only profile for planning and drift. None of the three was run against a real cloud account. For work that comes from issues it brings the workflow **Issue to pull request** and the steps **Bring in issues** (made for a schedule: it proposes a task for each issue and starts none) and **Review the change**; the agent uses the repository's own issue and pull request tool with your access, and none of these was run with a real agent.
 - **A folder** on this computer.
 - **A Git repository**, by its address: `https://…`, `ssh://…`, `user@host:path` or `file://…`.
 

@@ -758,6 +758,8 @@ Skills Aubergine keeps: `agent-skills/` in the data folder as one plugin of the 
 
 Back and forward: the commands `terminal.back` and `terminal.forward` (`,` and `.` while no terminal has the keyboard) over the terminals this page was at (`web/src/visited.ts`). No state, no route, no setting. Run in Chromium only. Not built: a chord that works from inside a terminal (nothing free is known; the palette runs both), the history kept across a reload, back and forward in the focus view.
 
+A factory, the first step (content only): the workflow Issue to pull request and the saved steps Bring in issues and Review the change in `library/`, and the project template Factory in `templates/` (an intake terminal, a shell, that workflow, both steps, a schedule that arrives off, a rule that notifies). The agent pushes and opens the pull request with its own tools; Aubergine pushes and merges nothing. No real agent has gone through any of it.
+
 Not built yet: Linux tested outside containers, measured key tables for Safari, Firefox, Linux and Windows, publishing the client as a package, moving the remaining `/api/v1` routes onto `/v1`, the workflow library, the board of runs, approvals, branches, a pool of agents, a list of past runs in the browser, waiting for output, changing a token's reach, SQLite, an HTTP transport for the MCP server, presets, a finder agent, recording, bash or fish integration.
 
 ## Working in this repo

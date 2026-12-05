@@ -1,0 +1,17 @@
+{
+  "aubergine": "element",
+  "format": 1,
+  "element": {
+    "name": "Bring in issues",
+    "instructions": "Propose a task for each open issue that is ready to be worked on: {{task}}\n\nWhat stands above says which issues: a label, a list, a milestone. If it names none, take the open issues of this repository that are assigned to nobody.\n\n1. See what is in the queue already: aubergine task list\n2. List the issues with the tool this repository uses for them. Read each one that has no task yet.\n3. For each, propose one task. Its title is the issue's title; its details begin with the issue's address on a line of its own, then say in a few lines what is asked:\n       aubergine task add \"<title>\" --details \"<address, then what is asked>\"\n\nPropose at most ten at a time, the oldest first. Do not propose an issue twice: one whose title is in the queue already is left alone. Do not start any of them, and do not change the issues. Your owner says yes to each.",
+    "doneWhen": "A list is handed in: one line for each issue proposed, with its address, then one line for each left out and why. An empty list if there was nothing to bring in.",
+    "produces": "checklist",
+    "needs": [
+      {
+        "kind": "other",
+        "name": "the repository's issue tool, signed in",
+        "note": "A command-line tool or a connection that can list and read this repository's issues."
+      }
+    ]
+  }
+}
