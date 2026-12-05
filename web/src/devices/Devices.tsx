@@ -19,6 +19,8 @@ export function DevicesPart() {
   const devices = useApp((s) => s.whole?.devices ?? NO_DEVICES);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [revoking, setRevoking] = useState<string | null>(null);
+  // Writing again who one device is for: the row's own field, nothing kept beyond it.
+  const [naming, setNaming] = useState<{ id: string; text: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const now = Date.now();
@@ -45,6 +47,22 @@ export function DevicesPart() {
       if (device.id === currentId && useApp.getState().server !== null) return revokedHere();
       // This browser was the device: it is signed out, and the page asks for a code.
       if (device.id === currentId) useApp.setState({ phase: 'unauthorized', panel: null, addingDevice: false });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const named = naming !== null && (naming.text.trim() === '' || PersonName.safeParse(naming.text.trim()).success);
+  const saveName = async (): Promise<void> => {
+    if (naming === null || !named) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const { device: after } = await api.setDevicePerson(naming.id, naming.text.trim() === '' ? null : naming.text.trim());
+      useApp.getState().apply({ type: 'device.person', deviceId: after.id, person: after.person });
+      setNaming(null);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -79,7 +97,45 @@ export function DevicesPart() {
                     <span className="ui-meta">{[...(words.thisDevice ? ['This device'] : []), ...words.known].join(' · ')}</span>
                   </div>
                   {words.chip && <Badge>{words.chip}</Badge>}
+                  {active && naming?.id === device.id && (
+                    <form
+                      className="device-confirm"
+                      data-testid="device-for-form"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void saveName();
+                      }}
+                    >
+                      <input
+                        className="ui-field"
+                        autoFocus
+                        value={naming.text}
+                        placeholder="Nobody is named"
+                        maxLength={80}
+                        aria-label={`Who ${device.name} is for`}
+                        onChange={(e) => setNaming({ id: device.id, text: e.target.value })}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Escape') return;
+                          e.stopPropagation();
+                          setNaming(null);
+                        }}
+                        data-testid="device-for-field"
+                      />
+                      <Button type="submit" busy={busy} disabled={!named} data-testid="device-for-save">
+                        Save
+                      </Button>
+                      <Button kind="quiet" onClick={() => setNaming(null)}>
+                        Cancel
+                      </Button>
+                    </form>
+                  )}
+                  {active && naming?.id !== device.id && revoking !== device.id && (
+                    <Button kind="quiet" onClick={() => setNaming({ id: device.id, text: device.person ?? '' })} aria-label={`Who ${device.name} is for`} data-testid="device-for">
+                      For…
+                    </Button>
+                  )}
                   {active &&
+                    naming?.id !== device.id &&
                     (revoking === device.id ? (
                       <span className="device-confirm" data-testid="device-confirm">
                         <span>{words.thisDevice ? 'This browser is signed out at once.' : 'It is signed out at once.'}</span>
