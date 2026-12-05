@@ -1,4 +1,4 @@
-import { needsUser, sortedCanvases, type AppState, type Canvas, type Layout, type Run, type Session } from '@aubergine/shared';
+import { needsUser, sortedCanvases, type AppState, type Canvas, type Run, type Session } from '@aubergine/shared';
 import { SCOPE_FILTER, TAG_FILTER, TEXT_FILTER, filterById, type FilterContext } from './list-filters';
 import { listGroups } from './terminal-list';
 import { groupFoldId, shownGroupColor } from './groups';
@@ -93,7 +93,7 @@ export interface Row {
   /** The terminal's own color: of its node, or of the place it was parked from; `none` when it has none. */
   color: string;
   state: RowState;
-  /** Its place in the natural order: canvases in tab order, each in reading order, parked last. */
+  /** Its place in the natural order: canvases in tab order, each as arranged by hand and else in reading order, parked last. */
   index: number;
 }
 
@@ -103,16 +103,16 @@ interface Placement {
   color: string;
 }
 
-const placements = new WeakMap<Layout, Placement[]>();
+const placements = new WeakMap<Canvas, Placement[]>();
 
-/** The sessions of a canvas in reading order, each with its frame. Worked out once per layout. */
-function placementsOf(layout: Layout): Placement[] {
-  let known = placements.get(layout);
+/** The sessions of a canvas in the list's order (by hand first, then reading order), each with its frame. Worked out once per canvas as it stands. */
+function placementsOf(canvas: Canvas): Placement[] {
+  let known = placements.get(canvas);
   if (!known) {
-    known = listGroups(layout).flatMap((group) =>
+    known = listGroups(canvas.layout, canvas.terminalOrder).flatMap((group) =>
       group.nodes.map((node) => ({ sessionId: node.sessionId, frame: group.frame ? { id: group.frame.id, label: group.frame.label || 'Frame' } : null, color: node.color })),
     );
-    placements.set(layout, known);
+    placements.set(canvas, known);
   }
   return known;
 }
@@ -175,7 +175,7 @@ export function createRowSelector(): (app: AppState) => Row[] {
       rows.push(row);
     };
     for (const canvas of sortedCanvases(app)) {
-      for (const placement of placementsOf(canvas.layout)) {
+      for (const placement of placementsOf(canvas)) {
         const session = sessions.get(placement.sessionId);
         if (session) add(session, canvas, placement.frame, placement.color);
       }

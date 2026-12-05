@@ -332,6 +332,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
     name: string;
     color: ("none" | "red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string;
     order: number;
+    terminalOrder: string[];
     labels: {
       [key: string]: string;
     };
@@ -382,6 +383,7 @@ An API token needs the scope `canvases:write`.
   name: string;
   color: ("none" | "red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string;
   order: number;
+  terminalOrder: string[];
   labels: {
     [key: string]: string;
   };
@@ -440,6 +442,7 @@ An API token needs the scope `read`.
   name: string;
   color: ("none" | "red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string;
   order: number;
+  terminalOrder: string[];
   labels: {
     [key: string]: string;
   };
@@ -496,7 +499,8 @@ An API token needs the scope `canvases:write`.
 |---|---|---|---|
 | `name` | `string` | no |  |
 | `color` | `("none" \| "red" \| "orange" \| "yellow" \| "lime" \| "green" \| "teal" \|…` | no |  |
-| `order` | `number` | no |  |
+| `order` | `number` | no | Its place among the tabs; lower comes first. |
+| `terminalOrder` | `string[]` | no | Its terminals in the order the list shows them. One left out follows these, in reading order; an empty list is reading order again. |
 | `labels` | `{ [key: string]: string; }` | no |  |
 
 **Answer** `200`:
@@ -508,6 +512,7 @@ An API token needs the scope `canvases:write`.
   name: string;
   color: ("none" | "red" | "orange" | "yellow" | "lime" | "green" | "teal" | "cyan" | "blue" | "indigo" | "purple" | "pink" | "brown" | "gray") | string;
   order: number;
+  terminalOrder: string[];
   labels: {
     [key: string]: string;
   };
