@@ -41,7 +41,7 @@ export function ParkedList() {
 
   // Showing a parked session restores it onto the canvas being looked at.
   const restore = (sessionId: string): void => {
-    useApp.getState().showSession(sessionId);
+    useApp.getState().goToTerminal(sessionId);
     if (parked.length === 1) setOpen(false);
   };
 

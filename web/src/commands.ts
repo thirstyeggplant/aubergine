@@ -284,7 +284,7 @@ const focusCommands = DIRECTIONS.map((direction): Command => ({
   available: hasTerminals,
   run: (state) => {
     const id = nextTo(state, direction);
-    if (id) state.showSession(id);
+    if (id) state.goToTerminal(id);
   },
 }));
 
@@ -652,7 +652,7 @@ export const COMMANDS: readonly Command[] = [
     group: 'Terminals',
     available: (state) => onCanvas(state, state.selected) && state.focus === null,
     run: (state) => {
-      if (state.selected) state.showSession(state.selected);
+      if (state.selected) state.goToTerminal(state.selected);
     },
   },
   {
@@ -698,7 +698,7 @@ export const COMMANDS: readonly Command[] = [
       const all = parked(state);
       const recent = [...state.parkedHere].reverse().find((id) => all.some((s) => s.id === id));
       const id = recent ?? all.at(-1)?.id;
-      if (id) state.showSession(id);
+      if (id) state.goToTerminal(id);
     },
   },
   {
@@ -845,7 +845,7 @@ export const COMMANDS: readonly Command[] = [
     available: (state) => rankedOf(state.app?.sessions ?? []).some((session) => session.state === 'open'),
     run: (state) => {
       const first = rankedOf(state.app?.sessions ?? []).find((session) => session.state === 'open');
-      if (first) state.showSession(first.id);
+      if (first) state.goToTerminal(first.id);
     },
   },
   {
@@ -865,7 +865,7 @@ export const COMMANDS: readonly Command[] = [
     run: (state) => {
       // In whichever project it is: the page goes there.
       const next = nextWaiting(state.whole?.sessions ?? [], state.focus?.sessionId ?? null, state.whole?.runs ?? []);
-      if (next) state.showSession(next.id);
+      if (next) state.goToTerminal(next.id);
     },
   },
   {

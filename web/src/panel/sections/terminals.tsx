@@ -11,6 +11,7 @@ import { arrangeTerminals } from '../../arrange';
 import { orderAfterDrop } from '../../terminal-list';
 import { hint } from '../../shortcuts';
 import { atThisComputer, currentCanvas, useApp, useWatching } from '../../store';
+import { useNarrowPage } from '../../narrow';
 import {
   DOT_WORD,
   LAYOUTS,
@@ -76,7 +77,7 @@ function TerminalsRail() {
         const word = tone === 'hollow' ? 'ended' : DOT_WORD[tone];
         return (
           <span role="listitem" key={row.session.id}>
-            <button type="button" className="rail-dot" aria-label={`${row.session.name}: ${word}`} title={`${row.session.name}: ${word}`} onClick={() => useApp.getState().showSession(row.session.id)} data-testid="rail-dot" data-session={row.session.id}>
+            <button type="button" className="rail-dot" aria-label={`${row.session.name}: ${word}`} title={`${row.session.name}: ${word}`} onClick={() => useApp.getState().goToTerminal(row.session.id)} data-testid="rail-dot" data-session={row.session.id}>
               <StateDot tone={tone} word={word} title={undefined} aria-hidden="true" />
             </button>
           </span>
@@ -189,7 +190,7 @@ function TerminalsSection() {
 
   const go = (sessionId: string): void => {
     setMenu(null);
-    useApp.getState().showSession(sessionId);
+    useApp.getState().goToTerminal(sessionId);
   };
 
   /** Runs a command on a row's terminal: it becomes the selected one first. */
@@ -271,7 +272,10 @@ function TerminalsSection() {
         remove: { everyProject: false, filters: [...view.filters.filter((id) => id !== SCOPE_FILTER), SCOPE_FILTER] },
       };
   // What is on beyond the default (this canvas, nothing else): counted on Filter, and what Clear takes away.
-  const chips = [...filterChips(view).filter((chip) => chip.key !== SCOPE_FILTER), ...(scoped ? [] : [scopeChip])];
+  // At a phone's width every canvas of the project is the default: there are no canvas tabs to choose by there.
+  const narrow = useNarrowPage();
+  const usual = scoped || (narrow && !view.everyProject);
+  const chips = [...filterChips(view).filter((chip) => chip.key !== SCOPE_FILTER), ...(usual ? [] : [scopeChip])];
   const laidOut = view.grouping !== 'canvas' || view.density === 'compact';
   const chosen = chips.length + (laidOut ? 1 : 0);
   const [moreAsked, setMoreAsked] = useState(false);
@@ -405,7 +409,7 @@ function TerminalsSection() {
             </span>
           )}
           {chips.length > 0 && (
-            <button type="button" className="list-clear" title="Back to the terminals of this canvas, all of them" onClick={() => setView({ filters: [SCOPE_FILTER], text: '', tags: [], everyProject: false })} data-testid="list-clear">
+            <button type="button" className="list-clear" title="Back to the terminals of this canvas, all of them" onClick={() => setView({ filters: narrow ? [] : [SCOPE_FILTER], text: '', tags: [], everyProject: false })} data-testid="list-clear">
               Clear
             </button>
           )}

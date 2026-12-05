@@ -955,7 +955,7 @@ How it works: a terminal starts zsh with `ZDOTDIR` pointing at a small folder in
 
 ### On a phone
 
-A window narrower than 640px is laid out as one column, so the page can be used from a phone you paired. The side panel lies over the canvas at the whole width, a terminal's details over the panel, and in a terminal's own tab each of its columns over the terminal, one at a time; the top bar is two rows; the columns of Runs stand one under another. Nothing scrolls sideways but what has more columns than fit (By step, a row of canvas tabs). Going to a terminal from the list folds the panel, since it lay over the canvas. The canvas itself is as at a desk: a terminal is wider than the window and you pan. This was measured in Chromium at a phone's size only: no real phone, no touch and no Safari were tried, and a field may make a phone's browser zoom when it is typed into.
+A window narrower than 640px is laid out for a phone you paired, as two screens. The first is the list of terminals of every canvas, at the whole width, under a top bar of one row: the project, **For you**, and **Menu** (Terminals, Runs, Workflows, Library, Settings, Help). Press a terminal and it opens by itself in the same tab: **‹ Terminals** leads back, **Details** and **Note** open over it, and under it are what it asks when it waits, a row of the keys a phone's keyboard lacks (Esc, Tab, Ctrl+C, the up and down arrows, Enter) and a line to type, sent with Enter after it. That is enough to answer an agent's question or stop it from where you are; the terminal still takes the phone's own keyboard when it is tapped. The canvas is not shown at that width. Measured in Chromium at 390×844 only: no real phone, no touch, no Safari.
 
 ### Agents: who is waiting for you?
 

@@ -100,7 +100,7 @@ export function DetailsHead({ id, onClose }: { id: string; onClose: () => void }
       </h2>
       <span className="details-head-actions">
         {/* Shows the terminal and makes it the selected one. The details stay open. */}
-        <button type="button" className="primary" onClick={() => useApp.getState().showSession(id)} title={parked ? 'Brings it back onto this canvas and goes to it' : 'Shows the terminal on its canvas and selects it'} data-testid="details-go">
+        <button type="button" className="primary" onClick={() => useApp.getState().goToTerminal(id)} title={parked ? 'Brings it back onto this canvas and goes to it' : 'Shows the terminal on its canvas and selects it'} data-testid="details-go">
           Go to terminal
         </button>
         {/* Its state in words stands with the buttons, so that the name has its line to itself. */}
@@ -135,7 +135,7 @@ export function DetailsHead({ id, onClose }: { id: string; onClose: () => void }
  */
 function Asks({ waiting, onMessages, standalone }: { waiting: WaitingSession; onMessages: () => void; standalone: boolean }) {
   const { session: found, run, why } = waiting;
-  const go = (): void => (standalone ? useApp.getState().focusSession(found.id) : useApp.getState().showSession(found.id));
+  const go = (): void => (standalone ? useApp.getState().focusSession(found.id) : useApp.getState().goToTerminal(found.id));
   const said = found.attention.message;
   // How to answer is said to whoever can: a watcher reads what is asked, and no more.
   const watching = useWatching();

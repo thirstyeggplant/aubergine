@@ -9537,7 +9537,7 @@ test('documents: what an agent hands in from its terminal is listed in the side 
   await page.request.delete(`/v1/sessions/${sessionId}`, { headers: { origin } });
 });
 
-test("a phone's width: nothing is wider than the window on the sign-in card, the canvas page, the side panel, a terminal's details, the focus view and the pages, each opens over the last, and what is pressed is inside the window", async ({ page, browser }) => {
+test("a phone's width: nothing is wider than the window on the sign-in card, the list of terminals, a terminal's details, the pages and the focus view with its keys, each opens over the last, and what is pressed is inside the window", async ({ page, browser }) => {
   const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
   await page.goto(`/auth?token=${token}`);
   await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
@@ -9575,31 +9575,33 @@ test("a phone's width: nothing is wider than the window on the sign-in card, the
     await inside(asked.getByTestId('message-card'), 'the sign-in card');
     await inside(asked.getByRole('button', { name: 'Sign in' }), 'Sign in');
 
-    // 2. A browser that is signed in and remembers nothing: the panel is its rail, and the canvases are one list over the canvas, not a column beside it.
+    // 2. A browser that is signed in and remembers nothing: the list of terminals is the screen, under a top bar of one row.
     await context.addInitScript(() => localStorage.setItem('aubergine.tour', JSON.stringify({ status: 'dismissed', stepId: null })));
     const small = await context.newPage();
     await small.goto(`/auth?token=${token}`);
     await small.goto(`/c/${demo.canvasId}`);
     const panel = small.getByTestId('side-panel');
-    await expect(panel).toHaveClass(/collapsed/);
-    await expect(small.getByTestId('tabbar')).toHaveAttribute('data-view', 'list');
-    await expect(small.getByTestId('terminal-node')).toHaveCount(4);
-    await fits(small, 'the canvas page');
-    for (const id of ['toolbar-canvas', 'toolbar-library', 'toolbar-workflows', 'toolbar-runs', 'for-you', 'toolbar-settings', 'toolbar-help']) await inside(small.getByTestId(id), id);
-    await inside(small.getByTestId('project-switcher'), 'the project');
+    await expect(panel).not.toHaveClass(/collapsed/);
+    const rows = small.getByTestId('list-row');
+    await expect(rows.first()).toBeVisible();
+    await fits(small, 'the list of terminals');
+    expect(await across(panel)).toEqual({ left: 0, width: 390 });
+    // The top bar: the project, what needs the owner and one menu, on one row; the places are the menu's lines.
+    const tops = await small.getByTestId('appbar').evaluate((bar) => [...bar.querySelectorAll('button')].filter((one) => one.getClientRects().length > 0).map((one) => Math.round(one.getBoundingClientRect().top + one.getBoundingClientRect().height / 2)));
+    expect(tops.length).toBeGreaterThanOrEqual(3);
+    expect(Math.max(...tops) - Math.min(...tops), 'the top bar is one row').toBeLessThanOrEqual(2);
+    for (const id of ['project-switcher', 'for-you', 'appbar-menu']) await inside(small.getByTestId(id), id);
+    await expect(small.getByTestId('panel-fold')).toBeHidden();
+    await small.getByTestId('appbar-menu').click();
+    await inside(small.getByTestId('appbar-menu-list'), "the top bar's menu");
+    for (const id of ['toolbar-canvas', 'toolbar-runs', 'toolbar-workflows', 'toolbar-library', 'toolbar-settings', 'toolbar-help']) await inside(small.getByTestId(id), id);
+    await small.keyboard.press('Escape');
     // The project's menu is placed against the window and is inside it.
     await small.getByTestId('project-switcher').click();
     await inside(small.getByTestId('project-menu'), "the project's menu");
     await small.keyboard.press('Escape');
 
-    // 3. The open panel takes the whole width, over the canvas; the handle that folds it and New terminal are inside it.
-    await small.getByTestId('panel-fold').click();
-    await expect(panel).not.toHaveClass(/collapsed/);
-    const rows = small.getByTestId('list-row');
-    await expect(rows.first()).toBeVisible();
-    await fits(small, 'the side panel');
-    expect(await across(panel)).toEqual({ left: 0, width: 390 });
-    await inside(small.getByTestId('panel-fold'), 'the handle that folds the panel');
+    // 3. New terminal and the panel's own menu are inside the window.
     await inside(small.getByTestId('toolbar-new-terminal'), 'New terminal');
     await inside(small.getByTestId('panel-switcher'), "the panel's head");
     await small.getByTestId('panel-switcher').click();
@@ -9621,28 +9623,25 @@ test("a phone's width: nothing is wider than the window on the sign-in card, the
     await fits(small, 'the details');
     expect(await across(drawer)).toEqual({ left: 0, width: 390 });
     await inside(drawer.getByTestId('details-close'), 'the way out of the details');
-    await inside(drawer.getByTestId('details-go'), 'Go to terminal');
     await drawer.getByTestId('details-close').click();
     await expect(drawer).toHaveCount(0);
     await inside(small.getByTestId('toolbar-new-terminal'), 'New terminal, back in the panel');
 
-    // 5. Going to a terminal folds the panel, which lay over the canvas: the terminal is what is seen.
-    // (Pressed on its name: the words of its second line are pressed for things of their own.)
-    await row.locator('.list-name').click();
-    await expect(panel).toHaveClass(/collapsed/);
-    await expect(small.locator(`[data-testid="terminal-node"][data-session="${waiting}"]`)).toBeInViewport();
-    await fits(small, 'the canvas, gone to a terminal');
-
-    // 6. The pages: one column each, their heads as tall as what they hold.
+    // 5. The pages: one column each, a head of the name and its buttons, reached from the menu.
+    const place = async (id: string): Promise<void> => {
+      await small.getByTestId('appbar-menu').click();
+      await small.getByTestId(id).click();
+    };
     for (const name of ['runs', 'workflows', 'library'] as const) {
-      await small.getByTestId(`toolbar-${name}`).click();
+      await place(`toolbar-${name}`);
       const shown = small.locator(`.ui-page[data-page="${name}"]`);
       await expect(shown).toBeVisible();
       await fits(small, name);
       await inside(shown.locator('h1'), `the name of ${name}`);
+      await expect(shown.getByTestId('page-flow')).toBeHidden();
       for (const control of await shown.locator('.ui-page-head button:visible').all()) await inside(control, `a control in the head of ${name}`);
     }
-    await small.getByTestId('toolbar-runs').click();
+    await place('toolbar-runs');
     // The four columns of Runs stand one under another.
     const lanes = await small.locator('.runs-lane').evaluateAll((all) => all.map((lane) => Math.round(lane.getBoundingClientRect().left)));
     expect(lanes.length).toBe(4);
@@ -9650,8 +9649,8 @@ test("a phone's width: nothing is wider than the window on the sign-in card, the
     await small.getByTestId('runs-tab-workflow').click();
     await fits(small, 'Runs by step');
 
-    // 7. A dialog is inside the window, with its way out.
-    await small.getByTestId('toolbar-settings').click();
+    // 6. A dialog is inside the window, with its way out.
+    await place('toolbar-settings');
     const settings = small.getByTestId('settings-dialog');
     await expect(settings).toBeVisible();
     await fits(small, 'Settings');
@@ -9659,29 +9658,52 @@ test("a phone's width: nothing is wider than the window on the sign-in card, the
     expect((await across(settings)).left).toBeGreaterThan(0);
     await small.getByTestId('settings-close').click();
 
-    // 8. The focus view: its head is inside the window, and each column takes the whole width over the terminal, one at a time.
-    await small.goto(`/t/${waiting}`);
+    // 7. Terminals in the menu leads back to the list, and a terminal that is pressed opens by itself, in this tab.
+    // (Pressed on its name: the words of its second line are pressed for things of their own.)
+    await place('toolbar-canvas');
+    await expect(rows.first()).toBeVisible();
+    await row.locator('.list-name').click();
+    await expect(small).toHaveURL(new RegExp(`/t/${waiting}$`));
     await expect(small.getByTestId('terminal-page')).toBeVisible();
     await expect(small.getByTestId('terminal')).toHaveAttribute('data-link', 'open');
     await fits(small, 'the focus view');
-    const toggles = ['focus-canvases-toggle', 'focus-details-toggle', 'focus-note-toggle'];
-    for (const id of [...toggles, 'terminal-page-canvas']) await inside(small.getByTestId(id), id);
+
+    // 8. Its head is one row: the way back, the name, Details and Note. Each of the two takes the whole width over the terminal, one at a time.
+    const toggles = ['focus-details-toggle', 'focus-note-toggle'];
+    for (const id of [...toggles, 'terminal-page-list']) await inside(small.getByTestId(id), id);
+    await expect(small.getByTestId('focus-canvases-toggle')).toHaveCount(0);
     await inside(small.getByTestId('terminal-page-name'), "the terminal's name");
-    expect((await across(small.getByTestId('terminal-page-name'))).width).toBeGreaterThan(100);
-    const columns = { canvases: 'focus-canvases', details: 'focus-details', note: 'focus-note' } as const;
+    const heads = await Promise.all(['terminal-page-list', 'terminal-page-name', ...toggles].map((id) => small.getByTestId(id).evaluate((el) => Math.round(el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2))));
+    expect(Math.max(...heads) - Math.min(...heads), "the focus view's head is one row").toBeLessThanOrEqual(2);
+    const columns = { details: 'focus-details', note: 'focus-note' } as const;
     for (const [column, testid] of Object.entries(columns)) {
       await small.getByTestId(`focus-${column}-toggle`).click();
       const open = small.getByTestId(testid);
       await expect(open).toBeVisible();
       await fits(small, `the focus view's ${column}`);
       expect(await across(open), column).toEqual({ left: 0, width: 390 });
-      // The others are closed: the one asked for is the one seen.
       for (const other of Object.values(columns)) if (other !== testid) await expect(small.getByTestId(other)).toHaveCount(0);
       for (const id of toggles) await inside(small.getByTestId(id), id);
     }
     await small.getByTestId('focus-note-toggle').click();
     await expect(small.getByTestId('focus-note')).toHaveCount(0);
     await inside(small.getByTestId('terminal-page-body'), 'the terminal');
+
+    // 9. Under the terminal: the keys a phone lacks in one row, and a line that is typed with Enter after it.
+    const keys = small.getByTestId('phone-keys');
+    await inside(keys, 'the keys under the terminal');
+    for (const key of ['Escape', 'Tab', 'Ctrl+C', 'Up', 'Down', 'Enter']) await inside(small.getByTestId(`phone-key-${key}`), key);
+    const typed = small.waitForResponse((answer) => answer.url().endsWith(`/v1/sessions/${waiting}/input`) && answer.request().method() === 'POST');
+    await small.getByTestId('phone-line-text').fill('echo from-a-phone');
+    await small.getByTestId('phone-line-send').click();
+    expect((await typed).status()).toBe(200);
+    await expect(small.getByTestId('phone-line-text')).toHaveValue('');
+    await fits(small, 'the focus view with its keys');
+
+    // 10. The way back leads to the list.
+    await small.getByTestId('terminal-page-list').click();
+    await expect(small.getByTestId('side-panel')).toBeVisible();
+    await expect(rows.first()).toBeVisible();
   } finally {
     await context.close();
     await stranger.close();

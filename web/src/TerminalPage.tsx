@@ -3,7 +3,8 @@ import { shownAddress, terminalOnCanvasHref } from './address';
 import { ChangesPanel } from './changes/ChangesPanel';
 import { FocusCanvases, FocusDetails, FocusNote } from './FocusColumns';
 import { setFocusColumns, useFocusColumns } from './focus-view';
-import { narrowPage } from './narrow';
+import { narrowPage, useNarrowPage } from './narrow';
+import { PhoneKeys } from './PhoneKeys';
 import { useApp } from './store';
 import { TerminalView } from './TerminalView';
 import { TitleSays } from './templates/TemplateSays';
@@ -48,6 +49,7 @@ export function TerminalPage({ sessionId }: { sessionId: string }) {
   // Its body is drawn in its own theme, as on the canvas; the head and the columns are the page's.
   const bodyTheme = useBodyTheme(sessionId);
   const columns = useFocusColumns();
+  const narrow = useNarrowPage();
   // The note takes the keyboard when it was just asked for, not when it was simply remembered open.
   const [noteAsked, setNoteAsked] = useState(false);
   const toggle = (column: 'canvases' | 'details' | 'note'): void => {
@@ -79,16 +81,23 @@ export function TerminalPage({ sessionId }: { sessionId: string }) {
         <span className="brand" data-testid="brand">
           Aubergine
         </span>
-        <Button
-          kind="quiet"
-          className="terminal-page-toggle"
-          aria-expanded={columns.canvases}
-          title={columns.canvases ? 'Hide the canvases of this project' : 'Show the canvases of this project'}
-          onClick={() => toggle('canvases')}
-          data-testid="focus-canvases-toggle"
-        >
-          Canvases
-        </Button>
+        {narrow ? (
+          // At a phone's width the head is one row, and begins with the way back to the list this terminal was pressed in.
+          <Button kind="quiet" className="terminal-page-back" aria-label="Back to the list of terminals" title="Back to the list of terminals. The terminal goes on." onClick={() => location.assign(shownAddress('/'))} data-testid="terminal-page-list">
+            ‹ Terminals
+          </Button>
+        ) : (
+          <Button
+            kind="quiet"
+            className="terminal-page-toggle"
+            aria-expanded={columns.canvases}
+            title={columns.canvases ? 'Hide the canvases of this project' : 'Show the canvases of this project'}
+            onClick={() => toggle('canvases')}
+            data-testid="focus-canvases-toggle"
+          >
+            Canvases
+          </Button>
+        )}
         <StateDot tone={tone} word={DOT_WORD[tone]} />
         <h1 className="terminal-page-name" data-testid="terminal-page-name">
           {session.name}
@@ -104,19 +113,21 @@ export function TerminalPage({ sessionId }: { sessionId: string }) {
           <Button kind="quiet" className="terminal-page-toggle" aria-pressed={columns.note} title={columns.note ? 'Hide the note' : 'Show the note of this terminal'} onClick={() => toggle('note')} data-testid="focus-note-toggle">
             Note
           </Button>
-          <Button
-            kind="quiet"
-            className="terminal-page-back"
-            title="Open the canvas this terminal is on, with this terminal in view. This tab is left; the terminal goes on."
-            onClick={() => location.assign(terminalOnCanvasHref(sessionId))}
-            data-testid="terminal-page-canvas"
-          >
-            Show on its canvas
-          </Button>
+          {!narrow && (
+            <Button
+              kind="quiet"
+              className="terminal-page-back"
+              title="Open the canvas this terminal is on, with this terminal in view. This tab is left; the terminal goes on."
+              onClick={() => location.assign(terminalOnCanvasHref(sessionId))}
+              data-testid="terminal-page-canvas"
+            >
+              Show on its canvas
+            </Button>
+          )}
         </span>
       </header>
       <div className="terminal-page-columns">
-        {columns.canvases && <FocusCanvases sessionId={sessionId} />}
+        {columns.canvases && !narrow && <FocusCanvases sessionId={sessionId} />}
         {columns.details && <FocusDetails sessionId={sessionId} />}
         <div className="terminal-page-body" data-part="focus-body" data-testid="terminal-page-body" {...bodyTheme}>
           {session.state === 'exited' ? (
@@ -129,6 +140,7 @@ export function TerminalPage({ sessionId }: { sessionId: string }) {
         </div>
         {columns.note && <FocusNote sessionId={sessionId} takeKeyboard={noteAsked} />}
       </div>
+      <PhoneKeys session={session} />
       <ChangesPanel />
     </main>
   );

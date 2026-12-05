@@ -192,7 +192,7 @@ export function RunsScreen() {
     // A terminal that is parked, or a run with none yet, has nowhere to go to: its run is shown.
     if (card.sessionId === null || card.canvasId === null) return useApp.getState().viewRun(card.runId);
     close();
-    useApp.getState().showSession(card.sessionId);
+    useApp.getState().goToTerminal(card.sessionId);
   };
   const showRun = (runId: string): void => useApp.getState().viewRun(runId);
   const named = everywhere && whole ? (projectId: string) => projectName(whole, projectId) : null;

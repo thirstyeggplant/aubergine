@@ -53,7 +53,7 @@ function PrioritySection() {
         <ol className="priority-list" data-testid="priority-list">
           {ranked.map((session, index) => (
             <li key={session.id} className="priority-item" data-testid="priority-item" data-session={session.id}>
-              <button type="button" className="runs-row" title={`Go to ${session.name}`} onClick={() => useApp.getState().showSession(session.id)} data-testid="priority-row">
+              <button type="button" className="runs-row" title={`Go to ${session.name}`} onClick={() => useApp.getState().goToTerminal(session.id)} data-testid="priority-row">
                 <span className="priority-place" aria-label={`Place ${index + 1}`}>
                   {index + 1}
                 </span>

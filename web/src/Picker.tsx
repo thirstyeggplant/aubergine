@@ -146,7 +146,7 @@ export function Picker() {
       return;
     }
     const sessionId = row.kind === 'session' ? row.match.session.id : row.hit.sessionId;
-    useApp.getState().showSession(sessionId);
+    useApp.getState().goToTerminal(sessionId);
     if (row.kind === 'output') {
       // Scroll the terminal back to the line that matched.
       const text = row.hit.text.trim().slice(0, REVEAL_LENGTH);
