@@ -9458,9 +9458,10 @@ test('documents: what an agent hands in from its terminal is listed in the side 
   await expect(mine).toHaveCount(1);
   await expect(mine).toContainText('profiler');
 
-  // Read in the drawer, as text: no markup is drawn and no address is a link.
+  // Read in the drawer. As written it is text: no markup is drawn and no address is a link.
   await mine.click();
   const read = page.getByTestId('document-read');
+  await read.getByTestId('document-view-written').click();
   await expect(read.getByTestId('document-text')).toHaveText(text);
   expect(await read.getByTestId('document-text').locator('b, a').count()).toBe(0);
   await expect(read.getByTestId('document-facts')).toContainText('from profiler');
@@ -9477,5 +9478,80 @@ test('documents: what an agent hands in from its terminal is listed in the side 
   await read.getByTestId('document-remove').click();
   await expect(mine).toHaveCount(0);
   await expect(read).toHaveCount(0);
+  await page.request.delete(`/v1/sessions/${sessionId}`, { headers: { origin } });
+});
+
+test('documents are read as Markdown or as written, and searched by what they say', async ({ page }) => {
+  const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+  await page.goto(`/auth?token=${token}`);
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+  const origin = new URL(page.url()).origin;
+  const canvasId = /\/c\/([0-9a-f-]+)$/.exec(page.url())?.[1] ?? '';
+  const made = await page.request.post('/api/v1/sessions', { headers: { origin, 'sec-fetch-site': 'same-origin' }, data: { name: 'surveyor', canvasId, cwd: mkdtempSync(path.join(tmpdir(), 'aubergine-e2e-markdown-')) } });
+  expect(made.ok()).toBe(true);
+  const sessionId = ((await made.json()) as { session: { id: string } }).session.id;
+  const text = '# Survey of the caches\n\nTwo things stand out:\n\n- The **resolver** is never warmed.\n- See https://example.com/caches and [the notes](https://example.com/notes).\n\n<b>not markup</b> [press](javascript:alert(1))\n\n| Cache | Hits |\n|---|--:|\n| resolver | 3 |\n\n```sh\nmake quokkameter\n```\n';
+  expect((await page.request.post(`/v1/sessions/${sessionId}/documents`, { headers: { origin }, data: { title: 'Cache survey', text } })).status()).toBe(201);
+  expect((await page.request.post(`/v1/sessions/${sessionId}/documents`, { headers: { origin }, data: { title: 'Another report', text: 'Nothing of that kind here.' } })).status()).toBe(201);
+
+  await showSection(page, 'documents');
+  const section = page.getByTestId('documents-section');
+  const survey = section.getByTestId('documents-row').filter({ hasText: 'Cache survey' });
+  const other = section.getByTestId('documents-row').filter({ hasText: 'Another report' });
+  await expect(survey).toHaveCount(1);
+  await expect(other).toHaveCount(1);
+
+  // Read: its Markdown is drawn, by elements of the page's own.
+  await survey.click();
+  const read = page.getByTestId('document-read');
+  const drawn = read.getByTestId('document-markdown');
+  await expect(drawn.getByRole('heading', { level: 1, name: 'Survey of the caches' })).toBeVisible();
+  await expect(drawn.locator('ul > li')).toHaveCount(2);
+  await expect(drawn.locator('li strong')).toHaveText('resolver');
+  await expect(drawn.locator('table th')).toHaveText(['Cache', 'Hits']);
+  await expect(drawn.locator('pre code')).toHaveText('make quokkameter');
+  // HTML in it is text, an address is a chip, and nothing else is pressed.
+  await expect(drawn).toContainText('<b>not markup</b> [press](javascript:alert(1))');
+  expect(await drawn.locator('b, img, script, iframe').count()).toBe(0);
+  expect(await drawn.locator('a').evaluateAll((all) => all.map((a) => [a.getAttribute('href'), a.className.includes('link-chip'), a.getAttribute('rel')]))).toEqual([
+    ['https://example.com/caches', true, 'noopener noreferrer'],
+    ['https://example.com/notes', true, 'noopener noreferrer'],
+  ]);
+  // The heading is a size of the page's, larger than what is under it.
+  expect(await drawn.evaluate((el) => [getComputedStyle(el.querySelector('h1') as Element).fontSize, getComputedStyle(el.querySelector('p') as Element).fontSize])).toEqual(['20px', '13px']);
+  if (process.env.DOC_SHOT) await page.screenshot({ path: process.env.DOC_SHOT });
+
+  // As written: the text exactly, with nothing drawn; and back.
+  await expect(read.getByTestId('document-view-read')).toHaveAttribute('aria-pressed', 'true');
+  await read.getByTestId('document-view-written').click();
+  await expect(read.getByTestId('document-text')).toHaveText(text);
+  await expect(drawn).toHaveCount(0);
+  expect(await read.getByTestId('document-text').locator('h1, a, strong, table').count()).toBe(0);
+  await read.getByTestId('document-view-read').click();
+  await expect(drawn.getByRole('heading', { level: 1 })).toBeVisible();
+
+  // A search: a word of a title is found at once; a word that is only in what a document says is found by the server, with the line around it.
+  const search = section.getByTestId('documents-search');
+  await search.fill('another');
+  await expect(other).toHaveCount(1);
+  await expect(survey).toHaveCount(0);
+  await search.fill('QUOKKAMETER');
+  await expect(survey).toHaveCount(1);
+  await expect(other).toHaveCount(0);
+  await expect(survey.getByTestId('documents-excerpt')).toContainText('make quokkameter');
+  await search.fill('no such words anywhere');
+  await expect(section.getByTestId('documents-row')).toHaveCount(0);
+  await expect(section.getByTestId('documents-empty')).toHaveText('No document matches.');
+  // Emptied, the list is whole again.
+  await search.fill('');
+  await expect(survey).toHaveCount(1);
+  await expect(other).toHaveCount(1);
+
+  for (const row of [survey, other]) {
+    await row.click();
+    page.once('dialog', (dialog) => void dialog.accept());
+    await read.getByTestId('document-remove').click();
+    await expect(row).toHaveCount(0);
+  }
   await page.request.delete(`/v1/sessions/${sessionId}`, { headers: { origin } });
 });

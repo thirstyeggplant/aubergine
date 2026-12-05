@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { documentNotes, showControl, type DocumentDetail } from '@aubergine/shared';
+import { DOCUMENT_SEARCH_MAX, documentNotes, showControl, type DocumentDetail } from '@aubergine/shared';
 import { api, isSuperseded } from '../../api';
-import { documentWhen, lengthWords, useDocuments } from '../../documents';
+import { documentWhen, lengthWords, shownDocuments, useDocuments } from '../../documents';
+import { Markdown } from '../../markdown/Markdown';
+import { Segmented } from '../../ui';
 import { currentProjectId, useApp } from '../../store';
 import { registerSection } from '../registry';
 
@@ -15,18 +17,62 @@ function useFreshDocuments(): void {
   }, [project, handedIn, server]);
 }
 
-/** Every document handed in from a terminal of the project, the newest first: what it is called, where it came from and when. */
+/**
+ * Every document handed in from a terminal of the project, the newest first: what it is called, where it came from and
+ * when. The field over them searches: titles and terminal names at once, what the documents say a moment later, when
+ * the server has answered; a row found by what it says shows the line around the match.
+ */
 function DocumentsSection() {
   useFreshDocuments();
-  const items = useDocuments((s) => s.items);
+  const all = useDocuments((s) => s.items);
   const status = useDocuments((s) => s.status);
+  const query = useDocuments((s) => s.query);
+  const found = useDocuments((s) => s.found);
+  const searching = query.trim() !== '';
+  const items = shownDocuments(all, query, found);
   const open = useApp((s) => (s.drawer?.section === 'documents' ? s.drawer.id : null));
   const now = new Date();
   return (
     <div className="runs-section" data-testid="documents-section">
+      {(all.length > 0 || searching) && (
+        <div className="documents-search">
+          <input
+            className="list-search"
+            type="search"
+            value={query}
+            maxLength={DOCUMENT_SEARCH_MAX}
+            placeholder="Search documents"
+            aria-label="Search documents: their titles, their terminals and what they say"
+            onChange={(event) => useDocuments.getState().search(event.target.value)}
+            onKeyDown={(event) => {
+              // Escape empties the search first; with nothing typed it is the panel's.
+              if (event.key !== 'Escape' || query === '') return;
+              event.stopPropagation();
+              useDocuments.getState().search('');
+            }}
+            data-testid="documents-search"
+          />
+          {searching && found === 'failed' && (
+            <p className="documents-search-says" data-testid="documents-search-failed">
+              What the documents say could not be searched. These match by title or terminal.
+            </p>
+          )}
+          {searching && found !== null && found !== 'failed' && found.cutShort && (
+            <p className="documents-search-says" data-testid="documents-search-cut">
+              Not every document was read through: a search reads a bounded amount, the newest first. The older ones match by title or terminal only.
+            </p>
+          )}
+        </div>
+      )}
       {items.length === 0 ? (
         <p className="list-empty" data-testid="documents-empty">
-          {status === 'failed' ? 'The documents could not be read.' : 'Reports, plans and findings that agents hand in will be listed here. An agent hands one in from its terminal with: aubergine doc add report.md'}
+          {searching
+            ? found === null
+              ? 'No title or terminal matches. Looking through what the documents say…'
+              : 'No document matches.'
+            : status === 'failed'
+              ? 'The documents could not be read.'
+              : 'Reports, plans and findings that agents hand in will be listed here. An agent hands one in from its terminal with: aubergine doc add report.md'}
         </p>
       ) : (
         <ul className="runs-list">
@@ -45,13 +91,19 @@ function DocumentsSection() {
                   ▤
                 </span>
                 <span className="runs-name">{document.title}</span>
-                <span className="runs-where">
-                  {document.sessionName}
-                  {' · '}
-                  {documentWhen(document.at, now)}
-                  {' · '}
-                  {lengthWords(document.chars)}
-                </span>
+                {document.excerpt !== undefined ? (
+                  <span className="runs-where" title={`${document.sessionName} · ${documentWhen(document.at, now)}`} data-testid="documents-excerpt">
+                    {showControl(document.excerpt)}
+                  </span>
+                ) : (
+                  <span className="runs-where">
+                    {document.sessionName}
+                    {' · '}
+                    {documentWhen(document.at, now)}
+                    {' · '}
+                    {lengthWords(document.chars)}
+                  </span>
+                )}
               </button>
             </li>
           ))}
@@ -61,8 +113,13 @@ function DocumentsSection() {
   );
 }
 
-/** One document, read: where it came from, then its text as text. Nothing in it is drawn as markup or made a link. */
+/**
+ * One document, read: where it came from, then what it says. **Read** draws its Markdown (`Markdown`: elements made
+ * by the page, HTML in it as text, an address as a chip, nothing fetched); **As written** is its text exactly, in
+ * which nothing is drawn or made a link. Which of the two is this drawer's own, and remembered nowhere.
+ */
 function DocumentDrawer({ id, onClose }: { id: string; onClose: () => void }) {
+  const [view, setView] = useState<'read' | 'written'>('read');
   const [document, setDocument] = useState<DocumentDetail | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -85,7 +142,7 @@ function DocumentDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   }, [id]);
   if (problem) return <p className="list-empty">{problem}</p>;
   if (!document) return <p className="list-empty">Reading…</p>;
-  const text = showControl(document.text);
+  const text = view === 'written' ? showControl(document.text) : '';
   const remove = (): void => {
     if (!window.confirm(`Remove “${document.title}”?\n\nIt is removed for good and cannot be brought back.`)) return;
     setBusy(true);
@@ -129,9 +186,23 @@ function DocumentDrawer({ id, onClose }: { id: string; onClose: () => void }) {
           Remove…
         </button>
       </div>
-      <pre className="document-text" data-testid="document-text">
-        {text}
-      </pre>
+      <Segmented
+        label="How the document is shown"
+        value={view}
+        onChange={setView}
+        options={[
+          { value: 'read', label: 'Read', testid: 'document-view-read' },
+          { value: 'written', label: 'As written', testid: 'document-view-written' },
+        ]}
+        className="document-view"
+      />
+      {view === 'read' ? (
+        <Markdown text={document.text} testid="document-markdown" />
+      ) : (
+        <pre className="document-text" data-testid="document-text">
+          {text}
+        </pre>
+      )}
     </div>
   );
 }
