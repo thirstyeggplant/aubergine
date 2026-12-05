@@ -1,5 +1,5 @@
 import { AubergineError, createClient, type Client } from '@aubergine/client';
-import { RULE_EVENT_WORDS, RuleEvent, SESSION_ENV, TASK_STATE_WORDS, addedByWords, forYouText, showControl, sourceWords, taskLine } from '@aubergine/shared';
+import { RULE_EVENT_WORDS, RuleEvent, SESSION_ENV, TASK_STATE_WORDS, addedByWords, forYouText, lineWords, showControl, sourceWords, taskLine, type TaskLine } from '@aubergine/shared';
 import { UsageError, takeOption } from './commands';
 
 /**
@@ -16,6 +16,7 @@ export type QueueCommand =
   | { action: 'task-show'; query: string }
   | { action: 'task-start'; query: string | null }
   | { action: 'task-decide'; what: 'accept' | 'decline' | 'withdraw' | 'again' | 'clear'; query: string }
+  | { action: 'task-line'; set: boolean; none: boolean; workflow: string | null; to: string | null }
   | { action: 'task-move'; query: string; where: 'first' | 'last' | 'before'; before: string | null }
   | { action: 'todo-list' }
   | { action: 'todo-add'; text: string }
@@ -91,6 +92,15 @@ export function parseTaskCommand(args: readonly string[]): QueueCommand {
       const where = before.value !== null ? 'before' : before.rest.includes('--first') ? 'first' : before.rest.includes('--last') ? 'last' : null;
       if (query === '' || where === null) throw new UsageError('task move needs a task and where to: --first, --last, or --before <another task>');
       return { action: 'task-move', query, where, before: before.value };
+    }
+    case 'line': {
+      const workflow = takeOption(rest, '--workflow');
+      const to = takeOption(workflow.rest, '--to');
+      const left = words(to.rest, 'task line', ['--none']);
+      if (left !== '') throw new UsageError('task line takes --workflow <name>, --to any | new:<canvas> | <terminal>, or --none');
+      const none = to.rest.includes('--none');
+      if (none && (workflow.value !== null || to.value !== null)) throw new UsageError('task line --none takes the line away: it goes with nothing else');
+      return { action: 'task-line', set: none || workflow.value !== null || to.value !== null, none, workflow: workflow.value, to: to.value };
     }
     default:
       throw new UsageError(`task does not know "${action}"`);
@@ -223,6 +233,32 @@ export async function runQueueCommand(command: QueueCommand, deps: QueueCommandD
         const [queue, tasks] = await owner(async (client) => [await client.getQueue(), await collect(client.each.listTasks())] as const);
         print(`${queue.summary}. At most ${queue.limit} at once${queue.hold ? '; new starts are held' : ''}${queue.automatic ? '; tasks start by themselves' : '; nothing starts by itself'}.`);
         if (tasks.length > 0) print(showControl(['', ...tasks.map(taskLine)].join('\n')));
+        return 0;
+      }
+      case 'task-line': {
+        if (ownersOnly()) return 1;
+        const said = await owner(async (client) => {
+          const [workflows, canvases, sessions] = [await collect(client.each.listWorkflows()), await collect(client.each.listCanvases()), await collect(client.each.listSessions())];
+          let queue = await client.getQueue();
+          if (command.set) {
+            let line: TaskLine | null = null;
+            if (!command.none) {
+              // What is not said stays as the line has it; a first line with no taker is for any terminal.
+              const workflowId = command.workflow !== null ? pickBy(workflows, command.workflow, (w) => w.name, 'workflow').id : (queue.line?.workflowId ?? null);
+              let taker: TaskLine['taker'] = queue.line?.taker ?? { kind: 'any' };
+              if (command.to === 'any') taker = { kind: 'any' };
+              else if (command.to?.startsWith('new:')) taker = { kind: 'new', canvasId: pickBy(canvases, command.to.slice(4), (c) => c.name, 'canvas').id };
+              else if (command.to !== null) taker = { kind: 'session', sessionId: pickBy(sessions, command.to, (s) => s.name, 'terminal').id };
+              line = { workflowId, taker };
+            }
+            queue = await client.changeQueue({ body: { line } });
+          }
+          const name = <T extends { id: string; name: string }>(list: readonly T[]) => (id: string): string | null => list.find((item) => item.id === id)?.name ?? null;
+          return queue.line === null
+            ? 'This project has no line: a task you accept stays as it was proposed. Set one: aubergine task line --workflow <name> --to new:<canvas>'
+            : `A task you accept that names no workflow and no terminal of its own goes through ${lineWords(queue.line, { workflow: name(workflows), session: name(sessions), canvas: name(canvases) })}.`;
+        });
+        print(showControl(said));
         return 0;
       }
       case 'task-show': {

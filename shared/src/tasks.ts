@@ -88,6 +88,8 @@ export const sourceWords = (source: ItemSource): string => sourceKinds.get(sourc
 registerTaskSource({ kind: 'hand', title: 'Written by hand', words: () => 'written by hand' });
 registerTaskSource({ kind: 'checklist', title: 'A line of a checklist', words: (source) => (typeof source.from === 'string' && source.from ? `from a checklist of “${source.from}”` : 'from a checklist') });
 registerTaskSource({ kind: 'api', title: 'Through the API', words: () => 'through the API' });
+/** An issue of a tracker, brought in by a program. Its address is a claim of whoever added it: it is shown, and nothing is fetched. */
+registerTaskSource({ kind: 'issue', title: 'An issue', words: (source) => (typeof source.name === 'string' && source.name.trim() !== '' ? `from the issue ${source.name.trim().slice(0, 60)}` : 'from an issue'), says: true });
 
 /* ---------- Tasks ---------- */
 
@@ -376,6 +378,35 @@ export function occasionOfTerminal(session: Pick<Session, 'id' | 'name' | 'proje
 
 /* ---------- The queue, as the state keeps it ---------- */
 
+/**
+ * A project's line: what a task that names neither gets when the owner says yes to it. So a task an agent or a
+ * program proposed (which may say what and why, never where it runs) goes down the project's own workflow, on a
+ * terminal of the kind the owner chose, with one press.
+ */
+export const TaskLine = z.object({
+  workflowId: Id.nullable().describe('The workflow such a task goes through. Null: it is told as one step.'),
+  taker: TaskTaker.describe('Who takes such a task: `{"kind":"any"}`, one terminal, or a new agent terminal on a canvas.'),
+});
+export type TaskLine = z.infer<typeof TaskLine>;
+
+/** Whether a task says nothing of how it is done: no workflow, no step, and anyone may take it. Only such a task is put on the line. */
+export const namesNoLine = (task: Pick<Task, 'workflowId' | 'elementId' | 'taker'>): boolean => task.workflowId === null && task.elementId === null && task.taker.kind === 'any';
+
+/** A task as it is once put on a project's line: the line's workflow and taker where the task named none of its own. Pure. */
+export function onTheLine(task: Task, line: TaskLine | null): Task {
+  if (line === null || !namesNoLine(task)) return task;
+  return { ...task, workflowId: line.workflowId, taker: line.taker };
+}
+
+/** `the workflow “Issue to pull request”, on a new terminal on “Line”`. The names are looked up by whoever asks. */
+export function lineWords(line: TaskLine, names: { workflow: (id: string) => string | null; session: (id: string) => string | null; canvas: (id: string) => string | null }): string {
+  const named = (name: string | null, gone: string): string => (name === null ? gone : `“${name}”`);
+  const workflow = line.workflowId === null ? null : names.workflow(line.workflowId);
+  const what = line.workflowId === null ? 'one step' : workflow === null ? 'a workflow that is gone' : `the workflow “${workflow}”`;
+  const who = line.taker.kind === 'any' ? 'on any terminal with a free agent' : line.taker.kind === 'session' ? `on ${named(names.session(line.taker.sessionId), 'a terminal that is gone')}` : `on a new terminal on ${named(names.canvas(line.taker.canvasId), 'a canvas that is gone')}`;
+  return `${what}, ${who}`;
+}
+
 /** How one project's tasks are started. */
 export const QueueProjectSettings = z.object({
   /** How many tasks may hold a place at once. */
@@ -384,9 +415,11 @@ export const QueueProjectSettings = z.object({
   hold: z.boolean().default(false),
   /** Tasks start by themselves when a place is free. Off unless the owner switched it on. */
   automatic: z.boolean().default(false),
+  /** What an accepted task gets that names no workflow and no taker of its own. Null: it stays as it was proposed. */
+  line: TaskLine.nullable().default(null),
 });
 export type QueueProjectSettings = z.infer<typeof QueueProjectSettings>;
-export const QUEUE_SETTINGS_AT_FIRST: QueueProjectSettings = { limit: 3, hold: false, automatic: false };
+export const QUEUE_SETTINGS_AT_FIRST: QueueProjectSettings = { limit: 3, hold: false, automatic: false, line: null };
 /** How a project's tasks are started. */
 export const queueSettingsOf = (queue: { settings: Record<string, QueueProjectSettings> }, projectId: string): QueueProjectSettings => queue.settings[projectId] ?? QUEUE_SETTINGS_AT_FIRST;
 

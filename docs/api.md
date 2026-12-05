@@ -9823,6 +9823,21 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
   hold: boolean;
   /** True: a task starts by itself when a place is free. Off unless the owner switched it on. */
   automatic: boolean;
+  /** The line of this project: the workflow and the taker that a task gets when the owner accepts it and it names neither. Null: none is set. */
+  line: {
+    /** The workflow such a task goes through. Null: it is told as one step. */
+    workflowId: string | null;
+    /** Who takes such a task: `{"kind":"any"}`, one terminal, or a new agent terminal on a canvas. */
+    taker: {
+      kind: "any";
+    } | {
+      kind: "session";
+      sessionId: string;
+    } | {
+      kind: "new";
+      canvasId: string;
+    };
+  } | null;
   /** The counts in one line. */
   summary: string;
 }
@@ -9886,6 +9901,21 @@ An API token needs the scope `read`.
   hold: boolean;
   /** True: a task starts by itself when a place is free. Off unless the owner switched it on. */
   automatic: boolean;
+  /** The line of this project: the workflow and the taker that a task gets when the owner accepts it and it names neither. Null: none is set. */
+  line: {
+    /** The workflow such a task goes through. Null: it is told as one step. */
+    workflowId: string | null;
+    /** Who takes such a task: `{"kind":"any"}`, one terminal, or a new agent terminal on a canvas. */
+    taker: {
+      kind: "any";
+    } | {
+      kind: "session";
+      sessionId: string;
+    } | {
+      kind: "new";
+      canvasId: string;
+    };
+  } | null;
   /** The counts in one line. */
   summary: string;
 }
@@ -9914,6 +9944,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
 | `limit` | `number` | no | How many tasks may be at work at once. |
 | `hold` | `boolean` | no |  |
 | `automatic` | `boolean` | no |  |
+| `line` | `{ /** The workflow such a task goes through. Null: it is told as on…` | no | The line of the project: what an accepted task gets that names no workflow and no taker. Null takes it away; left out, it stays as it was. |
 
 **Answer** `200`:
 
@@ -9927,6 +9958,21 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
   hold: boolean;
   /** True: a task starts by itself when a place is free. Off unless the owner switched it on. */
   automatic: boolean;
+  /** The line of this project: the workflow and the taker that a task gets when the owner accepts it and it names neither. Null: none is set. */
+  line: {
+    /** The workflow such a task goes through. Null: it is told as one step. */
+    workflowId: string | null;
+    /** Who takes such a task: `{"kind":"any"}`, one terminal, or a new agent terminal on a canvas. */
+    taker: {
+      kind: "any";
+    } | {
+      kind: "session";
+      sessionId: string;
+    } | {
+      kind: "new";
+      canvasId: string;
+    };
+  } | null;
   /** The counts in one line. */
   summary: string;
 }

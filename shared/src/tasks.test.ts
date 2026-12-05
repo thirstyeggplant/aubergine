@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { AddAskRequest, AddTaskRequest } from './tasks-api';
-import { QueueState, Task, queueSettingsOf, isFreeAgent, nextToStart, queueWords, registerTaskSource, sourceWords, stepTask, taskText, unregisterTaskSource, whyNotNow, type DispatchSession, type TaskState, type TaskStep } from './tasks';
+import { QueueState, Task, lineWords, namesNoLine, onTheLine, queueSettingsOf, isFreeAgent, nextToStart, queueWords, registerTaskSource, sourceWords, stepTask, taskText, unregisterTaskSource, whyNotNow, type DispatchSession, type TaskState, type TaskStep } from './tasks';
 
 const ID = (n: number): string => `01900000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 const T = (minute: number): string => `2026-05-01T10:${String(minute).padStart(2, '0')}:00.000Z`;
@@ -141,10 +141,35 @@ describe('what is written', () => {
     expect(Task.parse({ ...task(1), source: { kind: 'test-schedule', every: 'Monday' } }).source).toEqual({ kind: 'test-schedule', every: 'Monday' });
   });
 
+  it('says an issue by the name its source gives, and that what such a task hands in says where it came from', () => {
+    expect(sourceWords({ kind: 'issue', name: '#12', address: 'https://tracker.example.com/acme/app/issues/12' })).toBe('from the issue #12');
+    expect(sourceWords({ kind: 'issue' })).toBe('from an issue');
+    expect(sourceWords({ kind: 'issue', name: 7 })).toBe('from an issue');
+  });
+
+  it('puts on a project\'s line only a task that says nothing of how it is done', () => {
+    const line = { workflowId: ID(700), taker: { kind: 'new' as const, canvasId: ID(800) } };
+    // Nothing named: the line's workflow and taker.
+    expect(onTheLine(task(1, 'proposed'), line)).toMatchObject({ workflowId: ID(700), taker: { kind: 'new', canvasId: ID(800) }, state: 'proposed' });
+    // Its own workflow, its own terminal, or a step a schedule gave it: kept as it is.
+    for (const own of [{ workflowId: ID(701) }, { taker: { kind: 'session' as const, sessionId: ID(101) } }, { elementId: ID(702) }]) {
+      const named = task(2, 'proposed', own);
+      expect(namesNoLine(named)).toBe(false);
+      expect(onTheLine(named, line)).toEqual(named);
+    }
+    // No line: as it was.
+    expect(onTheLine(task(3, 'proposed'), null)).toEqual(task(3, 'proposed'));
+    // A line may be one step on any terminal: said so.
+    const names = { workflow: (id: string) => (id === ID(700) ? 'Issue to pull request' : null), session: () => null, canvas: (id: string) => (id === ID(800) ? 'Line' : null) };
+    expect(lineWords(line, names)).toBe('the workflow “Issue to pull request”, on a new terminal on “Line”');
+    expect(lineWords({ workflowId: null, taker: { kind: 'any' } }, names)).toBe('one step, on any terminal with a free agent');
+    expect(lineWords({ workflowId: ID(1), taker: { kind: 'session', sessionId: ID(2) } }, names)).toBe('a workflow that is gone, on a terminal that is gone');
+  });
+
   it('has closed defaults: three at once, nothing held, nothing by itself', () => {
     expect(QueueState.parse({})).toEqual({ tasks: [], asks: [], rules: [], settings: {}, ruleRuns: [] });
     // A project that never changed how its tasks start has the settings every project starts with.
-    expect(queueSettingsOf(QueueState.parse({}), ID(900))).toEqual({ limit: 3, hold: false, automatic: false });
+    expect(queueSettingsOf(QueueState.parse({}), ID(900))).toEqual({ limit: 3, hold: false, automatic: false, line: null });
     expect(queueWords([task(1, 'working'), task(2), task(3), task(4, 'proposed'), task(5, 'needs-owner'), task(6, 'done')])).toBe('1 need you, 1 working, 2 next, 1 for your yes, 1 done to look at');
     expect(taskText({ title: 'Fix it', details: '' })).toBe('Fix it');
     expect(taskText({ title: 'Fix it', details: 'The login page.' })).toBe('Fix it\n\nThe login page.');

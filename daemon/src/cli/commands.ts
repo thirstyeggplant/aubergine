@@ -249,6 +249,8 @@ export const USAGE = `Usage: aubergine <command>
   task start [task]          Start the next task that someone can take, or the one named. Only you can
   task accept | decline <task>   Say yes or no to a proposed task. Only you can
   task move <task> --first | --last | --before <task>
+  task line [--workflow <name>] [--to any | <terminal> | new:<canvas>] | --none
+                             The line of this project: what a task you accept gets when it names no workflow and no terminal. Only you can
   task withdraw | again | clear <task>   Take one back; put a failed one back; put away one that is over
   todo                       What waits on you: terminals, approvals, drafts, proposals, done and failed tasks, what was asked
   todo add <text> | todo done <item>

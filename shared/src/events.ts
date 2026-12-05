@@ -1,4 +1,4 @@
-import { Ask, QUEUE_LIMIT_MAX, Rule, Task } from './tasks';
+import { Ask, QUEUE_LIMIT_MAX, Rule, Task, TaskLine } from './tasks';
 import { Schedule } from './schedules';
 import { SessionEnvironment } from './environment';
 import { z } from 'zod';
@@ -167,7 +167,7 @@ export const ChangeEvent = z.discriminatedUnion('type', [
   z.object({ type: z.literal('rule.changed'), rule: Rule }),
   z.object({ type: z.literal('rule.removed'), ruleId: Id }),
   /** How tasks are started: how many at once, whether new starts are held, whether they start by themselves; and which runs a rule started. */
-  z.object({ type: z.literal('queue.settings'), projectId: Id, limit: z.number().int().min(1).max(QUEUE_LIMIT_MAX), hold: z.boolean(), automatic: z.boolean(), ruleRuns: z.array(Id).max(200) }),
+  z.object({ type: z.literal('queue.settings'), projectId: Id, limit: z.number().int().min(1).max(QUEUE_LIMIT_MAX), hold: z.boolean(), automatic: z.boolean(), line: TaskLine.nullable().default(null), ruleRuns: z.array(Id).max(200) }),
   /** A project was made or changed: its name, color, folders, order, or whether it is open or archived. */
   z.object({ type: z.literal('project.changed'), project: Project }),
   /** A project was removed for good. It was empty. */
@@ -430,7 +430,7 @@ export function applyEvent(state: AppState, event: ChangeEvent): AppState {
     case 'schedules.checked':
       return { ...state, schedules: { ...state.schedules, checkedAt: event.at } };
     case 'queue.settings':
-      return { ...state, queue: { ...state.queue, settings: { ...state.queue.settings, [event.projectId]: { limit: event.limit, hold: event.hold, automatic: event.automatic } }, ruleRuns: event.ruleRuns } };
+      return { ...state, queue: { ...state.queue, settings: { ...state.queue.settings, [event.projectId]: { limit: event.limit, hold: event.hold, automatic: event.automatic, line: event.line ?? null } }, ruleRuns: event.ruleRuns } };
     case 'environment.changed':
       return { ...state, environments: [...state.environments.filter((e) => e.id !== event.environment.id), event.environment] };
     case 'environment.removed':

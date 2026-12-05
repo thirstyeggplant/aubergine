@@ -21,6 +21,7 @@ import {
   type BoardFilters,
   type RunStatus,
   type Task,
+  type TaskLine,
 } from '@aubergine/shared';
 import { api } from '../api';
 import type { RunsTab } from '../address';
@@ -73,6 +74,11 @@ export function RunsScreen() {
   // Of the project being looked at: its tasks, and how its tasks are started.
   const view = useMemo(() => (app && here ? stateOf(app, here) : null), [app, here]);
   const queue = view && here ? { ...view.queue, ...queueSettingsOf(view.queue, here) } : undefined;
+  // The line as the two selects say it. A line for one terminal (set over the API) is shown as any terminal here, and kept until one is chosen.
+  const lineWorkflow = queue?.line == null ? 'none' : (queue.line.workflowId ?? 'step');
+  const lineTaker = queue?.line?.taker.kind === 'new' ? queue.line.taker.canvasId : 'any';
+  const lineFrom = (workflow: string, taker: string): TaskLine | null =>
+    workflow === 'none' ? null : { workflowId: workflow === 'step' ? null : workflow, taker: taker === 'any' ? { kind: 'any' } : { kind: 'new', canvasId: taker } };
   const taskCount = queue?.tasks.length ?? 0;
   const liveCount = shownApp?.runs.length ?? 0;
   // What is over: tasks put away, for "done today"; runs from the archive, for the last day.
@@ -297,12 +303,13 @@ export function RunsScreen() {
                 </span>,
                 <>
                   {/* How tasks start matters once there is one: shown from the first task on, or as soon as any of it was changed. */}
-                  {(busy.length + next.length + finished.length > 0 || queue.hold || queue.automatic || queue.limit !== QUEUE_LIMIT_DEFAULT) && (
+                  {(busy.length + next.length + finished.length > 0 || queue.hold || queue.automatic || queue.line !== null || queue.limit !== QUEUE_LIMIT_DEFAULT) && (
                     <details className="ui-fold queue-starts" data-testid="queue-starts">
                       <summary>
                         Starting tasks{' '}
                         <span className="ui-meta" data-testid="queue-starts-says">
                           {queue.limit} at a time · {queue.hold ? 'on hold' : queue.automatic ? 'the next one starts by itself' : 'you start each one'}
+                          {queue.line !== null && ' · accepted tasks go on the line'}
                         </span>
                       </summary>
                       <div className="queue-settings">
@@ -318,6 +325,32 @@ export function RunsScreen() {
                         <label className="wf-inline" title="A task starts by itself when a place is free and someone can take it. Off: nothing starts until you press Start next.">
                           <input type="checkbox" checked={queue.automatic} onChange={(e) => say(api.changeQueue({ automatic: e.target.checked }))} data-testid="queue-automatic" />
                           <span>Start by itself when a place is free</span>
+                        </label>
+                        {/* The line: what a task gets that was proposed without saying how it is done, when you say yes to it. */}
+                        <label className="wf-inline" title="A task an agent or a program proposes says what and why, never how it is done. With a line, saying yes to it gives it this workflow and this kind of terminal. A task that names its own keeps them.">
+                          <span>A task you accept goes through</span>
+                          <select value={lineWorkflow} onChange={(e) => say(api.changeQueue({ line: lineFrom(e.target.value, lineTaker) }))} aria-label="What an accepted task goes through" data-testid="queue-line-workflow">
+                            <option value="none">what it was proposed with</option>
+                            <option value="step">one step</option>
+                            {(view?.workflows ?? [])
+                              .filter((w) => w.listed)
+                              .map((w) => (
+                                <option key={w.id} value={w.id}>
+                                  {w.name}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                        <label className="wf-inline">
+                          <span>on</span>
+                          <select value={lineTaker} disabled={queue.line === null} onChange={(e) => say(api.changeQueue({ line: lineFrom(lineWorkflow, e.target.value) }))} aria-label="Who takes an accepted task" data-testid="queue-line-taker">
+                            <option value="any">any terminal with a free agent</option>
+                            {(view?.canvases ?? []).map((c) => (
+                              <option key={c.id} value={c.id}>
+                                a new terminal on {c.name}
+                              </option>
+                            ))}
+                          </select>
                         </label>
                       </div>
                     </details>

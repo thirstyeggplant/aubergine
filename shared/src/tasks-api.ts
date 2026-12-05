@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { EnvironmentKindName } from './environment';
 import { Id } from './ids';
 import { PageQuery, pageOf } from './protocol';
-import { Ask, ItemSource, PlainWords, QUEUE_LIMIT_MAX, Rule, RuleAction, RuleEvent, TASK_DETAILS_MAX, TASK_LABELS_MAX, Task, TaskLabel, TaskState, TaskTaker, WRITTEN_MAX } from './tasks';
+import { Ask, ItemSource, PlainWords, QUEUE_LIMIT_MAX, Rule, RuleAction, RuleEvent, TASK_DETAILS_MAX, TASK_LABELS_MAX, Task, TaskLabel, TaskLine, TaskState, TaskTaker, WRITTEN_MAX } from './tasks';
 import { PlainName } from './workflows';
 
 /** What goes over the wire about the queue, the owner's list and the rules. */
@@ -66,10 +66,11 @@ export const QueueSettings = z.object({
   limit: z.number().int().min(1).max(QUEUE_LIMIT_MAX).describe('How many tasks may be at work at once.'),
   hold: z.boolean().describe('True: no new task is started. What is running is not touched.'),
   automatic: z.boolean().describe('True: a task starts by itself when a place is free. Off unless the owner switched it on.'),
+  line: TaskLine.nullable().describe('The line of this project: the workflow and the taker that a task gets when the owner accepts it and it names neither. Null: none is set.'),
   summary: z.string().describe('The counts in one line.'),
 });
 export type QueueSettings = z.infer<typeof QueueSettings>;
-export const ChangeQueueRequest = z.object({ projectId: Id.optional().describe('The project whose tasks these are about. Left out: the first project.'), limit: QueueSettings.shape.limit.optional(), hold: z.boolean().optional(), automatic: z.boolean().optional() });
+export const ChangeQueueRequest = z.object({ projectId: Id.optional().describe('The project whose tasks these are about. Left out: the first project.'), limit: QueueSettings.shape.limit.optional(), hold: z.boolean().optional(), automatic: z.boolean().optional(), line: TaskLine.nullable().optional().describe('The line of the project: what an accepted task gets that names no workflow and no taker. Null takes it away; left out, it stays as it was.') });
 export type ChangeQueueRequest = z.infer<typeof ChangeQueueRequest>;
 
 /** Body of writing something on the owner's list. */

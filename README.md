@@ -1070,6 +1070,10 @@ aubergine ask "the staging key expires this week: rotate it, or say who can"
 
 Both land on your list. A proposal starts nothing until you **Accept** it; declined ones are kept on record. Each terminal and each program may have ten proposals and ten requests waiting, and is refused past that. A program adds through the API with a token that has `tasks:write`; a token you made with review switched off queues its tasks without asking.
 
+**A line for what you accept.** A proposal says what and why, never how it is done. Under **Starting tasks** on Runs (or with `aubergine task line --workflow "Issue to pull request" --to new:Line`) a project can have a line: the workflow and the kind of terminal that a task gets when you say yes to it and it names neither. A task that names its own workflow or terminal keeps them, a task you write by hand is as you wrote it, and a line whose workflow or canvas is gone gives nothing. A token you made with review off adds straight onto the line. Nothing starts because of a line.
+
+**From a tracker.** [`examples/intake/issues.mjs`](examples/intake/issues.mjs) is a script with no dependencies that reads the open issues with a label through your own `gh` and adds a task for each, once; run it yourself or from your own cron. An issue is written by whoever may open one and becomes what an agent is told, so bring in only issues from people you would take a task from. The saved step **Bring in issues** does the same from inside an agent terminal, as proposals.
+
 From a line of a checklist an agent handed in, or from anything written on your list, **To the queue…** makes a task: tick the lines, send them, and fill in the small form.
 
 ### Rules: when something happens, do something
@@ -1094,6 +1098,7 @@ aubergine task list
 aubergine task start
 aubergine task accept "Add a test for the retry"
 aubergine task move "Fix the retry" --first
+aubergine task line --workflow "Issue to pull request" --to new:Line   # what a task you accept gets; --none takes it away
 aubergine todo                              # everything that waits on you
 aubergine todo add "Renew the certificate"
 aubergine rule add --when task.done --notify

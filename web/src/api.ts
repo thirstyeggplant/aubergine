@@ -1,4 +1,4 @@
-import { CLOSE_DEVICE_REVOKED, PROJECT_HEADER, readSignInOffer, readVouched, vouchAsk, type LinkKind, type ThemeSetting, type ChangeAppearanceRequest, type ChangePluginRequest, type Looker } from '@aubergine/shared';
+import { CLOSE_DEVICE_REVOKED, PROJECT_HEADER, readSignInOffer, readVouched, vouchAsk, type LinkKind, type ThemeSetting, type ChangeAppearanceRequest, type ChangePluginRequest, type Looker, type TaskLine } from '@aubergine/shared';
 import { z, type ZodType } from 'zod';
 import { createClient } from '@aubergine/client';
 import {
@@ -386,7 +386,7 @@ export const api = guardAll({
     what === 'accept' ? v1.acceptTask({ taskId }) : what === 'decline' ? v1.declineTask({ taskId }) : what === 'withdraw' ? v1.withdrawTask({ taskId }) : what === 'again' ? v1.retryTask({ taskId }) : v1.clearTask({ taskId }),
   reorderTasks: (taskIds: string[]) => v1.reorderTasks({ body: { taskIds } }),
   startTasks: (taskId?: string) => v1.startTasks({ body: taskId ? { taskId } : here() }),
-  changeQueue: (body: { limit?: number; hold?: boolean; automatic?: boolean }) => v1.changeQueue({ body: { ...here(), ...body } }),
+  changeQueue: (body: { limit?: number; hold?: boolean; automatic?: boolean; line?: TaskLine | null }) => v1.changeQueue({ body: { ...here(), ...body } }),
   /** Tasks that were put away, newest first: for "finished today". */
   endedTasks: () => v1.listTasks({ query: { ...here(), state: 'ended', limit: 100 } }),
   addAsk: (text: string) => v1.addAsk({ body: { ...here(), text } }),

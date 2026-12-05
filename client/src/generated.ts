@@ -8137,6 +8137,21 @@ export type ReorderTasksResult = {
   hold: boolean;
   /** True: a task starts by itself when a place is free. Off unless the owner switched it on. */
   automatic: boolean;
+  /** The line of this project: the workflow and the taker that a task gets when the owner accepts it and it names neither. Null: none is set. */
+  line: {
+    /** The workflow such a task goes through. Null: it is told as one step. */
+    workflowId: string | null;
+    /** Who takes such a task: `{"kind":"any"}`, one terminal, or a new agent terminal on a canvas. */
+    taker: {
+      kind: "any";
+    } | {
+      kind: "session";
+      sessionId: string;
+    } | {
+      kind: "new";
+      canvasId: string;
+    };
+  } | null;
   /** The counts in one line. */
   summary: string;
 };
@@ -8175,6 +8190,21 @@ export type GetQueueResult = {
   hold: boolean;
   /** True: a task starts by itself when a place is free. Off unless the owner switched it on. */
   automatic: boolean;
+  /** The line of this project: the workflow and the taker that a task gets when the owner accepts it and it names neither. Null: none is set. */
+  line: {
+    /** The workflow such a task goes through. Null: it is told as one step. */
+    workflowId: string | null;
+    /** Who takes such a task: `{"kind":"any"}`, one terminal, or a new agent terminal on a canvas. */
+    taker: {
+      kind: "any";
+    } | {
+      kind: "session";
+      sessionId: string;
+    } | {
+      kind: "new";
+      canvasId: string;
+    };
+  } | null;
   /** The counts in one line. */
   summary: string;
 };
@@ -8186,6 +8216,21 @@ export type ChangeQueueBody = {
   limit?: number;
   hold?: boolean;
   automatic?: boolean;
+  /** The line of the project: what an accepted task gets that names no workflow and no taker. Null takes it away; left out, it stays as it was. */
+  line?: {
+    /** The workflow such a task goes through. Null: it is told as one step. */
+    workflowId: string | null;
+    /** Who takes such a task: `{"kind":"any"}`, one terminal, or a new agent terminal on a canvas. */
+    taker: {
+      kind: "any";
+    } | {
+      kind: "session";
+      sessionId: string;
+    } | {
+      kind: "new";
+      canvasId: string;
+    };
+  } | null;
 };
 
 export type ChangeQueueResult = {
@@ -8197,6 +8242,21 @@ export type ChangeQueueResult = {
   hold: boolean;
   /** True: a task starts by itself when a place is free. Off unless the owner switched it on. */
   automatic: boolean;
+  /** The line of this project: the workflow and the taker that a task gets when the owner accepts it and it names neither. Null: none is set. */
+  line: {
+    /** The workflow such a task goes through. Null: it is told as one step. */
+    workflowId: string | null;
+    /** Who takes such a task: `{"kind":"any"}`, one terminal, or a new agent terminal on a canvas. */
+    taker: {
+      kind: "any";
+    } | {
+      kind: "session";
+      sessionId: string;
+    } | {
+      kind: "new";
+      canvasId: string;
+    };
+  } | null;
   /** The counts in one line. */
   summary: string;
 };
