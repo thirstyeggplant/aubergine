@@ -818,6 +818,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
       gone: string | null;
@@ -1046,6 +1047,7 @@ An API token needs the scope `sessions:write`. Sending `command` needs `terminal
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
       gone: string | null;
@@ -1277,6 +1279,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
       gone: string | null;
@@ -1490,6 +1493,7 @@ An API token needs the scope `read`.
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
     gone: string | null;
@@ -1717,6 +1721,7 @@ An API token needs the scope `sessions:write`. Sending `note` needs `notes:write
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
     gone: string | null;
@@ -1960,6 +1965,7 @@ An API token needs the scope `sessions:write`.
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
       gone: string | null;
@@ -2185,6 +2191,7 @@ An API token needs the scope `sessions:write`.
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
     gone: string | null;
@@ -2405,6 +2412,7 @@ An API token needs the scope `sessions:write`.
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
       gone: string | null;
@@ -12348,6 +12356,7 @@ For a session's own token, about that session; or an API token with the scope `r
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
       gone: string | null;
@@ -12903,6 +12912,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
     gone: string | null;
@@ -13119,6 +13129,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     /** Why it can no longer be read, in a sentence: its folder or its branch is no longer there. The counts are then the last that were read. */
     gone: string | null;
