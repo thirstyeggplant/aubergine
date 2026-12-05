@@ -439,7 +439,7 @@ For whoever writes such a directory:
    { "aubergineStatement": 1, "directory": "<the file's address>", "server": "<origin>", "page": "<origin>", "person": "Ada", "role": "watcher", "id": "<16 to 64 of a-z and 0-9, new each time>", "from": 1796342400, "until": 1796342520 }
    ```
 
-   `from` and `until` are seconds, at most 120 apart. `person` is one line of at most 80 characters.
+   `from` and `until` are seconds, at most 120 apart. Base64url is taken in its one canonical spelling only: the spare bits of a last character are zero. `person` is one line of at most 80 characters.
 4. The page hands it to the server as `POST /auth/vouch` with `{ "statement": "…", "name": "…" }`, and is answered as after a code.
 
 What the server holds a statement to: signed by a key of the entry with that `directory` address; for exactly the origin the request came in under, and the origin of the page that sent it; within its two minutes (half a minute of slack for clocks); made after this server started; never seen before. A statement is taken once. Every refusal is the same `401`, and more than 20 tries a minute are answered `429`. The device it makes is a linked page's, for the `person` the statement names: a word carried from the directory, not something this server checked. Each is a line in the activity log, the refusals too.

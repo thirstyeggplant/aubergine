@@ -49,7 +49,8 @@ export function fromBase64Url(text: string): Uint8Array | null {
     const binary = atob(text.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (text.length % 4)) % 4));
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-    return bytes;
+    // One spelling only: the spare bits of the last character must be zero, or one signature has several texts.
+    return toBase64Url(bytes) === text ? bytes : null;
   } catch {
     return null;
   }

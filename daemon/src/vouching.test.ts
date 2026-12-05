@@ -208,4 +208,17 @@ describe('checking a directory’s word', () => {
     now += 61_000;
     expect(vouching.try(signStatement(key.privateKey, payloadAt(now)), at).result).toBe('right');
   });
+
+  it('takes the statement another writer of the contract made, and no other spelling of it', () => {
+    // Signed with the first test key of RFC 8032, which is public and protects nothing.
+    const statement =
+      'v1.eyJhdWJlcmdpbmVTdGF0ZW1lbnQiOjEsImRpcmVjdG9yeSI6Imh0dHBzOi8vZGlyZWN0b3J5LmV4YW1wbGUudGVzdCIsInNlcnZlciI6Imh0dHBzOi8vcGF5bWVudHMuZXhhbXBsZS50ZXN0IiwicGFnZSI6Imh0dHBzOi8vYXViZXJnaW5lLmV4YW1wbGUudGVzdCIsInBlcnNvbiI6ImFkYUBleGFtcGxlLnRlc3QiLCJyb2xlIjoid2F0Y2hlciIsImlkIjoiMDEyMzQ1Njc4OWFiY2RlZmdoaWprbG1ub3BxcnN0dXYiLCJmcm9tIjoxODAwMDAwMDAwLCJ1bnRpbCI6MTgwMDAwMDEyMH0.awDWQ3FPCHVtDRWmCcmW25q31LfLahmbWqOmHLZfBY_GYxZ0HmLjSe7Z14u3zcGVV7kjzieofOYhVIX0oVRbBw';
+    const theirs: TrustedDirectory[] = [{ name: 'Example Co', address: 'https://directory.example.test', keys: ['11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo'], role: 'watcher' }];
+    const where = { server: 'https://payments.example.test', page: 'https://aubergine.example.test' };
+    const now = 1_800_000_000_000;
+    // The last character of a signature has four spare bits: the same bytes spelled another way are refused.
+    expect(statement.endsWith('w')).toBe(true);
+    expect(new Vouching(theirs, () => now).try(`${statement.slice(0, -1)}x`, where)).toEqual({ result: 'wrong' });
+    expect(new Vouching(theirs, () => now).try(statement, where)).toEqual({ result: 'right', person: 'ada@example.test', role: 'watcher', directory: 'Example Co' });
+  });
 });
