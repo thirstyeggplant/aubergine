@@ -9479,3 +9479,148 @@ test('documents: what an agent hands in from its terminal is listed in the side 
   await expect(read).toHaveCount(0);
   await page.request.delete(`/v1/sessions/${sessionId}`, { headers: { origin } });
 });
+
+test('a watcher is not offered what it would be refused: a terminal’s menu, its row’s, its details, a tab’s options, Runs, Workflows, the Library and Settings hold what looks and nothing that writes, and the page sends nothing but reads', async ({ page }) => {
+  test.setTimeout(150_000);
+  const token = readFileSync(path.join(e2e.dataDir, 'token'), 'utf8').trim();
+  await page.goto(`/auth?token=${token}`);
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]+$/);
+  const origin = new URL(page.url()).origin;
+  const secondOrigin = `http://127.0.0.1:${second.port}`;
+
+  // Linked with a code for a page that may only look.
+  const printed = atSecond('device', 'add', '--page', origin, '--name', 'Walker', '--watch');
+  const code = /Pairing code for the page "Walker": (\S+)/.exec(printed)?.[1] ?? '';
+  await page.getByTestId('project-switcher').click();
+  await page.getByTestId('project-menu').getByTestId('server-link').click();
+  const dialog = page.getByTestId('link-server-dialog');
+  await dialog.getByTestId('link-server-address').fill(secondOrigin);
+  await dialog.getByTestId('link-server-label').fill('Walked');
+  await dialog.getByTestId('link-server-code').fill(code);
+  await dialog.getByTestId('link-server-go').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId('watching')).toBeVisible();
+
+  // From here on: every request the page makes of the server it watches that is not a read, and every one refused.
+  const written: string[] = [];
+  const refused: string[] = [];
+  page.on('request', (request) => {
+    if (!request.url().startsWith(secondOrigin) || request.method() === 'GET' || request.method() === 'OPTIONS') return;
+    written.push(`${request.method()} ${new URL(request.url()).pathname}`);
+  });
+  page.on('response', (response) => {
+    if (response.url().startsWith(secondOrigin) && response.status() >= 400) refused.push(`${response.request().method()} ${new URL(response.url()).pathname} ${response.status()}`);
+  });
+  const absent = async (...ids: string[]): Promise<void> => {
+    for (const id of ids) await expect(page.getByTestId(id), id).toHaveCount(0);
+  };
+
+  expect(atSecond('new', 'walked one')).toContain('Started "walked one"');
+  const node = page.getByTestId('terminal-node').filter({ hasText: 'walked one' });
+  await expect(node).toBeVisible();
+  // Wherever earlier terminals of that server stand, the page goes to this one by its row.
+  const row = page.locator('[data-testid="list-row"]').filter({ hasText: 'walked one' });
+  await row.click();
+  await expect(node.getByTestId('node-more')).toBeInViewport({ ratio: 1 });
+
+  // Its title: Details and the browser tab, and a menu that holds the one line that looks.
+  await expect(node.getByTestId('node-details')).toBeVisible();
+  await node.getByTestId('node-more').click();
+  const titleMenu = node.getByTestId('node-menu');
+  await expect(titleMenu.getByTestId('node-open-tab')).toBeVisible();
+  await expect(titleMenu.locator('[role^="menuitem"]')).toHaveCount(1);
+  await absent('node-move', 'terminal-pin', 'terminal-prioritize', 'terminal-group', 'terminal-theme', 'people-only', 'node-end', 'node-run-workflow', 'node-message');
+  await page.keyboard.press('Escape');
+  // Its name is not renamed by a double click.
+  await node.getByTestId('node-name').dblclick();
+  await expect(node.locator('.node-name-input')).toHaveCount(0);
+
+  // Its row: the same.
+  await row.hover();
+  await row.getByTestId('row-more').click();
+  await expect(row.getByTestId('row-open-tab')).toBeVisible();
+  await expect(row.locator('.list-menu [role="menuitem"]')).toHaveText(['Details', 'Open in new browser tab']);
+  await absent('row-pin', 'row-prioritize', 'row-group', 'row-theme', 'row-end');
+  await row.locator('.list-menu [role="menuitem"]').first().click();
+
+  // Its details: read. The summary is not pressed, nothing is added to its log, its fields or its links, and it is not typed into.
+  const details = page.getByTestId('details');
+  await expect(details).toBeVisible();
+  await expect(details.getByTestId('details-known')).toBeVisible();
+  await expect(details.getByTestId('details-tab-note')).toBeVisible();
+  await expect(details.getByTestId('note-summary-read')).not.toHaveAttribute('role', 'button');
+  await details.getByTestId('note-summary-read').click();
+  await expect(details.locator('textarea')).toHaveCount(0);
+  await absent('details-tab-type', 'details-tab-messages', 'note-add', 'note-add-open', 'field-add-open', 'link-add-open', 'drawer-history', 'drawer-skills');
+  await page.getByTestId('details-more').click();
+  await expect(page.getByTestId('details-menu').locator('[role="menuitem"]')).toHaveText(['Open in new browser tab']);
+  await page.keyboard.press('Escape');
+  await page.getByTestId('details-close').click();
+
+  // The canvas's tab: opened in a browser tab, and no more.
+  await page.getByTestId('tab-more').click();
+  await expect(page.getByTestId('tab-menu').getByTestId('tab-open-tab')).toBeVisible();
+  await absent('tab-rename', 'tab-pin', 'tab-messaging', 'tab-move-project', 'color-palette');
+  await page.keyboard.press('Escape');
+  await page.mouse.click(5, 5);
+
+  // Runs: the columns are read; nothing is added, started or set.
+  await page.getByTestId('toolbar-runs').click();
+  await expect(page.getByTestId('runs-screen')).toBeVisible();
+  await expect(page.getByTestId('queue-tab-queue')).toBeVisible();
+  await absent('queue-add', 'queue-start-next', 'board-start-many', 'queue-empty-add', 'foryou-add', 'queue-starts', 'task-accept', 'review-open');
+  await page.getByTestId('queue-tab-schedules').click();
+  await expect(page.getByTestId('queue-schedules')).toBeVisible();
+  await absent('schedule-add', 'schedule-run', 'schedule-on');
+  await page.getByTestId('queue-tab-rules').click();
+  await expect(page.getByTestId('rules-watching')).toBeVisible();
+  await absent('rule-add', 'rule-remove');
+  await page.getByTestId('runs-tab-workflow').click();
+  await absent('board-empty-start');
+
+  // Workflows: what there is, by name; none is made, run or changed.
+  await page.getByTestId('toolbar-workflows').click();
+  await expect(page.getByTestId('workflows-screen')).toBeVisible();
+  await expect(page.getByTestId('workflows-part')).toBeVisible();
+  await absent('workflow-new', 'template-use', 'workflows-empty-try', 'workflow-run', 'workflow-more', 'open-review');
+  await page.getByTestId('steps-tab').click();
+  await expect(page.getByTestId('steps-part')).toBeVisible();
+  await absent('step-new', 'steps-empty-new', 'shelf-more');
+
+  // The Library: an item is read; no source is added or fetched, nothing is asked to be installed.
+  await page.getByTestId('toolbar-library').click();
+  await expect(page.getByTestId('library-screen')).toBeVisible();
+  await expect(page.getByTestId('library-search')).toBeVisible();
+  await page.getByTestId('library-items').locator('button').first().click();
+  await expect(page.getByTestId('library-text')).toBeVisible();
+  await expect(page.getByTestId('library-text')).not.toHaveText('Reading…');
+  await absent('library-install', 'source-refresh', 'source-remove', 'source-address');
+
+  // Settings: what this browser keeps is there; what is written to the server watched is not, and its devices are said to be the owner's.
+  await page.getByTestId('toolbar-canvas').click();
+  await page.getByTestId('toolbar-settings').click();
+  const settings = page.getByTestId('settings-dialog');
+  await expect(settings.getByTestId('settings-sound')).toBeVisible();
+  await expect(settings.getByTestId('settings-bar-place')).toBeVisible();
+  await expect(settings.getByTestId('devices-watching')).toBeVisible();
+  await absent('settings-describe-remind', 'settings-desktop-new', 'devices-add', 'device-revoke');
+  await page.getByTestId('settings-close').click();
+
+  // The project menu: the projects, and unlinking; no project is made and the pages that manage them are not offered.
+  await page.getByTestId('project-switcher').click();
+  await expect(page.getByTestId('project-menu').getByTestId('server-unlink').first()).toBeVisible();
+  await absent('project-new', 'project-from-template-open', 'projects-open', 'sharing-open');
+  await page.keyboard.press('Escape');
+
+  // Through all of it the page asked the server it watches for a ticket for each socket, and wrote nothing; nothing it asked was refused.
+  expect(written.filter((line) => line !== 'POST /api/v1/socket-tickets')).toEqual([]);
+  expect(refused).toEqual([]);
+
+  // Unlinking revokes its own device: the one thing a watcher changes there.
+  await page.getByTestId('project-switcher').click();
+  await page.getByTestId('project-menu').getByTestId('server-unlink').first().click();
+  await page.getByTestId('unlink-server-go').click();
+  await expect(page.getByText('its device there is revoked')).toBeVisible();
+  expect(written.filter((line) => line !== 'POST /api/v1/socket-tickets')).toEqual([expect.stringMatching(/^DELETE \/api\/v1\/devices\/[0-9a-f-]+$/)]);
+  expect(atSecond('device', 'list')).toMatch(/Walker +.*page \S+, watcher +revoked/);
+});
