@@ -20,6 +20,8 @@ export type Command =
   | { name: 'settings'; words: string[] }
   /** `css …`: where the owner's own stylesheet is, and a starter. Read and written in the data folder, the server not needed. */
   | { name: 'css'; words: string[] }
+  /** `skill …`: the skills kept for the agents Aubergine starts, where they are, and a starter. Read and written in the data folder, the server not needed. */
+  | { name: 'skill'; words: string[] }
   /** `plugin …`: the plugins in the data folder, where they are, and a starter. Read and written in the data folder, the server not needed; nothing here switches one on. */
   | { name: 'plugin'; words: string[] }
   /** `theme …`: the color themes there are, the owner's theme files, a new one; inside a terminal, proposing one. For the owner read from the files, the server not needed; inside a terminal, through the server. */
@@ -146,6 +148,10 @@ export const USAGE = `Usage: aubergine <command>
   css [path]                 Where your own stylesheet is (custom.css in the data folder), and whether there is one
   css new                    Write a custom.css to start from: the hooks it may rely on (docs/hooks.md) and three
                              examples, commented out. Never over a file that is there
+  skill [list]               The skills Aubergine keeps (agent-skills/ in the data folder) and hands to every agent it starts
+  skill path                 Where that folder is
+  skill new <name>           Write a skill to start from. An agent follows a skill with everything it may do: read
+                             what is in that folder. Never over anything that is there
   plugin [list]              The plugins in the data folder (plugins/<id>/), whether each is on, and what is wrong
   plugin path                Where the folder of plugins is
   plugin new <id> [--name <name>]
@@ -604,6 +610,9 @@ export function parseCommand(argv: readonly string[]): Command {
       return { name: 'settings', words: rest };
     case 'css':
       return { name: 'css', words: rest };
+    case 'skill':
+    case 'skills':
+      return { name: 'skill', words: rest };
     case 'plugin':
     case 'plugins':
       return { name: 'plugin', words: rest };

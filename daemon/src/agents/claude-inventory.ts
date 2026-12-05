@@ -1,6 +1,7 @@
 import { open, readFile, readdir, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { KEPT_SKILLS_PLUGIN, SKILL_FILE } from '@aubergine/shared';
 import type { InventoryItem, InventoryNote, InventorySource } from '@aubergine/shared';
 import type { AgentInventory, InventoryContext, InventoryFound } from './inventory';
 import { describeHook, describeMcpServer, describeRule, keyName, matcherName, skillOfRule, skillSwitches, tidyName } from './names-only';
@@ -320,7 +321,7 @@ export class ClaudeInventory implements AgentInventory {
      * (`skillOverrides`) do not reach a plugin's skills; a permission rule does.
      */
     const skill = async (name: string, file: string, source: InventorySource, what: 'a skill' | 'a command', off: string | null = null): Promise<void> => {
-      const own = source.kind === 'plugin' ? undefined : overrides.get(name);
+      const own = source.kind === 'plugin' || source.kind === 'aubergine' ? undefined : overrides.get(name);
       const refusedBy = allRefused ?? refusedSkills.get(name) ?? null;
       const head = await headOf(file);
       const switches = skillSwitches(head);
@@ -461,6 +462,9 @@ export class ClaudeInventory implements AgentInventory {
     ] as const) {
       if (await exists(file)) add({ kind: 'other', name: file, source: source as InventorySource, state: 'on', detail: 'instructions the agent reads at the start of every conversation' });
     }
+
+    // The skills Aubergine keeps: one plugin, named on the launch line of an agent it starts.
+    for (const name of context.aubergineSkills?.names ?? []) await skill(`${KEPT_SKILLS_PLUGIN}:${name}`, path.join(context.aubergineSkills?.root ?? '', 'skills', name, SKILL_FILE), { kind: 'aubergine' }, 'a skill');
 
     /* ---------- Skills that could be added: in a marketplace on this computer, and not installed ---------- */
 

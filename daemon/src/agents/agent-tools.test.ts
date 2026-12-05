@@ -323,5 +323,9 @@ describe('the launch line', () => {
     expect(claudeLaunchLine('/data/s.json', { mcpConfig: "/data folder/it's.json" })).toBe(`claude --settings '/data/s.json' --mcp-config '/data folder/it'\\''s.json'`);
     expect(claudeLaunchLine('/data/s.json', { command: 'wrap {flags} --', mcpConfig: '/data/m.json' })).toBe("wrap --settings '/data/s.json' --mcp-config '/data/m.json' --");
     expect(claudeLaunchLine('/data/s.json', { mcpConfig: null })).toBe("claude --settings '/data/s.json'");
+    // The skills Aubergine keeps: a folder of the server's own, quoted like the rest, and left out when there is none.
+    expect(claudeLaunchLine('/data/s.json', { mcpConfig: '/data/m.json', pluginDir: "/data folder/agent-skills" })).toBe("claude --settings '/data/s.json' --mcp-config '/data/m.json' --plugin-dir '/data folder/agent-skills'");
+    expect(claudeLaunchLine('/data/s.json', { command: 'wrap {flags} --', pluginDir: '/data/agent-skills' })).toBe("wrap --settings '/data/s.json' --plugin-dir '/data/agent-skills' --");
+    expect(claudeLaunchLine('/data/s.json', { pluginDir: null })).toBe("claude --settings '/data/s.json'");
   });
 });

@@ -62,6 +62,7 @@ import { FetchDirectoryJoiner } from './directory-join';
 import { parseSettingsCommand, runSettingsCommand } from './cli/settings';
 import { parseThemeCommand, runThemeCommand } from './cli/theme';
 import { parseCssCommand, runCssCommand } from './cli/css';
+import { parseSkillCommand, runSkillCommand } from './cli/skill';
 import { parsePluginCommand, runPluginCommand } from './cli/plugin';
 import { parseAskCommand, parseRuleCommand, parseTaskCommand, parseTodoCommand, runQueueCommand } from './cli/queue';
 import { accessReport, expandHome } from './settings';
@@ -796,6 +797,9 @@ async function main(): Promise<number> {
 
     case 'css':
       return runCssCommand(parseCssCommand(command.words), { dataDir: config.dataDir, print: (text) => console.log(text), warn: (text) => console.error(text) });
+
+    case 'skill':
+      return runSkillCommand(parseSkillCommand(command.words), { dataDir: config.dataDir, print: (text) => console.log(text), warn: (text) => console.error(text) });
 
     case 'plugin':
       return runPluginCommand(parsePluginCommand(command.words), { dataDir: config.dataDir, print: (text) => console.log(text), warn: (text) => console.error(text) });
