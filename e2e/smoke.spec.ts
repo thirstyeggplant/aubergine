@@ -3530,7 +3530,8 @@ test('one look: the canvas page and every screen use the two control heights (an
     await open();
     await expect(page.getByTestId(testid), name).toBeVisible();
     expect(await measureLook(page), name).toEqual([]);
-    expect(await onTop(page, testid), `${name} is on top`).toBe(true);
+    // A part of Settings that was asked for is brought into view a moment after Settings opens: waited for, not read at once.
+    await expect.poll(() => onTop(page, testid), `${name} is on top`).toBe(true);
     for (let presses = 0; presses < 4 && (await page.locator('.dialog-backdrop').count()) > 0; presses += 1) {
       await page.keyboard.press('Escape');
       await page.waitForTimeout(100);
@@ -5207,9 +5208,17 @@ test('a terminal\'s own theme: a default for terminals in Settings, one terminal
     await expect(menu.getByTestId('terminal-theme-none')).toHaveAttribute('aria-checked', 'true');
     await expect(menu.getByTestId('terminal-theme-none')).toBeFocused();
     // What hangs from the title is not cut off by the terminal's box: its corners are what is under them.
-    const box = (await menu.boundingBox())!;
-    for (const [x, y] of [[box.x + 4, box.y + 4], [box.x + box.width - 4, box.y + box.height - 4]] as const)
-      expect(await page.evaluate(([px, py]) => document.elementFromPoint(px!, py!)?.closest('[data-testid="terminal-theme-menu"]') !== null, [x, y])).toBe(true);
+    // Where it is and what is under its corners are read in one turn, and waited for: the canvas may still be gliding to
+    // the terminal just made, and the menu moves with it.
+    await expect
+      .poll(() =>
+        menu.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const corners = [[box.x + 4, box.y + 4], [box.x + box.width - 4, box.y + box.height - 4]] as const;
+          return corners.every(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-testid="terminal-theme-menu"]') !== null);
+        }),
+      )
+      .toBe(true);
     // Escape closes it, before anything behind it.
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
@@ -8562,6 +8571,9 @@ test('groups of terminals: a terminal is put into a group from its title with th
   const dot = outline.getByRole('button', { name: 'Pick a color for the group release' });
   const worked = (await outline.getAttribute('class'))!.match(/color-[a-z]+/)![0];
   const other = worked === 'color-pink' ? 'teal' : 'pink';
+  // The outline's label stands over its terminals, where the view that fitted the terminals alone may not reach: fitted again, with the outline.
+  await page.getByRole('button', { name: 'Fit', exact: true }).click();
+  await expect(dot).toBeInViewport({ ratio: 1 });
   await dot.click();
   await outline.getByTestId('color-palette').getByRole('menuitemradio', { name: other, exact: true }).click();
   await expect(outline).toHaveClass(new RegExp(`color-${other}`));
