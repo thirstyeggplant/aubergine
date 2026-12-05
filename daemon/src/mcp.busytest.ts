@@ -225,7 +225,7 @@ describe.runIf(ZSH)('aubergine mcp, through the protocol', () => {
       const status = await mcp.call('aubergine_status');
       expect(status.isError).toBe(false);
       expect(status.text).toContain("a session's own token");
-      expect(mcp.stderr()).toContain("serving 26 tools for a session's own token (credential from AUBERGINE_TOKEN)");
+      expect(mcp.stderr()).toContain("serving 27 tools for a session's own token (credential from AUBERGINE_TOKEN)");
     });
 
     it('with a read token: reading, and nothing that changes anything or touches a terminal', async () => {
