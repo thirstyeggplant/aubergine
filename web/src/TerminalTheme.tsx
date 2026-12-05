@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { themeChoices, themeOf, type Appearance, type TerminalThemeFrom, type ThemeKind, type UserTheme } from '@aubergine/shared';
 import { api, isSuperseded } from './api';
 import { useApp } from './store';
@@ -12,6 +13,8 @@ import { useTerminalThemeFrom } from './theme';
 
 /** A theme's name, or, for one that is not there now, its ID and that it is not. */
 const nameOf = (id: string, themes: readonly UserTheme[]): string => themeOf(id, themes)?.name ?? `${id} (not there now)`;
+/** How far the menu of a terminal's themes keeps from the window's edges, in pixels. */
+const EDGE = 8;
 const KINDS = [
   { kind: 'light', words: 'Light' },
   { kind: 'dark', words: 'Dark' },
@@ -92,6 +95,10 @@ export function ThemeSelect({
  * The themes a terminal can have, hanging from its title: asked for from the title's menu, the palette or a key
  * (`terminal.theme`). "Same as the default" first, then every theme under its kind's heading, the owner's after the
  * built-in ones; the one in use ticked.
+ *
+ * The menu is long, so it is placed against the window and put into the page beside the canvas, not inside the
+ * terminal: there it would lie under the bar over the canvas and run off the foot of the window for a terminal that
+ * stands low. It keeps inside the window, and scrolls where the window is shorter than it.
  */
 export function TerminalThemeMenu({ sessionId, name }: { sessionId: string; name: string; page?: string }) {
   const own = useApp((s) => s.whole?.sessions.find((x) => x.id === sessionId)?.theme ?? null);
@@ -105,7 +112,7 @@ export function TerminalThemeMenu({ sessionId, name }: { sessionId: string; name
   useEffect(() => {
     if (!open) return;
     const close = (event: PointerEvent): void => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
+      if (!root.current?.contains(event.target as Node) && !menu.current?.contains(event.target as Node)) setOpen(false);
     };
     // A menu takes Escape before what is behind it, wherever the keyboard is.
     const escape = (event: KeyboardEvent): void => {
@@ -130,6 +137,32 @@ export function TerminalThemeMenu({ sessionId, name }: { sessionId: string; name
     useApp.getState().asked(ask.tick);
   }, [ask]);
 
+  // Where it is put: under the title's right end, as it hung before, moved only as far as keeps it inside the window.
+  const [at, setAt] = useState<CSSProperties>({ left: 0, top: 0 });
+  useLayoutEffect(() => {
+    if (!open) return;
+    let frame = 0;
+    let last = '';
+    // Looked at again each frame while it is open: the canvas may still be gliding to its terminal, and the menu goes with it.
+    const place = (): void => {
+      frame = requestAnimationFrame(place);
+      if (!root.current || !menu.current) return;
+      const anchor = root.current.getBoundingClientRect();
+      const width = menu.current.offsetWidth;
+      const height = Math.min(menu.current.scrollHeight, window.innerHeight - 2 * EDGE);
+      const left = Math.max(EDGE, Math.min(anchor.right - width, window.innerWidth - width - EDGE));
+      // Under the title's row, which the span stands in.
+      const under = (root.current.parentElement ?? root.current).getBoundingClientRect().bottom;
+      const top = Math.max(EDGE, Math.min(under, window.innerHeight - height - EDGE));
+      const now = `${left} ${top} ${window.innerHeight}`;
+      if (now === last) return;
+      last = now;
+      setAt({ left, top, maxHeight: window.innerHeight - 2 * EDGE });
+    };
+    place();
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
+
   // Opened: the keyboard goes to the line in use, so the arrows and Enter work from there.
   useEffect(() => {
     if (open) (menu.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]') ?? menu.current?.querySelector('button'))?.focus();
@@ -142,9 +175,10 @@ export function TerminalThemeMenu({ sessionId, name }: { sessionId: string; name
 
   return (
     <span className="terminal-theme nodrag" ref={root}>
-      {open && (
+      {open && createPortal(
         <span
-          className="ui-menu terminal-theme-menu nowheel"
+          className="ui-menu ui-menu-fixed terminal-theme-menu"
+          style={at}
           role="menu" data-part="menu"
           aria-label={`Theme of ${name}`}
           ref={menu}
@@ -176,7 +210,8 @@ export function TerminalThemeMenu({ sessionId, name }: { sessionId: string; name
               </button>
             )),
           ])}
-        </span>
+        </span>,
+        document.body,
       )}
     </span>
   );
