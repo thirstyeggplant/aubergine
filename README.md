@@ -881,7 +881,7 @@ A program sets the same with `group` and `groupColor` on `PATCH /v1/sessions/<id
 
 **The priority list** is the list you keep of what to look at first: **Priority** in the side panel's menu of sections (*Show the priority list* in the palette).
 
-- **Add a terminal** under the list puts one at its end; so does **On the priority list** in a terminal's title menu and **Add to the priority list** in its row's menu.
+- **Add a terminal** over the list puts one at its end; so does **On the priority list** in a terminal's title menu and **Add to the priority list** in its row's menu.
 - Each row says its place, the terminal's name, where it is and what it is doing where that is not ordinary. Pressing the row goes to the terminal, on whichever canvas it is.
 - The menu at the end of a row moves it up, down or to the top, or takes it off the list; the others close up. *Go to the first terminal on the priority list* in the palette goes to the one at the top.
 - The list is a project's own, holds 100 terminals at most, and is kept by the server, so it is the same in every browser.

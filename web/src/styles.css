@@ -2350,6 +2350,14 @@ tr[data-status='expired'] strong {
 .priority-item .ui-menu-button {
   flex: none;
 }
+/* Every terminal of the project that is not on the list: the menu keeps inside the window and scrolls. */
+.priority-add {
+  padding-top: var(--space-2);
+}
+.priority-add .ui-menu {
+  max-height: 50vh;
+  overflow-y: auto;
+}
 
 @media (max-width: 760px) {
   .run-dialog-grid,

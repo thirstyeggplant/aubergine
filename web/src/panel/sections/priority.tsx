@@ -27,6 +27,22 @@ function PrioritySection() {
   const full = ranked.length >= RANKED_MAX;
   return (
     <div className="runs-section" data-testid="priority-section">
+      {/* The way to add one comes first, so that it keeps its place however long the list is; its menu scrolls. */}
+      <div className="runs-foot priority-add">
+        {full ? (
+          <p className="ui-meta">The list holds {RANKED_MAX} terminals at most: take one off to add another.</p>
+        ) : others.length > 0 ? (
+          <MenuButton label="Add a terminal" kind="quiet" testid="priority-add" menuTestid="priority-add-menu" title="Put a terminal at the end of the priority list" againstWindow>
+            {others.map((session) => (
+              <MenuItem key={session.id} hint={placeOfSession(app, session.id)?.canvas.name ?? 'Parked'} onClick={() => addToPriority(session.id)} data-testid="priority-add-item" data-session={session.id}>
+                {session.name}
+              </MenuItem>
+            ))}
+          </MenuButton>
+        ) : (
+          ranked.length === 0 && <p className="ui-meta">Start a terminal first: there is none to put on the list.</p>
+        )}
+      </div>
       {ranked.length === 0 ? (
         <p className="list-empty">The terminals you put here stand in the order you give them: what to look at first, first.</p>
       ) : (
@@ -58,21 +74,6 @@ function PrioritySection() {
           ))}
         </ol>
       )}
-      <div className="runs-foot">
-        {full ? (
-          <p className="ui-meta">The list holds {RANKED_MAX} terminals at most: take one off to add another.</p>
-        ) : others.length > 0 ? (
-          <MenuButton label="Add a terminal" kind="quiet" testid="priority-add" menuTestid="priority-add-menu" title="Put a terminal at the end of the priority list" againstWindow>
-            {others.map((session) => (
-              <MenuItem key={session.id} onClick={() => addToPriority(session.id)} data-testid="priority-add-item" data-session={session.id}>
-                {session.name}
-              </MenuItem>
-            ))}
-          </MenuButton>
-        ) : (
-          ranked.length === 0 && <p className="ui-meta">Start a terminal first: there is none to put on the list.</p>
-        )}
-      </div>
     </div>
   );
 }
