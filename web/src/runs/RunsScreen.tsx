@@ -32,6 +32,7 @@ import { PageFlow } from '../page-flow';
 import { ForYouRow } from '../queue/ForYouRow';
 import { ReviewLine, Rules, TaskRow } from '../queue/QueueScreen';
 import { Schedules } from '../queue/Schedules';
+import { mergedTasks, putAway } from '../queue/put-away';
 import { TaskForm, type TaskDraft } from '../queue/TaskForm';
 import { currentProjectId, useApp } from '../store';
 import { FirstSteps, MenuButton, Page, Tabs } from '../ui';
@@ -146,6 +147,7 @@ export function RunsScreen() {
   const next = waitingTasks(queue.tasks);
   const today = new Date().toDateString();
   const finished = [...queue.tasks.filter((task) => task.state === 'done' || task.state === 'failed'), ...put.filter((task) => task.endedAt !== null && new Date(task.endedAt).toDateString() === today && !queue.tasks.some((t) => t.id === task.id))].sort((a, b) => (b.endedAt ?? '').localeCompare(a.endedAt ?? ''));
+  const merged = whole ? mergedTasks(whole, queue.tasks) : [];
   const taskRunIds = new Set([...queue.tasks, ...put].flatMap((task) => (task.runId ? [task.runId] : [])));
   const lanes = runLanesOf(everyRun, taskRunIds);
   const nothingYet = busy.length + next.length + finished.length === 0 && everyRun.groups.length === 0 && everyRun.ended.length === 0;
@@ -425,6 +427,28 @@ export function RunsScreen() {
                 'Done',
                 null,
                 <>
+                  {/* What was merged is over for good: its task and its terminal can go in one press. As last asked of the tool, said so. */}
+                  {merged.length > 0 && (
+                    <p className="sheet-note" data-testid="queue-merged">
+                      {merged.length === 1 ? 'The pull request of 1 finished task is merged' : `The pull requests of ${merged.length} finished tasks are merged`}, as last asked.{' '}
+                      <button
+                        type="button"
+                        className="quiet"
+                        onClick={() => {
+                          void (async () => {
+                            for (const task of merged) {
+                              const state = useApp.getState().whole;
+                              if (state) await putAway(state, task);
+                            }
+                            return { says: `Put away ${merged.length === 1 ? '1 task' : `${merged.length} tasks`} and parked ${merged.length === 1 ? 'its terminal' : 'their terminals'}.` };
+                          })().then((done) => setSaid(done.says), (e: unknown) => setSaid((e as Error).message));
+                        }}
+                        data-testid="queue-put-away-merged"
+                      >
+                        Put them away with their terminals
+                      </button>
+                    </p>
+                  )}
                   <ul className="task-list" data-testid="queue-finished">
                     {finished.map((task) => (
                       <TaskRow key={task.id} task={task} waiting={false} />

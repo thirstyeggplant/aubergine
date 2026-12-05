@@ -3563,6 +3563,13 @@ tr[data-status='expired'] strong {
   align-items: center;
   margin-top: var(--space-2);
 }
+.approval-pull-request {
+  flex: 1 1 100%;
+  margin: 0;
+}
+.approval-checks-fail {
+  color: var(--danger-text);
+}
 .approval-controls input {
   flex: 1 1 180px;
   min-width: 0;

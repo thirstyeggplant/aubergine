@@ -784,6 +784,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       at: string;
     } | null;
@@ -1011,6 +1012,7 @@ An API token needs the scope `sessions:write`. Sending `command` needs `terminal
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       at: string;
     } | null;
@@ -1241,6 +1243,7 @@ A list: it answers a page at a time, see `limit` and `cursor`.
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       at: string;
     } | null;
@@ -1453,6 +1456,7 @@ An API token needs the scope `read`.
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     at: string;
   } | null;
@@ -1679,6 +1683,7 @@ An API token needs the scope `sessions:write`. Sending `note` needs `notes:write
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     at: string;
   } | null;
@@ -1921,6 +1926,7 @@ An API token needs the scope `sessions:write`.
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       at: string;
     } | null;
@@ -2145,6 +2151,7 @@ An API token needs the scope `sessions:write`.
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     at: string;
   } | null;
@@ -2364,6 +2371,7 @@ An API token needs the scope `sessions:write`.
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       at: string;
     } | null;
@@ -12847,6 +12855,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     at: string;
   } | null;
@@ -13062,6 +13071,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     at: string;
   } | null;
@@ -14302,6 +14312,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     at: string;
   } | null;

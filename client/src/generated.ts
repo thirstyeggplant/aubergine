@@ -411,6 +411,7 @@ export type ListCanvasSessionsResult = {
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       at: string;
     } | null;
@@ -623,6 +624,7 @@ export type StartSessionResult = {
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       at: string;
     } | null;
@@ -843,6 +845,7 @@ export type ListSessionsResult = {
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       at: string;
     } | null;
@@ -1034,6 +1037,7 @@ export type GetSessionResult = {
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     at: string;
   } | null;
@@ -1246,6 +1250,7 @@ export type UpdateSessionResult = {
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     at: string;
   } | null;
@@ -1446,6 +1451,7 @@ export type MoveSessionResult = {
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       at: string;
     } | null;
@@ -1646,6 +1652,7 @@ export type ParkSessionResult = {
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     at: string;
   } | null;
@@ -1841,6 +1848,7 @@ export type RestoreSessionResult = {
         number: number;
         title: string;
         state: "open" | "merged" | "closed" | "draft";
+        checks: ("passing" | "failing" | "pending") | null;
       } | null;
       at: string;
     } | null;
@@ -10260,6 +10268,7 @@ export type ProtectSessionResult = {
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     at: string;
   } | null;
@@ -10454,6 +10463,7 @@ export type SetTakesMessagesResult = {
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     at: string;
   } | null;
@@ -11202,6 +11212,7 @@ export type LookAgainResult = {
       number: number;
       title: string;
       state: "open" | "merged" | "closed" | "draft";
+      checks: ("passing" | "failing" | "pending") | null;
     } | null;
     at: string;
   } | null;

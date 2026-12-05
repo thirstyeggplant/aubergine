@@ -3859,6 +3859,13 @@ a.link-chip:focus-visible {
 .link-state.is-closed {
   color: var(--danger-text);
 }
+/* How its checks stood when asked: after the state, in the same quiet words. */
+.link-checks.is-passing {
+  color: var(--ok-text);
+}
+.link-checks.is-failing {
+  color: var(--danger-text);
+}
 /* In a terminal's title a link is its mark alone. */
 a.link-chip.is-mark {
   padding: 0 var(--space-1);

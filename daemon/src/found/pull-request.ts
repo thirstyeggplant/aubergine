@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { FoundPullRequest } from '@aubergine/shared';
+import { FoundPullRequest, checksOf } from '@aubergine/shared';
 
 /**
  * The pull request of the branch a folder is on, as a signed-in local tool tells it. This is the one place the
@@ -24,13 +24,14 @@ export function readPullRequest(printed: string): FoundPullRequest | null {
     return null;
   }
   if (typeof data !== 'object' || data === null) return null;
-  const { url, number, title, state, isDraft } = data as Record<string, unknown>;
+  const { url, number, title, state, isDraft, statusCheckRollup } = data as Record<string, unknown>;
   const said = typeof state === 'string' ? state.toLowerCase() : '';
   const parsed = FoundPullRequest.safeParse({
     url,
     number,
     title: typeof title === 'string' ? title.slice(0, 300) : '',
     state: said === 'merged' ? 'merged' : said === 'closed' ? 'closed' : isDraft === true ? 'draft' : 'open',
+    checks: checksOf(statusCheckRollup),
   });
   return parsed.success ? parsed.data : null;
 }
@@ -54,7 +55,7 @@ export function ghFinder(bin: () => string = ghBin, timeoutMs = 8000): PullReque
           resolve(found);
         };
         try {
-          const child = spawn(bin(), ['pr', 'view', '--json', 'number,url,title,state,isDraft', ...(branch === undefined ? [] : ['--', branch])], {
+          const child = spawn(bin(), ['pr', 'view', '--json', 'number,url,title,state,isDraft,statusCheckRollup', ...(branch === undefined ? [] : ['--', branch])], {
             cwd: folder,
             stdio: ['ignore', 'pipe', 'ignore'],
             env: { ...process.env, GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1', NO_COLOR: '1' },
@@ -64,7 +65,8 @@ export function ghFinder(bin: () => string = ghBin, timeoutMs = 8000): PullReque
             finish(null);
           }, timeoutMs);
           child.stdout.on('data', (chunk: Buffer) => {
-            if (out.length < 20_000) out += chunk.toString('utf8');
+            // A pull request with many checks prints a long list of them.
+            if (out.length < 400_000) out += chunk.toString('utf8');
           });
           child.on('error', () => {
             clearTimeout(timer);
