@@ -1,4 +1,4 @@
-import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,6 +15,7 @@ import { StateHub } from '../state-hub';
 import { JsonStore } from '../store/json-store';
 import { loadOrCreateToken } from '../token';
 import { Tokens } from '../tokens';
+import { keptSkillsFolderForAgents, readKeptSkills, writeSkillStarter } from '../agent-skills';
 import { AgentTools } from './agent-tools';
 import { claudeSettingsFile, writeClaudeSettings } from './claude-code';
 import { ClaudeInventory, managedFolder } from './claude-inventory';
@@ -158,6 +159,7 @@ async function start(): Promise<void> {
       settingsFile: async () => claudeSettingsFile(data),
       toolsFile: (id) => agentTools.fileFor(id),
       toolsChoice: (id) => agentTools.choiceFor(id),
+      keptSkills: () => readKeptSkills(data),
     }),
   });
   await app.listen({ host: '127.0.0.1', port: 0 });
@@ -393,6 +395,22 @@ describe('what is switched on', () => {
     expect(answer).not.toContain('sk-live-OPAL7781');
   });
 
+  it('lists the skills Aubergine keeps as from Aubergine, and says why when none is handed over', async () => {
+    const sessionId = await agent();
+    expect((await inventoryOf(sessionId)).inventory.aubergine.join(' ')).toContain('Skills: Aubergine keeps none.');
+    await writeSkillStarter(data, 'tidy-up');
+    const { inventory } = await inventoryOf(sessionId);
+    expect(one(inventory.items, 'skill', 'aubergine:tidy-up')).toMatchObject({ source: { kind: 'aubergine' }, state: 'on', detail: 'a skill' });
+    expect(inventory.aubergine.join(' ')).toContain('Skills: Aubergine keeps 1');
+    expect(inventory.aubergine.join(' ')).toContain('Whether this agent was started with them is not known here');
+    // A link in the folder: nothing is handed over, nothing is listed, and the reason is said.
+    await symlink(home, path.join(data, 'agent-skills', 'skills', 'elsewhere'));
+    const after = (await inventoryOf(sessionId)).inventory;
+    expect(named(after.items, 'skill', 'aubergine:tidy-up')).toEqual([]);
+    expect(after.aubergine.join(' ')).toContain('elsewhere is a link');
+    expect(await keptSkillsFolderForAgents(data)).toBeNull();
+  });
+
   it('always says what files cannot say: whether a server answers, what the agent has loaded, connectors from the account', async () => {
     const { inventory } = await inventoryOf(await agent());
     const gaps = inventory.notes.filter((note) => note.level === 'gap').map((note) => note.where);
@@ -471,7 +489,7 @@ describe('the agent\'s folder, moved', () => {
     const moved = path.join(root, 'moved');
     await json(path.join(moved, 'settings.json'), { hooks: { Stop: [{ hooks: [{ type: 'command', command: 'moved-hook --key sk-live-OPAL7781' }] }] } });
     await json(path.join(moved, '.claude.json'), { mcpServers: { 'moved-server': { command: 'moved-mcp', env: { K: 'hunter2-topaz' } } } });
-    const found = await new ClaudeInventory({ home, managedDir: managed, configDir: moved }).read({ sessionId: 's', folder: null, aubergineSettingsFile: null, aubergineToolsFile: null });
+    const found = await new ClaudeInventory({ home, managedDir: managed, configDir: moved }).read({ sessionId: 's', folder: null, aubergineSettingsFile: null, aubergineToolsFile: null, aubergineSkills: null });
     expect(found.items.filter((item) => item.kind === 'mcp-server').map((item) => item.name)).toEqual(['corp-search', 'moved-server']);
     expect(found.items.filter((item) => item.kind === 'hook' && item.source.kind === 'user').map((item) => item.detail)).toEqual(['runs moved-hook']);
     // Nothing from the usual place.

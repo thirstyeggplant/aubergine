@@ -1,3 +1,4 @@
+import type { KeptSkills } from '../agent-skills';
 import type { AgentKind, Inventory, InventoryItem, InventoryNote, Session } from '@aubergine/shared';
 
 /**
@@ -21,6 +22,8 @@ export interface InventoryContext {
   aubergineSettingsFile: string | null;
   /** The file of tools Aubergine made for this session, when the owner chose any. */
   aubergineToolsFile: string | null;
+  /** The skills Aubergine keeps and hands to the agents it starts: their folder and their names, when any is handed over. */
+  aubergineSkills: { root: string; names: readonly string[] } | null;
 }
 
 export interface InventoryFound {
@@ -42,6 +45,8 @@ export interface InventoriesOptions {
   toolsFile: (sessionId: string) => Promise<string | null>;
   /** Whether that file holds a token of its own (the owner chose "more") or not (the session's own credential). */
   toolsChoice: (sessionId: string) => Promise<'own' | 'token' | null>;
+  /** The skills Aubergine keeps, read now. Left out: none. */
+  keptSkills?: () => Promise<KeptSkills>;
 }
 
 export class Inventories {
@@ -61,13 +66,15 @@ export class Inventories {
     const settingsFile = await this.options.settingsFile();
     const toolsFile = await this.options.toolsFile(session.id);
     const choice = await this.options.toolsChoice(session.id);
-    const found = await implementation.read({ sessionId: session.id, folder: session.cwd, aubergineSettingsFile: settingsFile, aubergineToolsFile: toolsFile });
+    const kept = (await this.options.keptSkills?.()) ?? null;
+    const handed = kept !== null && kept.problem === null && kept.names.length > 0 ? { root: kept.root, names: kept.names } : null;
+    const found = await implementation.read({ sessionId: session.id, folder: session.cwd, aubergineSettingsFile: settingsFile, aubergineToolsFile: toolsFile, aubergineSkills: handed });
     return {
       sessionId: session.id,
       agent: session.agent.kind === 'claude-code' ? 'Claude Code' : session.agent.kind,
       folder: session.cwd,
       readAt: new Date().toISOString(),
-      aubergine: whatAubergineAdded(settingsFile !== null, choice),
+      aubergine: whatAubergineAdded(settingsFile !== null, choice, kept),
       items: found.items,
       notes: found.notes,
     };
@@ -79,7 +86,7 @@ export class Inventories {
  * record how each agent was started, so this says what it does when it is
  * the one that starts it, and what it certainly made for this session.
  */
-export function whatAubergineAdded(hasSettings: boolean, tools: 'own' | 'token' | null): string[] {
+export function whatAubergineAdded(hasSettings: boolean, tools: 'own' | 'token' | null, kept: KeptSkills | null = null): string[] {
   const lines = [
     hasSettings
       ? 'When Aubergine starts this agent ("+ Claude Code", "Resume agent", aubergine here --claude), it passes its own settings file: four hooks that tell the canvas when the agent starts working, needs you, or has finished. They are listed below as from Aubergine.'
@@ -89,6 +96,11 @@ export function whatAubergineAdded(hasSettings: boolean, tools: 'own' | 'token' 
       : tools === 'own'
         ? 'Aubergine tools: you chose "its own work only" for this session. The agent was pointed at the MCP server "aubergine", which uses the session\'s own credential.'
         : 'Aubergine tools: none were given to this session.',
+    kept === null || (kept.names.length === 0 && kept.problem === null)
+      ? 'Skills: Aubergine keeps none. aubergine skill new <name> writes one to start from.'
+      : kept.problem !== null
+        ? `Skills: ${kept.problem}`
+        : `Skills: Aubergine keeps ${kept.names.length} (${kept.root}) and names that folder on the launch line of every agent it starts from now on. They are listed below as from Aubergine. Whether this agent was started with them is not known here: one started before they were written, or by you, was not.`,
     'A workflow is started with one fixed sentence typed into the terminal, when you start a run here. Nothing else is typed or added to its prompt by Aubergine.',
     'If you started this agent yourself by typing its command, none of the above was passed to it, and what was on its command line is not known here.',
   ];

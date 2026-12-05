@@ -33,6 +33,7 @@ export * from './theme-files';
 export * from './theme-proposals';
 export * from './hooks';
 export * from './custom-css';
+export * from './agent-skills';
 export * from './plugins';
 export * from './plugin-starter';
 export * from './token-names.generated';
