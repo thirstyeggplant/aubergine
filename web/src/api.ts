@@ -305,6 +305,7 @@ export const api = guardAll({
   moveCanvasToProject: (canvasId: string, projectId: string) => v1.moveCanvasToProject({ canvasId, body: { projectId } }),
   exportProject: (projectId: string, template = false) => v1.exportProject({ projectId, query: template ? { template: 'true' } : {} }),
   readProjectFile: (text: string) => v1.readProjectFile({ body: { text } }),
+  compareProjectFile: (projectId: string, text: string) => v1.compareProjectFile({ projectId, body: { text } }),
   importProjectFile: (body: Parameters<typeof v1.importProjectFile>[0]['body']) => v1.importProjectFile({ body }),
   projectTemplates: async () => (await v1.listProjectTemplates()).templates,
   projectTemplate: async (templateId: string) => (await v1.getProjectTemplate({ templateId })).text,

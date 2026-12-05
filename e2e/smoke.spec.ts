@@ -3446,6 +3446,40 @@ test('a project as a file: written out, read in under another name through the r
   expect(text).not.toContain(made.id);
   await expect(projects.getByTestId('projects-said')).toContainText('was written to file-test-source.project.json');
 
+  // Compared with the project it was written from: the two agree, and the page says what a file does not hold.
+  const file = { name: 'file-test-source.project.json', mimeType: 'application/json', buffer: Buffer.from(text) };
+  const compareWith = async (): Promise<void> => {
+    // The menu's line opens the browser's own file chooser, which is answered with the file.
+    const chooser = page.waitForEvent('filechooser');
+    await source.getByTestId('project-more').click();
+    await source.getByTestId('project-compare').click();
+    await (await chooser).setFiles(file);
+  };
+  await compareWith();
+  const compare = projects.getByTestId('project-compare');
+  await expect(compare.getByTestId('compare-count')).toHaveText('“File test source” matches file-test-source.project.json.');
+  await expect(compare.getByTestId('compare-item')).toHaveCount(0);
+  await expect(compare).toContainText('Nothing was changed');
+  await projects.getByTestId('compare-back').click();
+  await expect(compare).toHaveCount(0);
+  // The project moves on: its terminal's summary is another, and a canvas is added. The file is compared again.
+  expect((await page.request.patch(`/v1/sessions/${session.session.id}`, { ...asOwner, data: { note: 'File test note: ship on Friday.' } })).status()).toBe(200);
+  const extra = (await (await page.request.post('/v1/canvases', { ...asOwner, data: { projectId: made.id, name: 'File test extra' } })).json()) as { id: string };
+  await compareWith();
+  await expect(compare.getByTestId('compare-count')).toHaveText('1 only here, 1 differs.');
+  await expect(compare.locator('[data-testid="compare-item"][data-kind="only-here"]')).toContainText('File test extra');
+  const differs = compare.locator('[data-testid="compare-item"][data-kind="differs"]');
+  await expect(differs).toContainText('file test terminal');
+  await differs.getByTestId('compare-text-toggle').click();
+  await expect(differs.getByTestId('compare-text')).toContainText('+File test note: keep the tests green.');
+  await expect(differs.getByTestId('compare-text')).toContainText('-File test note: ship on Friday.');
+  // The project is put back as the file has it, and the way back leads to the list.
+  expect((await page.request.patch(`/v1/sessions/${session.session.id}`, { ...asOwner, data: { note: 'File test note: keep the tests green.' } })).status()).toBe(200);
+  expect((await page.request.delete(`/v1/canvases/${extra.id}?sessions=park`, asOwner)).status()).toBeLessThan(300);
+  await projects.getByTestId('compare-back').click();
+  await expect(compare).toHaveCount(0);
+  await expect(projects.getByTestId('project-import')).toBeVisible();
+
   // Read in: the review screen shows what it holds, and nothing is made yet.
   await projects.getByTestId('project-import').setInputFiles({ name: 'file-test-source.project.json', mimeType: 'application/json', buffer: Buffer.from(text) });
   const review = page.getByTestId('review-screen');

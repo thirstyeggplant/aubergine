@@ -396,6 +396,27 @@ const GROUP_ONE: Record<DifferenceGroup, [string, string]> = { project: ['projec
 const inline = (text: string): string => showControl(text).replace(/\n/g, '␤').replace(/\t/g, '␉');
 const quoted = (difference: ProjectDifference): string => (difference.group === 'rules' ? inline(difference.name) : difference.group === 'frames' && difference.name === '' ? 'a frame with no label' : `“${inline(difference.name)}”`);
 
+/** The heading a difference stands under: its group, and for a terminal or a frame its canvas. */
+export const differenceHeading = (difference: ProjectDifference): string => (difference.canvas !== null ? `${GROUP_TITLES[difference.group]} on “${inline(difference.canvas)}”` : GROUP_TITLES[difference.group]);
+
+/** What a difference is about, as it is said on a line: a rule in its own words, a frame with no label as that, anything else by its name. */
+export const differenceName = (difference: ProjectDifference): string => (difference.group === 'rules' ? inline(difference.name) : difference.group === 'frames' && difference.name === '' ? 'A frame with no label' : inline(difference.name));
+
+/** One thing that differs, in words: with both values where they are short enough to say. */
+export const fieldWords = (what: DifferentField): string => (what.file !== null && what.here !== null ? `${what.field}: ${inline(what.file)} in the file, ${inline(what.here)} here` : what.field);
+
+/** A comparison's differences under their headings, in the order they are given. The page and the command both read this. */
+export function differencesByHeading(comparison: ProjectComparison): { heading: string; differences: ProjectDifference[] }[] {
+  const out: { heading: string; differences: ProjectDifference[] }[] = [];
+  for (const difference of comparison.differences) {
+    const heading = differenceHeading(difference);
+    const last = out[out.length - 1];
+    if (last && last.heading === heading) last.differences.push(difference);
+    else out.push({ heading, differences: [difference] });
+  }
+  return out;
+}
+
 /** One difference as a line that begins with a word. */
 export function differenceLine(difference: ProjectDifference): string {
   const many = difference.count > 1 ? ` (${difference.count} of them)` : '';
@@ -428,13 +449,12 @@ export function countLine(comparison: ProjectComparison): string {
  */
 export function renderComparison(comparison: ProjectComparison, options: { text?: boolean } = {}): string {
   const out: string[] = [];
-  let heading = '';
-  for (const difference of comparison.differences) {
-    const title = difference.canvas !== null ? `${GROUP_TITLES[difference.group]} on “${inline(difference.canvas)}”` : GROUP_TITLES[difference.group];
-    if (title !== heading) out.push(...(out.length > 0 ? [''] : []), title);
-    heading = title;
-    out.push(`  ${differenceLine(difference)}`);
-    if (options.text) for (const text of difference.texts) out.push('', `    ${inline(text.title)}`, ...showControl(unifiedDifference(text.here, text.file)).split('\n').map((line) => `    ${line}`), '');
+  for (const { heading, differences } of differencesByHeading(comparison)) {
+    out.push(...(out.length > 0 ? [''] : []), heading);
+    for (const difference of differences) {
+      out.push(`  ${differenceLine(difference)}`);
+      if (options.text) for (const text of difference.texts) out.push('', `    ${inline(text.title)}`, ...showControl(unifiedDifference(text.here, text.file)).split('\n').map((line) => `    ${line}`), '');
+    }
   }
   if (out.length > 0) out.push('');
   out.push(countLine(comparison));
