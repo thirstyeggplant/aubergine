@@ -166,6 +166,8 @@ export interface ServerOptions {
   taskArchive?: TaskArchive;
   /** Where the owner's templates of projects are kept. Left out: this server keeps none. */
   templatesDir?: string;
+  /** The data folder the kept skills are in: a skill from the library is installed there. Left out: none can be. */
+  skillsDataDir?: string;
   /** The templates that come with the app. Left out: this copy's own `templates` folder. */
   appTemplatesDir?: string | null;
   /** What opens a terminal on the owner's desktop. Left out: this server opens none, and says so. */
@@ -374,6 +376,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     inventories: options.inventories,
     builtin: options.libraryBuiltin,
     templatesDir: options.templatesDir ?? null,
+    skillsDataDir: options.skillsDataDir ?? null,
   });
   // Where sessions work. The session code asks this for a place by the name of a kind, and knows no kind itself.
   const environments = new Environments(hub, { keptIn: options.copiesDir ?? null, defaultFolder: () => options.defaultFolder?.() ?? os.homedir(), onError: (error) => console.error('Could not read a working copy:', error) });

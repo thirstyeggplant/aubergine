@@ -148,6 +148,7 @@ async function main(): Promise<void> {
     draftLog: new FileDraftLog(config.dataDir, (error) => console.warn(`Could not write the record of drafts: ${String(error)}`)),
     taskArchive: new FileTaskArchive(config.dataDir),
     templatesDir: path.join(config.dataDir, 'templates'),
+    skillsDataDir: config.dataDir,
     // A window of the owner's terminal application for a session: a script in the data folder that runs this copy's `aubergine attach`.
     desktop: new FileDesktopOpener({
       dataDir: config.dataDir,

@@ -827,7 +827,7 @@ async function main(): Promise<number> {
       return runCopiesCommand(parseCopiesCommand(command.words), { owner: (work) => v1(config, work), print: (text) => console.log(text), ask });
 
     case 'library':
-      return runLibraryCommand(parseLibraryCommand(command.words), { owner: (work) => v1(config, work), print: (text) => console.log(text), ask, cwd: process.cwd() });
+      return runLibraryCommand(parseLibraryCommand(command.words), { owner: (work) => v1(config, work), print: (text) => console.log(text), ask, cwd: process.cwd(), dataDir: config.dataDir });
 
     case 'workflow':
     case 'element':

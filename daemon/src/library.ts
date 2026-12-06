@@ -4,6 +4,7 @@ import { closeSync, constants, lstatSync, mkdirSync, openSync, readFileSync, ren
 import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
+  skillReviewText,
   sourceLabel,
   FLAG_WORDS,
   LIBRARY_INDEX_FILE,
@@ -18,9 +19,11 @@ import {
   historyWords,
   latestVersion,
   libraryKind,
+  keptSkillNameProblem,
   matchNeed,
   newId,
   previewRun,
+  readItemFile,
   readLibraryIndex,
   standingOf,
   usesOf,
@@ -41,9 +44,11 @@ import {
   type Need,
   type NeedAdvice,
   type ReadItem,
+  type SkillContent,
   type Requester,
   type WorkflowLimits,
 } from '@aubergine/shared';
+import { SkillWriteError, installKeptSkill, keptSkillText, removeKeptSkill, replaceKeptSkill } from './agent-skills';
 import type { Inventories } from './agents/inventory';
 import type { Drafts } from './drafts';
 import { FetchRefusal, type LibraryFetcher } from './library/git';
@@ -160,6 +165,8 @@ export interface InstallerDeps {
   limits: () => WorkflowLimits;
   /** Where the owner's project templates are kept; null where this server keeps none. */
   templatesDir: string | null;
+  /** The data folder the kept skills are in; null where this server keeps none. */
+  skillsDataDir: string | null;
 }
 
 const installers = new Map<string, LibraryInstaller>();
@@ -237,6 +244,8 @@ export interface LibraryOptions {
   builtin?: string | undefined;
   /** Where the owner's project templates are kept: a project from the library is installed there. Left out: such an item cannot be installed. */
   templatesDir?: string | null | undefined;
+  /** The data folder, for the skills Aubergine keeps: a skill from the library is installed there. Left out: such an item cannot be installed. */
+  skillsDataDir?: string | null | undefined;
 }
 
 /* A project: installed as a template among the owner's own. Nothing is made from it here: a project is made from a template by the owner, through the review of a project file. */
@@ -318,6 +327,55 @@ registerLibraryInstaller({
   },
 });
 
+/* A skill: installed as one file among the skills Aubergine keeps, which the agents it starts are handed. Written only by the module that owns that folder. */
+
+const skillOf = (content: unknown): SkillContent => {
+  const { name, text } = content as Partial<SkillContent>;
+  if (typeof name !== 'string' || typeof text !== 'string' || keptSkillNameProblem(name) !== null) throw new ConflictError('That is not a skill. Nothing was installed.');
+  return { name, text };
+};
+const keptName = (target: InstalledItem['target']): string | null => (target.skill !== undefined && keptSkillNameProblem(target.skill) === null ? target.skill : null);
+
+registerLibraryInstaller({
+  kind: 'skill',
+  install(content, _origin, _edited, { skillsDataDir }) {
+    if (skillsDataDir === null) throw new ConflictError('This server has no folder to keep skills in. Nothing was installed.');
+    const skill = skillOf(content);
+    try {
+      // Never over a skill that is there: the owner's own, or another source's of the same name.
+      installKeptSkill(skillsDataDir, skill.name, skill.text);
+    } catch (error) {
+      throw new ConflictError(error instanceof SkillWriteError ? `${error.message} Nothing was installed.` : 'The skill could not be written. Nothing was installed.');
+    }
+    return { skill: skill.name };
+  },
+  update(target, content, _edited, _from, { skillsDataDir }) {
+    const name = keptName(target);
+    if (skillsDataDir === null || name === null || keptSkillText(skillsDataDir, name) === null) return false;
+    const skill = skillOf(content);
+    // The file keeps the name it was installed under: a publisher that renames a skill publishes another item.
+    if (skill.name !== name) throw new ConflictError(`This version calls itself "${skill.name}", and what is installed is "${name}". Nothing was changed: remove what is installed and install this one, if you want it.`);
+    try {
+      replaceKeptSkill(skillsDataDir, name, skill.text);
+    } catch {
+      throw new ConflictError('The skill could not be written. Nothing was changed.');
+    }
+    return true;
+  },
+  current(target, { skillsDataDir }) {
+    const name = keptName(target);
+    const text = skillsDataDir === null || name === null ? null : keptSkillText(skillsDataDir, name);
+    if (name === null || text === null) return null;
+    return { text: skillReviewText({ name, text }), changed: (installed) => (installed as Partial<SkillContent>).text !== text };
+  },
+  // Which agent used a skill is not known here.
+  uses: () => ({ uses: [], liveRuns: 0 }),
+  remove(target, { skillsDataDir }) {
+    const name = keptName(target);
+    if (skillsDataDir !== null && name !== null) removeKeptSkill(skillsDataDir, name);
+  },
+});
+
 const MAX_ITEM_BYTES = 512 * 1024;
 const MAX_INDEX_BYTES = 1024 * 1024;
 
@@ -331,7 +389,7 @@ export class Library {
     drafts: Drafts,
     private readonly options: LibraryOptions,
   ) {
-    this.deps = { hub, workflows, drafts, limits: options.limits, templatesDir: options.templatesDir ?? null };
+    this.deps = { hub, workflows, drafts, limits: options.limits, templatesDir: options.templatesDir ?? null, skillsDataDir: options.skillsDataDir ?? null };
   }
 
   private get state() {
@@ -437,7 +495,7 @@ export class Library {
           problem = FLAG_WORDS['unknown-kind'];
         } else {
           try {
-            known.read(JSON.parse(file.bytes.toString('utf8')), this.options.limits());
+            readItemFile(known, file.bytes.toString('utf8'), this.options.limits());
           } catch (error) {
             flags.push('unreadable');
             problem = `Its file is not ${known.title.toLowerCase()}: ${(error as Error).message.slice(0, 200)}`;
@@ -506,7 +564,7 @@ export class Library {
     const file = await readInside(located.root, item.path, MAX_ITEM_BYTES);
     if (!file.ok) return { ok: false, reason: file.reason };
     try {
-      return { ok: true, digest: hashOf(file.bytes), read: known.read(JSON.parse(file.bytes.toString('utf8')), this.options.limits()) };
+      return { ok: true, digest: hashOf(file.bytes), read: readItemFile(known, file.bytes.toString('utf8'), this.options.limits()) };
     } catch (error) {
       return { ok: false, reason: `Its file is not ${known.title.toLowerCase()}: ${(error as Error).message.slice(0, 200)}` };
     }

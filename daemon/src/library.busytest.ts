@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { chmod, mkdir, readFile, readdir, stat, symlink, writeFile } from 'node:fs/promises';
 import { createClient } from '@aubergine/client';
+import { keptSkillsFolderForAgents, readKeptSkills } from './agent-skills';
 import { parseLibraryCommand, runLibraryCommand } from './cli/library';
 import { GitFetcher, type LibraryFetcher } from './library/git';
 import { builtinFolder } from './library';
@@ -71,6 +72,7 @@ async function start(): Promise<void> {
     libraryCache: path.join(dir, 'library'),
     libraryBuiltin: builtin,
     templatesDir: path.join(dir, 'templates'),
+    skillsDataDir: dir,
   });
   // What the server does while starting (reading the library that ships with it) is not what these tests are about.
   events = [];
@@ -945,13 +947,124 @@ describe('a project in a source', () => {
   });
 });
 
+describe('a skill in a source', () => {
+  const SKILL = (name: string, body = 'Read the failing test first.') => `---\nname: ${name}\ndescription: For tests.\n---\n\n# ${name}\n\n${body}\n`;
+  const kept = (name: string): string => path.join(dir, 'agent-skills', 'skills', name, 'SKILL.md');
+  const text = async (root: string, file: string, content: string): Promise<void> => {
+    await mkdir(path.dirname(path.join(root, file)), { recursive: true });
+    await writeFile(path.join(root, file), content);
+  };
+
+  it('is read whole before it is installed, becomes one kept skill that agents are handed, and is updated and removed as that file', async () => {
+    const root = path.join(dir, 'team');
+    await text(root, 'skills/fix-a-test/SKILL.md', SKILL('fix-a-test'));
+    await text(root, 'skills/no-head/SKILL.md', '# No head\n\nJust words.\n');
+    await text(root, 'skills/bad-name/SKILL.md', SKILL('../../elsewhere'));
+    await put(root, LIBRARY_INDEX_FILE, indexOf([entry('fix-a-test', 'skill', 'skills/fix-a-test/SKILL.md'), entry('no-head', 'skill', 'skills/no-head/SKILL.md'), entry('bad-name', 'skill', 'skills/bad-name/SKILL.md')]));
+    const source = await addSource('folder', root);
+    const listed = await itemsOf(source.id);
+    expect(listed.map((item) => [item.id, item.kindTitle, item.problem === null])).toEqual([['fix-a-test', 'A skill', true], ['no-head', 'A skill', false], ['bad-name', 'A skill', false]]);
+    expect(listed[1]!.problem).toContain('Its file is not a skill');
+    expect(listed[2]!.problem).toContain('lower-case letters');
+
+    // What the reviewer reads: what installing does, and the file, whole.
+    const read = (await detailOf(source.id, 'fix-a-test')).text!;
+    expect(read).toContain('Skill: fix-a-test');
+    expect(read).toContain('agent-skills/skills/fix-a-test/SKILL.md');
+    expect(read).toContain('follows it with everything that agent may do');
+    expect(read.endsWith(SKILL('fix-a-test'))).toBe(true);
+
+    // Nothing is kept before the owner accepts.
+    expect((await readKeptSkills(dir)).names).toEqual([]);
+    const installed = await install(source.id, 'fix-a-test');
+    expect(installed).toMatchObject({ kind: 'skill', name: 'fix-a-test', target: { skill: 'fix-a-test' } });
+    expect(await readFile(kept('fix-a-test'), 'utf8')).toBe(SKILL('fix-a-test'));
+    expect(await readKeptSkills(dir)).toMatchObject({ names: ['fix-a-test'], problem: null });
+    // The folder is what an agent Aubergine starts is handed.
+    expect(await keptSkillsFolderForAgents(dir)).toBe(path.join(dir, 'agent-skills'));
+
+    // A newer version at the source: read beside what is kept, and written in place of the file when accepted.
+    await text(root, 'skills/fix-a-test/SKILL.md', SKILL('fix-a-test', 'Read the failing test first, then its history.'));
+    await put(root, LIBRARY_INDEX_FILE, indexOf([entry('fix-a-test', 'skill', 'skills/fix-a-test/SKILL.md', '2')]));
+    expect((await asOwner('POST', `/v1/library/sources/${source.id}/refresh`)).status).toBe(200);
+    expect((await itemsOf(source.id))[0]).toMatchObject({ standing: 'update', installedVersion: '1' });
+    // The owner changed the kept file meanwhile: that is said, with the three texts.
+    await writeFile(kept('fix-a-test'), SKILL('fix-a-test', 'My own way.'));
+    const request = await asOwner('POST', '/v1/library/installs', { sourceId: source.id, itemId: 'fix-a-test' });
+    const waiting = await asOwner('GET', `/v1/library/requests/${request.body.id}`);
+    expect(waiting.body.text).toContain('then its history.');
+    expect(waiting.body.previousText).toContain('My own way.');
+    expect(waiting.body.installedText).toContain('Read the failing test first.');
+    expect(waiting.body.warnings[0]).toContain('You changed it since you installed it');
+    // Another digest than the one shown installs nothing.
+    expect((await asOwner('POST', `/v1/library/requests/${request.body.id}/accept`, { digest: 'a'.repeat(64) })).status).toBe(409);
+    expect(await readFile(kept('fix-a-test'), 'utf8')).toContain('My own way.');
+    expect((await asOwner('POST', `/v1/library/requests/${request.body.id}/accept`, { digest: waiting.body.digest })).status).toBe(200);
+    expect(await readFile(kept('fix-a-test'), 'utf8')).toContain('then its history.');
+    expect((await readdir(path.join(dir, 'agent-skills'))).filter((name) => name.endsWith('.tmp'))).toEqual([]);
+
+    // Removed: its file and its empty folder go, and nothing else.
+    expect((await asOwner('DELETE', `/v1/library/installed/${installed.id}`)).status).toBe(204);
+    expect(existsSync(path.join(dir, 'agent-skills', 'skills', 'fix-a-test'))).toBe(false);
+    expect((await readKeptSkills(dir)).names).toEqual([]);
+  });
+
+  it('is never written over a skill that is there, nor through a link, and what the owner put beside it stays', async () => {
+    const root = path.join(dir, 'team');
+    await text(root, 'skills/fix-a-test/SKILL.md', SKILL('fix-a-test'));
+    await text(root, 'skills/tidy/SKILL.md', SKILL('tidy'));
+    await put(root, LIBRARY_INDEX_FILE, indexOf([entry('fix-a-test', 'skill', 'skills/fix-a-test/SKILL.md'), entry('tidy', 'skill', 'skills/tidy/SKILL.md')]));
+    const source = await addSource('folder', root);
+    // The owner keeps a skill of that name already.
+    await text(path.join(dir, 'agent-skills'), 'skills/fix-a-test/SKILL.md', SKILL('fix-a-test', 'Mine, by the same name.'));
+    const request = await asOwner('POST', '/v1/library/installs', { sourceId: source.id, itemId: 'fix-a-test' });
+    const waiting = await asOwner('GET', `/v1/library/requests/${request.body.id}`);
+    const refused = await asOwner('POST', `/v1/library/requests/${request.body.id}/accept`, { digest: waiting.body.digest });
+    expect(refused.status).toBe(409);
+    expect(JSON.stringify(refused.body)).toContain('A skill named fix-a-test is kept already. Nothing was installed.');
+    expect(await readFile(kept('fix-a-test'), 'utf8')).toContain('Mine, by the same name.');
+    expect((await asOwner('GET', '/v1/library/installed')).body.installed).toEqual([]);
+
+    // Installed, then its file replaced by a link: an update does not write through it.
+    const installed = await install(source.id, 'tidy');
+    await writeFile(path.join(dir, 'agent-skills', 'skills', 'tidy', 'notes.md'), 'the owner\'s own');
+    const outside = path.join(dir, 'outside.md');
+    await writeFile(outside, 'not to be touched');
+    await rm(kept('tidy'));
+    await symlink(outside, kept('tidy'));
+    await text(root, 'skills/tidy/SKILL.md', SKILL('tidy', 'Tidy twice.'));
+    await put(root, LIBRARY_INDEX_FILE, indexOf([entry('tidy', 'skill', 'skills/tidy/SKILL.md', '2')]));
+    await asOwner('POST', `/v1/library/sources/${source.id}/refresh`);
+    const again = await asOwner('POST', '/v1/library/installs', { sourceId: source.id, itemId: 'tidy' });
+    const shown = await asOwner('GET', `/v1/library/requests/${again.body.id}`);
+    expect((await asOwner('POST', `/v1/library/requests/${again.body.id}/accept`, { digest: shown.body.digest })).status).toBe(409);
+    expect(await readFile(outside, 'utf8')).toBe('not to be touched');
+    // Removing takes no link's target and leaves what the owner put there.
+    expect((await asOwner('DELETE', `/v1/library/installed/${installed.id}`)).status).toBe(204);
+    expect(await readFile(outside, 'utf8')).toBe('not to be touched');
+    expect(await readFile(path.join(dir, 'agent-skills', 'skills', 'tidy', 'notes.md'), 'utf8')).toBe('the owner\'s own');
+  });
+
+  it('is asked for by a token and installed by nobody but the owner', async () => {
+    const root = path.join(dir, 'team');
+    await text(root, 'skills/tidy/SKILL.md', SKILL('tidy'));
+    await put(root, LIBRARY_INDEX_FILE, indexOf([entry('tidy', 'skill', 'skills/tidy/SKILL.md')]));
+    const source = await addSource('folder', root);
+    const bearer = { authorization: `Bearer ${await makeToken('robot', [...GRANTABLE_SCOPES], { reach: { kind: 'all' } })}` };
+    const asked = await send(bearer, 'POST', '/v1/library/installs', { sourceId: source.id, itemId: 'tidy' });
+    expect(asked.status).toBeLessThan(300);
+    expect((await send(bearer, 'POST', `/v1/library/requests/${asked.body.id}/accept`, { digest: 'a'.repeat(64) })).status).toBe(403);
+    expect((await readKeptSkills(dir)).names).toEqual([]);
+  });
+});
+
 describe('the commands', () => {
   let answers: string[] = [];
   /** `aubergine library …` as the owner types it, in a folder. */
   async function library(words: string[], cwd = dir): Promise<{ code: number; out: string }> {
     const printed: string[] = [];
     const client = createClient({ baseUrl: origin, headers: { origin, cookie: `${cookieName(port)}=${ownerToken}` } });
-    const code = await runLibraryCommand(parseLibraryCommand(words), { owner: (work) => work(client), print: (text) => printed.push(text), ask: async () => answers.shift() ?? '', cwd });
+    const code = await runLibraryCommand(parseLibraryCommand(words), { owner: (work) => work(client), print: (text) => printed.push(text), ask: async () => answers.shift() ?? '', cwd, dataDir: dir });
     return { code, out: printed.join('\n') };
   }
   beforeEach(() => {
@@ -1033,6 +1146,26 @@ describe('the commands', () => {
     expect(fetcher.calls).toEqual([]);
   });
 
+  it('publish a kept skill as its file, which a server lists as a skill', async () => {
+    const folder = path.join(dir, 'team-skills');
+    await mkdir(folder);
+    await expect(library(['export', 'tidy-up', '--skill', '--to', folder])).rejects.toThrow(/No skill named tidy-up is kept/);
+    await expect(library(['export', '../x', '--skill', '--to', folder])).rejects.toThrow(/not the name of a skill/);
+    const file = '---\nname: tidy-up\ndescription: For tests.\n---\n\nLeave it tidier than you found it.\n';
+    await mkdir(path.join(dir, 'agent-skills', 'skills', 'tidy-up'), { recursive: true });
+    await writeFile(path.join(dir, 'agent-skills', 'skills', 'tidy-up', 'SKILL.md'), file);
+    const wrote = await library(['export', 'tidy-up', '--skill', '--to', folder]);
+    expect(wrote.out).toMatch(/Wrote .*skills\/tidy-up\/SKILL\.md\nMade .*aubergine-library\.json: "tidy-up", version 1\.\nNothing was committed or pushed/);
+    expect(await readFile(path.join(folder, 'skills', 'tidy-up', 'SKILL.md'), 'utf8')).toBe(file);
+    // Changed and published again: the next version.
+    await writeFile(path.join(dir, 'agent-skills', 'skills', 'tidy-up', 'SKILL.md'), file.replace('tidier', 'much tidier'));
+    expect((await library(['export', 'tidy-up', '--skill', '--to', folder])).out).toContain('"tidy-up", version 2.');
+    // The folder is a source that lists it as a skill, with what its file says now.
+    const source = await addSource('folder', folder);
+    expect((await itemsOf(source.id)).map((item) => [item.id, item.kindTitle, item.version, item.problem])).toEqual([['tidy-up', 'A skill', '2', null]]);
+    expect((await detailOf(source.id, 'tidy-up')).text).toContain('much tidier');
+  });
+
   it('publish a whole project as a template, which another server lists as a project and installs among its templates', async () => {
     const project = hub.state.projects[0]!;
     await asOwner('POST', '/v1/workflows', { name: 'Build it', elements: [{ name: 'Build', instructions: 'Build {{task}} with care.', doneWhen: 'It builds.' }], inputs: [{ key: 'task', label: 'Task', required: true }] });
@@ -1066,7 +1199,7 @@ describe('the commands', () => {
   it('are parsed strictly', () => {
     expect(parseLibraryCommand([])).toEqual({ action: 'list' });
     expect(parseLibraryCommand(['add', 'git@example.invalid:team/library.git', '--name', 'Team'])).toEqual({ action: 'add', address: 'git@example.invalid:team/library.git', name: 'Team' });
-    expect(parseLibraryCommand(['export', 'Ship', 'it', '--to', 'out', '--element', '--version', '1.2.0', '--id', 'ship'])).toEqual({ action: 'export', query: 'Ship it', to: 'out', element: true, project: false, version: '1.2.0', id: 'ship' });
+    expect(parseLibraryCommand(['export', 'Ship', 'it', '--to', 'out', '--element', '--version', '1.2.0', '--id', 'ship'])).toEqual({ action: 'export', query: 'Ship it', to: 'out', element: true, project: false, skill: false, version: '1.2.0', id: 'ship' });
     expect(parseLibraryCommand(['export', 'Our line', '--whole-project', '--to', 'out'])).toMatchObject({ action: 'export', query: 'Our line', project: true, element: false });
     expect(() => parseLibraryCommand(['export', 'x', '--element', '--whole-project', '--to', 'out'])).toThrow(/not both/);
     expect(parseLibraryCommand(['refresh'])).toEqual({ action: 'refresh', query: null });
