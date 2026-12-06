@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newId } from './ids';
-import { FLAG_WORDS, LIBRARY_INDEX_FORMAT, LibraryPath, exportElement, fromWords, gitAddressProblem, historyWords, importElement, libraryKind, libraryKinds, readLibraryIndex, standingOf, type InstalledItem } from './library';
+import { FLAG_WORDS, LIBRARY_INDEX_FORMAT, LibraryPath, exportElement, fromWords, gitAddressProblem, historyWords, importElement, libraryKind, libraryKinds, readItemFile, readLibraryIndex, standingOf, type InstalledItem } from './library';
 import { Element } from './workflows';
 
 describe('an address for Git', () => {
@@ -123,12 +123,22 @@ describe('what is installed, against what its source has', () => {
 });
 
 describe('the kinds of item', () => {
-  it('are a workflow and a step, each read by its own kind', () => {
+  it('are a workflow, a step and a skill, each read by its own kind', () => {
     expect(libraryKinds().map((kind) => [kind.kind, kind.title])).toEqual([
       ['workflow', 'A workflow'],
       ['element', 'A step'],
+      ['skill', 'A skill'],
     ]);
     const limits = { maxElements: 50, maxElementChars: 20_000 };
+    // A skill's file is text, not JSON: read whole, named by its head, and refused where the name could not be a folder's.
+    const kind = libraryKind('skill')!;
+    const file = '\ufeff---\ndescription: x\nname: "fix-a-test"\n---\nRead it first.\n';
+    const skill = readItemFile(kind, file, limits);
+    expect(skill).toMatchObject({ name: 'fix-a-test', needs: [], content: { name: 'fix-a-test', text: file } });
+    expect(skill.text.endsWith(file)).toBe(true);
+    expect(kind.textOf!(skill.content)).toBe(skill.text);
+    for (const wrong of ['# no head', '---\nname: ../up\n---\n', '---\ndescription: x\n---\nname: late\n', '---\nname: Has Spaces\n---\n']) expect(() => readItemFile(kind, wrong, limits)).toThrow();
+    expect(() => readItemFile(libraryKind('element')!, 'not json', limits)).toThrow();
     const element = libraryKind('element')!.read({ aubergine: 'element', format: 1, element: { name: 'Tidy', instructions: 'Tidy {{task}}.', doneWhen: 'Tidy.', needs: [{ kind: 'command', name: 'git' }] } }, limits);
     expect(element.text).toContain('Tidy (task).');
     expect(element.needs).toEqual([{ kind: 'command', name: 'git' }]);
