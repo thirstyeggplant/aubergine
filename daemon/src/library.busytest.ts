@@ -1201,7 +1201,7 @@ describe('the commands', () => {
     expect(parseLibraryCommand(['add', 'git@example.invalid:team/library.git', '--name', 'Team'])).toEqual({ action: 'add', address: 'git@example.invalid:team/library.git', name: 'Team' });
     expect(parseLibraryCommand(['export', 'Ship', 'it', '--to', 'out', '--element', '--version', '1.2.0', '--id', 'ship'])).toEqual({ action: 'export', query: 'Ship it', to: 'out', element: true, project: false, skill: false, version: '1.2.0', id: 'ship' });
     expect(parseLibraryCommand(['export', 'Our line', '--whole-project', '--to', 'out'])).toMatchObject({ action: 'export', query: 'Our line', project: true, element: false });
-    expect(() => parseLibraryCommand(['export', 'x', '--element', '--whole-project', '--to', 'out'])).toThrow(/not both/);
+    expect(() => parseLibraryCommand(['export', 'x', '--element', '--whole-project', '--to', 'out'])).toThrow(/takes one of/);
     expect(parseLibraryCommand(['refresh'])).toEqual({ action: 'refresh', query: null });
     for (const words of [['add'], ['add', 'a', 'b'], ['add', 'x', '--force'], ['export', 'x'], ['export', '--to', 'out'], ['export', 'x', '--to', 'out', '--version', 'one two'], ['export', 'x', '--to', 'out', '--id', 'Bad ID'], ['install'], ['show'], ['remove'], ['publish'], ['install', 'x', '--yes']]) {
       expect(() => parseLibraryCommand(words), words.join(' ')).toThrow();
