@@ -2,7 +2,7 @@
 
 A library source is a folder, or a Git repository, with one index file at its root and one file per item. Aubergine reads the index and the files it names, and nothing else. Nothing in a source is ever run.
 
-The easiest way to make one is `aubergine library export <workflow> --to <folder>` (add `--element` for a saved step, or name a project and add `--whole-project` for a project written as a template): it writes the item's file and adds or updates its entry in the folder's index, making the index when there is none. It never commits or pushes; that is yours to do.
+The easiest way to make one is `aubergine library export <workflow> --to <folder>` (add `--element` for a saved step, `--skill` for a skill Aubergine keeps, or name a project and add `--whole-project` for a project written as a template): it writes the item's file and adds or updates its entry in the folder's index, making the index when there is none. It never commits or pushes; that is yours to do.
 
 ## The index: `aubergine-library.json`
 
@@ -46,7 +46,7 @@ Each entry:
 | Field | What it is |
 |---|---|
 | `id` | The item's ID in this source. It must mean the same item for ever and on every computer: it is how an installed copy finds its newer versions. Lower-case letters, digits, `.`, `-` and `_`, at most 100, starting with a letter or a digit. Two entries may not share one. |
-| `kind` | `workflow`, `element` or `project`. An entry of a kind a version of Aubergine does not know is listed there and cannot be installed. |
+| `kind` | `workflow`, `element`, `project` or `skill`. An entry of a kind a version of Aubergine does not know is listed there and cannot be installed. |
 | `name` | One line of plain text. |
 | `description` | One line on what it is for, at most 300 characters. Optional. |
 | `version` | The version you, the publisher, give it: `3`, `1.2.0`, `2026-04`. Letters, digits, `.`, `+`, `-`, `_`, at most 40. Versions are compared for being the same or not, never for order. **Change it whenever the content changes.** If the content changes and the version does not, everyone who looks at the item is told so. |
@@ -71,6 +71,8 @@ A **step** is one step in the same spirit (its file says `element`, the word the
 ```
 
 A **project** is a project file written as a template, the file `aubergine project export --template` writes ([project-file.md](project-file.md)): canvases, terminals, workflows, steps, rules and schedules, with no path, ID or credential of the computer it was written on. Installing one makes one thing: a template among your own (`templates/` in the data folder, listed by `aubergine project templates` as `yours:<name>`). It makes no project, starts nothing, and never replaces a template that is there: a second one of the same name gets a number. A project made from the template is yours and is not changed when the template is updated.
+
+A **skill** is a skill for agents as its own file, `SKILL.md`: text, not JSON, beginning with a head between two `---` lines that holds `name: <its name>` (lower-case letters, digits and hyphens). Installing one writes that one file among the skills Aubergine keeps ([skills.md](skills.md)), under that name, never over a skill that is there; the agents Aubergine starts from then on are handed it. Only the one file is an item: a script or another file the skill speaks of is not installed.
 
 What goes in a step is in [element.md](element.md). A file may be at most 512 KB. It must be a regular file inside the source: a symbolic link is not followed, wherever it points.
 

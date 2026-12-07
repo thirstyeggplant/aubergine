@@ -1,4 +1,4 @@
-import { constants } from 'node:fs';
+import { closeSync, constants, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmdirSync, unlinkSync, writeSync } from 'node:fs';
 import { lstat, mkdir, open, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { KEPT_SKILLS_DIR, KEPT_SKILLS_MAX, SKILL_FILE, keptSkillNameProblem, keptSkillStarter, keptSkillsManifest } from '@aubergine/shared';
@@ -10,8 +10,9 @@ import { KEPT_SKILLS_DIR, KEPT_SKILLS_MAX, SKILL_FILE, keptSkillNameProblem, kep
  *
  * Nothing in a skill is read here: only which folders hold a `SKILL.md`. The folder is handed over whole, and the
  * agent that loads it follows links; so a link anywhere in it, a skill's folder included, means it is not handed
- * over at all, and that is said. What is written here is the manifest (only where there is none) and a starter by
- * `aubergine skill new`: never over anything that is there, never through a link.
+ * over at all, and that is said. What is written here is the manifest (only where there is none), a starter by
+ * `aubergine skill new`, and a skill of the library that the owner read and accepted: never over anything that is
+ * there (but the file such an install wrote, when the owner accepts its newer version), never through a link.
  */
 
 export interface KeptSkills {
@@ -140,4 +141,105 @@ export async function writeSkillStarter(dataDir: string, name: string): Promise<
   const file = path.join(own, SKILL_FILE);
   if (!(await writeNew(file, keptSkillStarter(name)))) throw new SkillWriteError(`There is already a ${SKILL_FILE} in ${own}. Nothing was written.`);
   return file;
+}
+
+/* ---------- A skill installed from the library: the owner read it and accepted its digest ---------- */
+
+const kindNow = (file: string): Kind => {
+  try {
+    const stats = lstatSync(file);
+    return stats.isSymbolicLink() ? 'link' : stats.isDirectory() ? 'folder' : stats.isFile() ? 'file' : 'other';
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    return code === 'ENOENT' || code === 'ENOTDIR' ? 'missing' : 'other';
+  }
+};
+
+/** The folders down to a skill's own, each a real folder; null where one is a link, is something else, or is not there. */
+function placeOf(dataDir: string, name: string): string | null {
+  if (keptSkillNameProblem(name) !== null) return null;
+  const root = keptSkillsRoot(dataDir);
+  const own = path.join(root, 'skills', name);
+  return [root, path.join(root, 'skills'), own].every((place) => kindNow(place) === 'folder') ? own : null;
+}
+
+/** The text of a kept skill's file; null when it is not there as a regular file below real folders. */
+export function keptSkillText(dataDir: string, name: string): string | null {
+  const own = placeOf(dataDir, name);
+  if (own === null) return null;
+  let handle: number;
+  try {
+    handle = openSync(path.join(own, SKILL_FILE), constants.O_RDONLY | constants.O_NOFOLLOW);
+  } catch {
+    return null;
+  }
+  try {
+    return readFileSync(handle, 'utf8');
+  } catch {
+    return null;
+  } finally {
+    closeSync(handle);
+  }
+}
+
+/** Writes a skill the owner accepted, `skills/<name>/SKILL.md`: never where anything of that name is, never through a link. */
+export function installKeptSkill(dataDir: string, name: string, text: string): void {
+  const nameProblem = keptSkillNameProblem(name);
+  if (nameProblem) throw new SkillWriteError(nameProblem);
+  if (kindNow(dataDir) !== 'folder') throw new SkillWriteError('The data folder is not there.');
+  const root = keptSkillsRoot(dataDir);
+  const folder = path.join(root, 'skills');
+  for (const place of [root, folder]) {
+    const kind = kindNow(place);
+    if (kind === 'missing') mkdirSync(place);
+    else if (kind !== 'folder') throw new SkillWriteError(`${path.relative(dataDir, place)} in the data folder is ${kind === 'link' ? 'a link, and links are not followed' : 'not a folder'}.`);
+  }
+  if (readdirSync(folder).filter((entry) => !entry.startsWith('.')).length >= KEPT_SKILLS_MAX) throw new SkillWriteError(`${KEPT_SKILLS_MAX} skills are kept already, and with more none is handed to an agent.`);
+  const own = path.join(folder, name);
+  try {
+    mkdirSync(own);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw new SkillWriteError(`A skill named ${name} is kept already.`);
+    throw new SkillWriteError(`The folder of the skill ${name} could not be made.`);
+  }
+  let handle: number;
+  try {
+    handle = openSync(path.join(own, SKILL_FILE), constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o644);
+  } catch {
+    rmdirSync(own);
+    throw new SkillWriteError(`The file of the skill ${name} could not be written.`);
+  }
+  try {
+    writeSync(handle, text);
+  } finally {
+    closeSync(handle);
+  }
+}
+
+/** Puts a newer version in place of a kept skill's file, whole: written beside it first, so that it is never half there. Throws where the file is not there. */
+export function replaceKeptSkill(dataDir: string, name: string, text: string): void {
+  const own = placeOf(dataDir, name);
+  if (own === null || kindNow(path.join(own, SKILL_FILE)) !== 'file') throw new SkillWriteError(`No skill named ${name} is kept.`);
+  // Beside the skills, not among them: a file half written is never in a folder an agent is handed as a skill.
+  const tmp = path.join(keptSkillsRoot(dataDir), `.${name}.${process.pid}.tmp`);
+  if (kindNow(tmp) !== 'missing') unlinkSync(tmp);
+  const handle = openSync(tmp, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o644);
+  try {
+    writeSync(handle, text);
+  } finally {
+    closeSync(handle);
+  }
+  renameSync(tmp, path.join(own, SKILL_FILE));
+}
+
+/** Removes a kept skill's file, and its folder where nothing else is in it. What the owner put beside the file stays. */
+export function removeKeptSkill(dataDir: string, name: string): void {
+  const own = placeOf(dataDir, name);
+  if (own === null) return;
+  if (kindNow(path.join(own, SKILL_FILE)) === 'file') unlinkSync(path.join(own, SKILL_FILE));
+  try {
+    rmdirSync(own);
+  } catch {
+    // Something else is in it: it is the owner's, and stays.
+  }
 }

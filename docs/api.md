@@ -7474,6 +7474,7 @@ For the signed-in browser only. No API token may call this, whatever its scopes.
     workflowId?: string;
     shelfId?: string;
     template?: string;
+    skill?: string;
   };
   atSource: "current" | "retired" | "gone";
   useInstead: string | null;
@@ -7514,6 +7515,7 @@ An API token needs the scope `read`.
       workflowId?: string;
       shelfId?: string;
       template?: string;
+      skill?: string;
     };
     atSource: "current" | "retired" | "gone";
     useInstead: string | null;

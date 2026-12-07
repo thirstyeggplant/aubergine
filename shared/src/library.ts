@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { Id } from './ids';
 import { Element, ElementId, Need, PlainName, WORKFLOW_FILE_FORMAT, elementIdFor, importWorkflow, needsOf, previewRun, validateContent, type WorkflowContent, type WorkflowLimits } from './workflows';
 import { versionOfProposal } from './drafts';
+import { readSkillFile, skillReviewText, type SkillContent } from './agent-skills';
 
 /**
  * The library: workflows and elements that someone published in a folder or
@@ -146,7 +147,9 @@ export interface LibraryKind {
   title: string;
   /** Where an installed one is found, in a few words: `among your workflows`. */
   lands: string;
-  /** Reads the JSON of an item's file. Throws, with a sentence, when it is not one of this kind. */
+  /** What its file's text is read as before `read` is given it. Left out: JSON. */
+  parse?(text: string): unknown;
+  /** Reads an item's file as `parse` gave it (its JSON, where there is no `parse`). Throws, with a sentence, when it is not one of this kind. */
   read(json: unknown, limits: WorkflowLimits): ReadItem;
   /** What a reviewer would be shown of content as it was installed (`ReadItem.content`). Left out: the kind has no text of its own to compare. */
   textOf?(content: unknown): string;
@@ -196,6 +199,24 @@ registerLibraryKind({
     if (problems.length > 0) throw new Error(problems.join(' '));
     return { name: element.name, text: previewRun(version, { task: '(task)' }), needs: element.needs, content: element };
   },
+});
+
+/** An item's file read as its kind reads it. Throws, with a sentence, when it is not one of that kind. */
+export function readItemFile(kind: LibraryKind, text: string, limits: WorkflowLimits): ReadItem {
+  return kind.read(kind.parse ? kind.parse(text) : JSON.parse(text), limits);
+}
+
+/** A skill for agents: one `SKILL.md`, kept by Aubergine once installed and handed to the agents it starts. */
+registerLibraryKind({
+  kind: 'skill',
+  title: 'A skill',
+  lands: 'among the skills Aubergine keeps',
+  parse: (text) => text,
+  read(text) {
+    const skill = readSkillFile(text);
+    return { name: skill.name, text: skillReviewText(skill), needs: [], content: skill };
+  },
+  textOf: (content) => skillReviewText(content as SkillContent),
 });
 
 export { WORKFLOW_FILE_FORMAT };
@@ -317,8 +338,8 @@ export const InstalledItem = z.object({
   installedAt: Timestamp,
   /** The content as it was installed, whatever was done to the installed thing since. */
   content: z.unknown(),
-  /** What it became here: a workflow, a shelf element, or for a kind without a place of its own nothing but this record. */
-  target: z.object({ workflowId: Id.optional(), shelfId: Id.optional(), template: z.string().max(100).optional() }).default({}),
+  /** What it became here: a workflow, a shelf element, a project template, a kept skill, or for a kind without a place of its own nothing but this record. */
+  target: z.object({ workflowId: Id.optional(), shelfId: Id.optional(), template: z.string().max(100).optional(), skill: z.string().max(100).optional() }).default({}),
   /** What its source said about it at the last refresh. `gone`: no longer listed. */
   atSource: z.enum(['current', 'retired', 'gone']).default('current'),
   /** For one retired at its source: the name of what to use in its place, when the source named one. */

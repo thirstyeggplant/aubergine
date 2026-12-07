@@ -6287,6 +6287,7 @@ export type AcceptLibraryRequestResult = {
     workflowId?: string;
     shelfId?: string;
     template?: string;
+    skill?: string;
   };
   atSource: "current" | "retired" | "gone";
   useInstead: string | null;
@@ -6313,6 +6314,7 @@ export type ListLibraryInstalledResult = {
       workflowId?: string;
       shelfId?: string;
       template?: string;
+      skill?: string;
     };
     atSource: "current" | "retired" | "gone";
     useInstead: string | null;

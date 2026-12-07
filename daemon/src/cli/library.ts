@@ -1,7 +1,8 @@
 import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { Client } from '@aubergine/client';
-import { FLAG_WORDS, sourceLabel, LIBRARY_INDEX_FILE, LIBRARY_INDEX_FORMAT, LibraryItemId, PublisherVersion, exportElement, exportWorkflow, historyWords, repositoryFileName, showControl, type Element, type Workflow } from '@aubergine/shared';
+import { FLAG_WORDS, sourceLabel, LIBRARY_INDEX_FILE, LIBRARY_INDEX_FORMAT, LibraryItemId, PublisherVersion, exportElement, exportWorkflow, historyWords, keptSkillNameProblem, readSkillFile, repositoryFileName, showControl, SKILL_FILE, type Element, type Workflow } from '@aubergine/shared';
+import { keptSkillText } from '../agent-skills';
 import { hashOf, readInside, writeInside } from '../repository-files';
 import { UsageError, takeOption } from './commands';
 import { resolveWorkflow } from './workflow';
@@ -24,7 +25,7 @@ export type LibraryCommand =
   | { action: 'list' }
   | { action: 'show'; query: string }
   | { action: 'install'; query: string }
-  | { action: 'export'; query: string; to: string; element: boolean; project: boolean; version: string | null; id: string | null };
+  | { action: 'export'; query: string; to: string; element: boolean; project: boolean; skill: boolean; version: string | null; id: string | null };
 
 export function parseLibraryCommand(words: readonly string[]): LibraryCommand {
   const [action, ...rest] = words;
@@ -68,14 +69,15 @@ export function parseLibraryCommand(words: readonly string[]): LibraryCommand {
       const { value: to, rest: afterTo } = takeOption(rest, '--to');
       const { value: version, rest: afterVersion } = takeOption(afterTo, '--version');
       const { value: id, rest: afterId } = takeOption(afterVersion, '--id');
-      const unknown = afterId.find((word) => word.startsWith('--') && word !== '--element' && word !== '--whole-project');
+      const kinds = ['--element', '--whole-project', '--skill'];
+      const unknown = afterId.find((word) => word.startsWith('--') && !kinds.includes(word));
       if (unknown) throw new UsageError(`library export does not know ${unknown}`);
-      const names = afterId.filter((word) => word !== '--element' && word !== '--whole-project');
-      if (afterId.includes('--element') && afterId.includes('--whole-project')) throw new UsageError('library export takes --element or --whole-project, not both');
-      if (names.length === 0 || to === null) throw new UsageError('library export needs the name of a workflow (or, with --element, of a saved step; or, with --whole-project, of a project) and --to <folder>');
+      const names = afterId.filter((word) => !kinds.includes(word));
+      if (kinds.filter((word) => afterId.includes(word)).length > 1) throw new UsageError('library export takes one of --element, --whole-project and --skill');
+      if (names.length === 0 || to === null) throw new UsageError('library export needs the name of a workflow (or, with --element, of a saved step; with --whole-project, of a project; with --skill, of a skill Aubergine keeps) and --to <folder>');
       if (version !== null && !PublisherVersion.safeParse(version).success) throw new UsageError('--version is letters, digits, ".", "+", "-" and "_", such as 2 or 1.3.0');
       if (id !== null && !LibraryItemId.safeParse(id).success) throw new UsageError('--id is lower-case letters, digits, ".", "-" and "_"');
-      return { action: 'export', query: names.join(' '), to, element: afterId.includes('--element'), project: afterId.includes('--whole-project'), version, id };
+      return { action: 'export', query: names.join(' '), to, element: afterId.includes('--element'), project: afterId.includes('--whole-project'), skill: afterId.includes('--skill'), version, id };
     }
     default:
       throw new UsageError('library needs one of: sources, add, remove, refresh, list, show, install, export');
@@ -88,6 +90,8 @@ export interface LibraryCommandDeps {
   ask(question: string): Promise<string>;
   /** The folder relative paths are taken from. */
   cwd: string;
+  /** The data folder, where the skills Aubergine keeps are: `export --skill` reads one from it. Left out: no skill can be published. */
+  dataDir?: string;
 }
 
 type Source = Awaited<ReturnType<Client['listLibrarySources']>>['sources'][number];
@@ -234,8 +238,22 @@ async function exportToFolder(command: Extract<LibraryCommand, { action: 'export
   }
 
   let name: string;
-  let file: Record<string, unknown>;
-  if (command.project) {
+  let file: Record<string, unknown> = {};
+  /** For a kind whose file is not JSON: its text as it is published, and where in the folder. */
+  let asText: { text: string; relative: string } | null = null;
+  if (command.skill) {
+    // One of the skills Aubergine keeps, as its file is: read from the data folder, never through a link. Only that file is published.
+    name = command.query.trim();
+    if (keptSkillNameProblem(name) !== null) throw new UsageError(`"${name}" is not the name of a skill. See: aubergine skill list`);
+    const kept = deps.dataDir === undefined ? null : keptSkillText(deps.dataDir, name);
+    if (kept === null) throw new UsageError(`No skill named ${name} is kept. See: aubergine skill list`);
+    try {
+      if (readSkillFile(kept).name !== name) throw new Error(`Its head names it otherwise than its folder: make "name: ${name}" its name.`);
+    } catch (error) {
+      throw new UsageError(`${name} cannot be published as it is. ${(error as Error).message} Nothing was written.`);
+    }
+    asText = { text: kept, relative: `skills/${name}/${SKILL_FILE}` };
+  } else if (command.project) {
     // A whole project, written as a template is: its canvases, terminals, workflows, steps, rules and schedules, with
     // no path, ID or credential of this computer and without its pinned notes. The server writes it out; this only puts it into the folder.
     const projects: { id: string; name: string }[] = [];
@@ -275,12 +293,12 @@ async function exportToFolder(command: Extract<LibraryCommand, { action: 'export
     published.elements = published.elements.map(({ origin: _origin, ...element }) => element);
   }
 
-  const kind = command.project ? 'project' : command.element ? 'element' : 'workflow';
-  const slug = repositoryFileName(name).replace(/\.json$/, '');
+  const kind = command.skill ? 'skill' : command.project ? 'project' : command.element ? 'element' : 'workflow';
+  const slug = asText ? name : repositoryFileName(name).replace(/\.json$/, '');
   const id = command.id ?? slug;
   if (!LibraryItemId.safeParse(id).success) throw new UsageError(`"${name}" does not make an ID. Give one with --id.`);
-  const relative = `${kind}s/${slug}.json`;
-  const text = `${JSON.stringify(file, null, 2)}\n`;
+  const relative = asText?.relative ?? `${kind}s/${slug}.json`;
+  const text = asText?.text ?? `${JSON.stringify(file, null, 2)}\n`;
 
   const existing = await jsonInside(root, LIBRARY_INDEX_FILE);
   const index = (existing?.json ?? { aubergine: 'library', format: LIBRARY_INDEX_FORMAT, items: [] }) as { aubergine?: unknown; items?: unknown };
