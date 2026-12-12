@@ -9590,7 +9590,7 @@ test("a phone's width: nothing is wider than the window on the sign-in card, the
     // nothing is filtered. That is not written into what this browser remembers of the list: a folded heading is.
     await expect(small.getByTestId('list-scope-chip')).toHaveCount(0);
     await expect(small.getByTestId('list-chips')).toHaveCount(0);
-    const heading = small.locator(`[data-testid="list-group"][data-group="${demo.canvasId}"]`);
+    const heading = small.getByTestId('list-group').first();
     await heading.click();
     await expect(heading).toHaveAttribute('aria-expanded', 'false');
     await heading.click();
@@ -9638,6 +9638,9 @@ test("a phone's width: nothing is wider than the window on the sign-in card, the
     // 4. A row's menu is there without a pointer resting on the row, and leads to the details: the whole width, over the panel, with the way back.
     const waiting = demo.sessions.waiting as string;
     const row = small.locator(`[data-testid="list-row"][data-session="${waiting}"]`);
+    // (Every canvas is listed and only the rows in view are drawn: the search brings the one that is wanted to the top,
+    // whatever other tests left on other canvases.)
+    await small.getByTestId('list-search').fill('has a question');
     await inside(row.getByTestId('row-more'), "a row's menu");
     await row.getByTestId('row-more').click();
     // Every line of the menu is drawn, with no pointer on the row.
@@ -9739,6 +9742,8 @@ test("a phone's width: nothing is wider than the window on the sign-in card, the
     await small.getByTestId('terminal-page-list').click();
     await expect(small.getByTestId('side-panel')).toBeVisible();
     await expect(rows.first()).toBeVisible();
+    await small.getByTestId('list-clear').click();
+    await expect(small.getByTestId('list-search')).toHaveValue('');
 
     // 11. The same page made as wide as a desk lists the canvas it shows and nothing else: what a phone's width
     // lists was never written into what is remembered. (A new canvas there lists none of the demo's terminals.)
@@ -9753,8 +9758,8 @@ test("a phone's width: nothing is wider than the window on the sign-in card, the
       const parked = state.state.sessions.filter((session) => session.state === 'parked').map((session) => session.id);
       return [...(state.state.canvases.find((canvas) => canvas.id === canvasId)?.layout.nodes ?? []).map((node) => node.sessionId), ...parked];
     }, here);
+    await expect.poll(() => sectionCount(small, 'terminals')).not.toBe('');
     const listed = await rows.evaluateAll((all) => all.map((one) => one.getAttribute('data-session') ?? ''));
-    expect(listed.length).toBeGreaterThan(0);
     expect(listed.filter((id) => !onIt.includes(id)), 'terminals listed that are not on the canvas shown').toEqual([]);
     await small.setViewportSize({ width: 390, height: 844 });
     await expect(small.getByTestId('list-scope-chip')).toHaveCount(0);
