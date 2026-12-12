@@ -509,7 +509,13 @@ export class TmuxRuntime implements SessionRuntime {
           }
         },
       );
-      if (input !== undefined) child.stdin?.end(input);
+      if (input !== undefined) {
+        // A tmux that ends before it has read its input (its server is gone, the session was just ended) closes the
+        // pipe under what is being written. That is said by how the command ended, above; unheard here it would be
+        // an error nobody listens to, which ends the whole server.
+        child.stdin?.on('error', () => undefined);
+        child.stdin?.end(input);
+      }
     });
   }
 }
