@@ -1,5 +1,6 @@
 import type { AppState, Run } from '@aubergine/shared';
-import { buildItems, createRowSelector, filterRows, navigationOrder, viewUsesRuns, type Item, type ListView, type Row } from './terminal-rows';
+import { buildItems, createRowSelector, filterRows, navigationOrder, viewShown, viewUsesRuns, type Item, type ListView, type Row } from './terminal-rows';
+import { narrowPage } from './narrow';
 import { filtersVersion } from './list-filters';
 import { runsBySession } from './workflows/run-model';
 
@@ -27,8 +28,10 @@ const EMPTY: ListModel = { rows: [], filtered: [], items: [], order: [] };
 /** What the list is made from: the project being looked at, or everything, as the view says. The list and the commands that walk it both ask here. */
 export const listSource = (state: { app: AppState | null; whole: AppState | null; listView: ListView }): AppState | null => (state.listView.everyProject ? state.whole : state.app);
 
-export function listModel(app: AppState | null, view: ListView, canvasId: string | null): ListModel {
+export function listModel(app: AppState | null, remembered: ListView, canvasId: string | null): ListModel {
   if (!app) return EMPTY;
+  // At a phone's width the list is of every canvas: asked here, so that the list and the commands agree.
+  const view = viewShown(remembered, narrowPage());
   const rows = selectRows(app);
   // Runs matter to the list only while a filter looks at them: otherwise a run that moves leaves the list as it is.
   const runs = viewUsesRuns(view) ? app.runs : null;

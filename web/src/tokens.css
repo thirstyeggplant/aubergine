@@ -11,6 +11,8 @@
   --font-body: 13px;
   --font-title: 15px;
   --font-screen: 20px;
+  /* A field at a phone's width, and nothing else: a phone's browser zooms the page into a field whose text is smaller. */
+  --font-touch: 16px;
   --weight-normal: 400;
   --weight-strong: 600;
   --leading: 1.45;

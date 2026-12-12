@@ -140,7 +140,7 @@ export function TerminalPage({ sessionId }: { sessionId: string }) {
         </div>
         {columns.note && <FocusNote sessionId={sessionId} takeKeyboard={noteAsked} />}
       </div>
-      <PhoneKeys session={session} />
+      <PhoneKeys session={session} covered={columns.details || columns.note} />
       <ChangesPanel />
     </main>
   );

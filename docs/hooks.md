@@ -12,7 +12,7 @@ An attribute selector is as specific as a class: a rule of yours on a part wins 
 
 Every size, space, corner, layer, motion and color of the page is a custom property on `:root`. Set one there and everything that uses it follows; read one with `var(--name)`. The colors are given a value by each color theme, so set them under `:root[data-color-theme="<id>"]` or `:root[data-theme="dark"]` to change one theme or one kind only. [design.md](design.md) says what each is for.
 
-- **Type: sizes, weights, line heights and the two font lists:** `--font-meta`, `--font-body`, `--font-title`, `--font-screen`, `--weight-normal`, `--weight-strong`, `--leading`, `--leading-heading`, `--font-sans`, `--font-mono`.
+- **Type: sizes, weights, line heights and the two font lists:** `--font-meta`, `--font-body`, `--font-title`, `--font-screen`, `--font-touch`, `--weight-normal`, `--weight-strong`, `--leading`, `--leading-heading`, `--font-sans`, `--font-mono`.
 - **Space: the grid of four and the gutters:** `--space-1`, `--space-2`, `--space-3`, `--space-4`, `--space-6`, `--space-8`, `--gutter-panel`, `--gutter-card`, `--gutter-screen`.
 - **Sizes of regions: the column of a page, the drawer, label columns:** `--page-width`, `--canvas-column-width`, `--drawer-width`, `--facts-label`, `--kind-column`, `--page-head`.
 - **Corners:** `--radius-control`, `--radius-surface`, `--radius-pill`.

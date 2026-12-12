@@ -103,6 +103,16 @@ describe('version check', () => {
     const broken = new TmuxRuntime({ socket: SOCKET, tmuxBin: 'tmux-that-does-not-exist' });
     expect(await broken.check()).toEqual({ status: 'missing', version: null, minVersion: '3.2' });
   });
+
+  it('a tmux that ends before it has read what is pasted fails that call, and nothing else', async () => {
+    // A stand-in that ends at once and reads nothing: what is written to it meets a closed pipe. Unheard, that
+    // error ends the process (the test runner fails the run on it); heard, the call is refused and that is all.
+    const gone = new TmuxRuntime({ socket: SOCKET, tmuxBin: 'false' });
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await expect(gone.type(newId(), 'x'.repeat(2_000_000), { paste: true })).rejects.toThrow();
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  });
 });
 
 describe('shellEnvironment', () => {

@@ -56,7 +56,9 @@ function useModel() {
   const canvasId = useApp((s) => s.canvasId);
   // A filter added or taken away after the page was drawn (a plugin's) works the list out again.
   const filters = useSyncExternalStore(subscribeToFilters, filtersVersion, filtersVersion);
-  return useMemo(() => listModel(app, view, canvasId), [app, view, canvasId, filters]); // eslint-disable-line react-hooks/exhaustive-deps -- `filters` is what the registry was when the list was worked out
+  // At a phone's width the list is of every canvas: a window made narrower or wider works it out again.
+  const narrow = useNarrowPage();
+  return useMemo(() => listModel(app, view, canvasId), [app, view, canvasId, filters, narrow]); // eslint-disable-line react-hooks/exhaustive-deps -- `filters` and `narrow` are what the registry and the window were when the list was worked out
 }
 
 /**
@@ -250,7 +252,9 @@ function TerminalsSection() {
   /** A group of terminals folds in the list and on the canvas alike. */
   const toggleSet = (name: string): void => toggleGroupFold(name);
 
-  const scoped = view.filters.includes(SCOPE_FILTER);
+  // At a phone's width no canvas is shown: the list is of every canvas, and "this canvas" is not offered there.
+  const narrow = useNarrowPage();
+  const scoped = !narrow && view.filters.includes(SCOPE_FILTER);
   const whole = useApp((s) => s.whole);
   const severalProjects = (whole ? openProjects(whole).length : 0) > 1;
   /** In the view of every project a group says which project its canvas is in. */
@@ -272,8 +276,7 @@ function TerminalsSection() {
         remove: { everyProject: false, filters: [...view.filters.filter((id) => id !== SCOPE_FILTER), SCOPE_FILTER] },
       };
   // What is on beyond the default (this canvas, nothing else): counted on Filter, and what Clear takes away.
-  // At a phone's width every canvas of the project is the default: there are no canvas tabs to choose by there.
-  const narrow = useNarrowPage();
+  // At a phone's width every canvas of the project is the default, and the pill is there only to say every project.
   const usual = scoped || (narrow && !view.everyProject);
   const chips = [...filterChips(view).filter((chip) => chip.key !== SCOPE_FILTER), ...(usual ? [] : [scopeChip])];
   const laidOut = view.grouping !== 'canvas' || view.density === 'compact';
@@ -342,13 +345,17 @@ function TerminalsSection() {
         </div>
         {more && (
           <Menu className="list-filter-menu" aria-label="Which terminals are listed, and how" data-testid="list-more-filters">
-            <span className="ui-menu-label">Where</span>
+            {(!narrow || severalProjects) && <span className="ui-menu-label">Where</span>}
+            {!narrow && (
             <button type="button" role="menuitemradio" aria-checked={scoped} aria-pressed={scoped} title={hint('list.scope.toggle', 'Only the canvas you are looking at')} onClick={() => !scoped && runCommand('list.scope.toggle')} data-testid="scope-this">
               This canvas
             </button>
+            )}
+            {(!narrow || severalProjects) && (
             <button type="button" role="menuitemradio" aria-checked={!scoped && !view.everyProject} aria-pressed={!scoped && !view.everyProject} title={hint('list.scope.toggle', 'Every canvas of this project')} onClick={() => (view.everyProject ? setView({ everyProject: false }) : scoped && runCommand('list.scope.toggle'))} data-testid="scope-all">
               All canvases
             </button>
+            )}
             {severalProjects && (
               <button type="button" role="menuitemradio" aria-checked={view.everyProject === true} aria-pressed={view.everyProject === true} title="The terminals of every project; each group names its project" onClick={() => setView({ everyProject: true, filters: view.filters.filter((id) => id !== SCOPE_FILTER) })} data-testid="scope-projects">
                 All projects
@@ -384,7 +391,10 @@ function TerminalsSection() {
             )}
           </Menu>
         )}
+        {/* At a phone's width the line is there only while it has something to say: the headings name the canvases. */}
+        {(!narrow || chips.length > 0) && (
         <div className="list-chips" data-testid="list-chips">
+          {(!narrow || view.everyProject) && (
           <button
             type="button"
             className="list-chip list-scope-chip"
@@ -396,6 +406,7 @@ function TerminalsSection() {
           >
             <span className="list-chip-label">{scopeChip.label}</span> <span aria-hidden="true">×</span>
           </button>
+          )}
           {chips
             .filter((chip) => chip.key !== scopeChip.key)
             .map((chip) => (
@@ -409,11 +420,12 @@ function TerminalsSection() {
             </span>
           )}
           {chips.length > 0 && (
-            <button type="button" className="list-clear" title="Back to the terminals of this canvas, all of them" onClick={() => setView({ filters: narrow ? [] : [SCOPE_FILTER], text: '', tags: [], everyProject: false })} data-testid="list-clear">
+            <button type="button" className="list-clear" title="Back to the terminals of this canvas, all of them" onClick={() => setView({ filters: [SCOPE_FILTER], text: '', tags: [], everyProject: false })} data-testid="list-clear">
               Clear
             </button>
           )}
         </div>
+        )}
       </div>
 
       {/* The first line of the list makes another terminal. It stays where it is while the rows scroll under it. */}

@@ -50,14 +50,19 @@ const PICKED = /swatch|color-own|conic-gradient/;
 /** The terminal itself: its text is the terminal's, at the size the terminal has. */
 const TERMINAL = /\.snapshot|\.xterm|\.node-body pre|\.key-tester/;
 
+/** The one fifth size: a field at a phone's width, so that a phone's browser does not zoom into it. Fields only. */
+const TOUCH_FIELD = (d: Declaration): boolean => d.value === 'var(--font-touch)' && /^input:not\(.*\),\s*select,\s*textarea,/.test(d.selector) && !/button|\.ui-button|\.ui-chip/.test(d.selector);
+
 describe('the stylesheets keep to the tokens', () => {
   it('reads something', () => {
     expect(all.length).toBeGreaterThan(1500);
   });
 
   it('a font size is one of the four', () => {
-    const drift = all.filter((d) => d.property === 'font-size' && !/^var\(--font-(meta|body|title|screen)\)$|^inherit$/.test(d.value) && !TERMINAL.test(d.selector));
+    const drift = all.filter((d) => d.property === 'font-size' && !/^var\(--font-(meta|body|title|screen)\)$|^inherit$/.test(d.value) && !TERMINAL.test(d.selector) && !TOUCH_FIELD(d));
     expect(drift.map(where)).toEqual([]);
+    // The size of a field at a phone's width is said once, in the one block for that width.
+    expect(all.filter((d) => d.value === 'var(--font-touch)').length).toBe(1);
     // The shorthand may not bring a size in by another door.
     const short = all.filter((d) => d.property === 'font' && !/^inherit$|var\(--font-(meta|body|title|screen)\)/.test(d.value) && !TERMINAL.test(d.selector));
     expect(short.map(where)).toEqual([]);

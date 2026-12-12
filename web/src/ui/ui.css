@@ -891,17 +891,13 @@ button.color-dot:hover {
   color: var(--text-muted);
 }
 /* The actions of a row are quiet until the pointer or the keyboard is on the row. */
-.list-row .list-more,
-.list-row .list-restore {
+.list-row .list-more {
   opacity: 0;
 }
 .list-row:hover .list-more,
 .list-row:focus-within .list-more,
 .list-row.current .list-more,
-.list-row .list-more[aria-expanded='true'],
-.list-row:hover .list-restore,
-.list-row:focus-within .list-restore,
-.list-row.current .list-restore {
+.list-row .list-more[aria-expanded='true'] {
   opacity: 1;
 }
 
@@ -4516,6 +4512,7 @@ div.note-summary-read {
   }
   .terminal-page-name {
     flex: 1 1 0;
+    font-size: var(--font-title);
   }
   /* What the title's template says after the name is in the details here: the name has the row. */
   .terminal-page-says {
@@ -4569,9 +4566,11 @@ div.note-summary-read {
     display: flex;
     gap: var(--space-1);
   }
+  /* A finger is wider than a pointer: the keys and the line are the taller control. */
   .phone-keys-row > .ui-button {
     flex: 1 1 0;
     min-width: 0;
+    height: var(--control-large);
     padding-left: 0;
     padding-right: 0;
   }
@@ -4582,6 +4581,24 @@ div.note-summary-read {
   .phone-line > .ui-field {
     flex: 1;
     min-width: 0;
+  }
+  .phone-line > .ui-field,
+  .phone-line > .ui-button {
+    height: var(--control-large);
+  }
+  /* While the details or the note lie over the terminal its keys are put away: what was typed on the line is kept. */
+  .phone-keys[hidden] {
+    display: none;
+  }
+  /* A phone's browser zooms the page into a field whose text is under 16px, and does not zoom back: a field is that size here. */
+  input:not([type='checkbox'], [type='radio'], [type='color'], [type='file'], [type='range']),
+  select,
+  textarea,
+  .ui-field,
+  .ui-textarea,
+  .note-panel textarea.note-summary,
+  .xterm .xterm-helper-textarea {
+    font-size: var(--font-touch);
   }
   /* The card of an empty canvas has the room beside the rail, and no more. */
   .empty-canvas {
@@ -4607,6 +4624,15 @@ div.note-summary-read {
   }
   .runs-lanes {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* What waits for the owner is why a phone is picked up: it is the first of the columns here. */
+  .runs-lane[data-lane='you'] {
+    order: -1;
+  }
+  /* A column's name is never broken: what is said beside it goes under it where the two do not fit. */
+  .runs-lane > h3 {
+    flex-wrap: wrap;
+    row-gap: 0;
   }
   /* A page says its name and has its buttons: what it is for and where it stands among the others are a desk's. */
   .ui-page-head .ui-page-name > .ui-meta,
