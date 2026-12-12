@@ -738,7 +738,7 @@ You can have several canvases, shown as tabs along the top: one per project, say
 - Only the canvas you are looking at keeps live terminals. Shells on the others keep running all the same.
 - A tab shows how many of its terminals are waiting for you, and a dot when one has output you have not seen. The waiting queue and the palette (⌘K) cover every canvas, say which canvas a terminal is on, and take you there.
 - **×** on a tab closes the canvas. That never ends a shell: if terminals are on it you choose between moving them to another canvas and parking them. The last canvas cannot be closed.
-- A parked terminal is on no canvas, and is listed with the one it was parked from: in **Parked** over that canvas and in the list of terminals there, not on the others. Restoring it puts it on the canvas you are looking at, in its old spot if that was on this canvas and is still free.
+- A parked terminal is on no canvas, and is listed with the one it was parked from: in **Parked** over that canvas and in the list of terminals there, not on the others. One whose canvas was closed since is in **Parked** over every canvas, and in the list only under *All canvases*. Restoring it puts it on the canvas you are looking at, in its old spot if that was on this canvas and is still free.
 
 From a terminal, `aubergine canvas list` and `aubergine canvas new <name>` do the same, and `new`, `here` and `import` take `--canvas <name>`; see [Command line](#command-line).
 
@@ -827,7 +827,7 @@ In a browser that remembers nothing the panel starts folded, to a narrow rail: o
 
 **Terminals** lists every terminal: the terminals on every canvas, and the parked ones.
 
-- **This canvas / All canvases** at the top chooses the scope. It starts on *This canvas*. A parked terminal is listed with the canvas it was parked from, and under *All canvases*; one whose canvas has been closed since belongs to none and is listed with every canvas.
+- **This canvas / All canvases** at the top chooses the scope. It starts on *This canvas*. A parked terminal is listed with the canvas it was parked from, and under *All canvases*; one whose canvas has been closed since belongs to none, so it is listed under *All canvases* and offered in **Parked** over every canvas, and a new canvas begins with an empty list.
 - **Filters** narrow the list: waiting for me, busy, unread, has an agent, parked, the text box (name, folder, command, note, tags; every word must match), and tags. They combine: a row must pass all that are on. Each one in effect shows as a chip you can remove, **Clear** removes them all, and the count beside the section title is the number of rows shown. If nothing is left, the list says which filters are hiding everything.
 - **How the list is laid out** is one choice among lines in **Filter**: **By canvas**, in tab order, each canvas a heading that folds and shows its waiting count, with frames as sub-headings and the terminals in the order they read on the canvas (top to bottom, then left to right); or one flat list in one of its orders, **Flat, canvas order**, **Flat, last updated**, **Flat, last typed in** or **Flat, by name**.
 - **Compact** shows one line per terminal instead of two.
@@ -955,7 +955,7 @@ How it works: a terminal starts zsh with `ZDOTDIR` pointing at a small folder in
 
 ### On a phone
 
-A window narrower than 640px is laid out for a phone you paired, as two screens. The first is the list of terminals of every canvas, at the whole width, under a top bar of one row: the project, **For you**, and **Menu** (Terminals, Runs, Workflows, Library, Settings, Help). Press a terminal and it opens by itself in the same tab: **‹ Terminals** leads back, **Details** and **Note** open over it, and under it are what it asks when it waits, a row of the keys a phone's keyboard lacks (Esc, Tab, Ctrl+C, the up and down arrows, Enter) and a line to type, sent with Enter after it. That is enough to answer an agent's question or stop it from where you are; the terminal still takes the phone's own keyboard when it is tapped. The canvas is not shown at that width. Measured in Chromium at 390×844 only: no real phone, no touch, no Safari.
+A window narrower than 640px is laid out for a phone you paired, as two screens. The first is the list of terminals of every canvas, under headings that name the canvases, at the whole width, under a top bar of one row: the project, **For you**, and **Menu** (Terminals, Runs, Workflows, Library, Settings, Help). Press a terminal and it opens by itself in the same tab: **‹ Terminals** leads back, **Details** and **Note** open over it, and under it are what it asks when it waits, a row of the keys a phone's keyboard lacks (Esc, Tab, Ctrl+C, the up and down arrows, Enter) and a line to type, sent with Enter after it. That is enough to answer an agent's question or stop it from where you are; the terminal still takes the phone's own keyboard when it is tapped. **For you** opens Runs with what waits for you first. Fields are 16px there, so that a phone's browser does not zoom into one. The canvas is not shown at that width. Measured in Chromium at 390×844 only: no real phone, no touch, no Safari.
 
 ### Agents: who is waiting for you?
 

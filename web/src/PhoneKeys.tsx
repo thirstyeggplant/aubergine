@@ -19,9 +19,10 @@ const KEYS: readonly { key: NamedKey; label: string; title: string }[] = [
  * and a line to type. Everything goes by the input route (`POST /v1/sessions/<id>/input`) as the owner, as the Type
  * tab of the details does: a key from `NAMED_KEYS`, or text checked by `inputProblem` first and typed exactly as it
  * is. The terminal itself still takes the phone's own keyboard when it is tapped; the line is for what that keyboard
- * does badly there (dictation, a word it would correct). Not drawn for a watcher, nor at a desk.
+ * does badly there (dictation, a word it would correct). Not drawn for a watcher, nor at a desk. `covered`: the
+ * details or the note lie over the terminal, and the keys are put away with what was typed on the line kept.
  */
-export function PhoneKeys({ session }: { session: Session }) {
+export function PhoneKeys({ session, covered = false }: { session: Session; covered?: boolean }) {
   const narrow = useNarrowPage();
   const watching = useWatching();
   const [text, setText] = useState('');
@@ -52,7 +53,7 @@ export function PhoneKeys({ session }: { session: Session }) {
 
   const asks = needsUser(session.attention) ? session.attention : null;
   return (
-    <div className="phone-keys" data-testid="phone-keys">
+    <div className="phone-keys" hidden={covered} data-testid="phone-keys">
       {asks && (
         <p className={`phone-asks ${asks.state === 'waiting' ? 'is-attention' : 'is-ok'}`} data-testid="phone-asks">
           <span className={`ui-badge ${asks.state === 'waiting' ? 'is-attention' : 'is-ok'}`}>{asks.state === 'waiting' ? 'waiting for you' : 'finished'}</span>

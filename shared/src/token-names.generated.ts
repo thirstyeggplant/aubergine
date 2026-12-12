@@ -6,6 +6,7 @@ export const TOKEN_NAMES: readonly { name: string; color: boolean }[] = [
   { name: 'font-body', color: false },
   { name: 'font-title', color: false },
   { name: 'font-screen', color: false },
+  { name: 'font-touch', color: false },
   { name: 'weight-normal', color: false },
   { name: 'weight-strong', color: false },
   { name: 'leading', color: false },

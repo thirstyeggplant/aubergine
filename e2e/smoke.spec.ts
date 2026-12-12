@@ -9586,6 +9586,29 @@ test("a phone's width: nothing is wider than the window on the sign-in card, the
     await expect(rows.first()).toBeVisible();
     await fits(small, 'the list of terminals');
     expect(await across(panel)).toEqual({ left: 0, width: 390 });
+    // The list is of every canvas here, and says so by its headings alone: no pill, and no line for pills while
+    // nothing is filtered. That is not written into what this browser remembers of the list: a folded heading is.
+    await expect(small.getByTestId('list-scope-chip')).toHaveCount(0);
+    await expect(small.getByTestId('list-chips')).toHaveCount(0);
+    const heading = small.locator(`[data-testid="list-group"][data-group="${demo.canvasId}"]`);
+    await heading.click();
+    await expect(heading).toHaveAttribute('aria-expanded', 'false');
+    await heading.click();
+    await expect(heading).toHaveAttribute('aria-expanded', 'true');
+    expect(await small.evaluate(() => (JSON.parse(localStorage.getItem('aubergine.list.view') ?? '{}') as { filters?: string[] }).filters)).toEqual(['scope']);
+    // A search is something to say: the line is there with it, and Clear takes it away again.
+    await small.getByTestId('list-search').fill('agent');
+    await inside(small.getByTestId('list-clear'), 'Clear');
+    await small.getByTestId('list-clear').click();
+    await expect(small.getByTestId('list-chips')).toHaveCount(0);
+    await expect(rows.first()).toBeVisible();
+    // A field is 16px here, so that a phone's browser does not zoom into it.
+    expect(await small.getByTestId('list-search').evaluate((el) => getComputedStyle(el).fontSize)).toBe('16px');
+    // The Filter menu offers no "this canvas": there is no canvas to be looking at.
+    await small.getByTestId('list-more').click();
+    await expect(small.getByTestId('list-more-filters')).toBeVisible();
+    await expect(small.getByTestId('scope-this')).toHaveCount(0);
+    await small.getByTestId('list-more').click();
     // The top bar: the project, what needs the owner and one menu, on one row; the places are the menu's lines.
     const tops = await small.getByTestId('appbar').evaluate((bar) => [...bar.querySelectorAll('button')].filter((one) => one.getClientRects().length > 0).map((one) => Math.round(one.getBoundingClientRect().top + one.getBoundingClientRect().height / 2)));
     expect(tops.length).toBeGreaterThanOrEqual(3);
@@ -9617,6 +9640,10 @@ test("a phone's width: nothing is wider than the window on the sign-in card, the
     const row = small.locator(`[data-testid="list-row"][data-session="${waiting}"]`);
     await inside(row.getByTestId('row-more'), "a row's menu");
     await row.getByTestId('row-more').click();
+    // Every line of the menu is drawn, with no pointer on the row.
+    const lines = small.locator('.list-menu [role="menuitem"]');
+    expect(await lines.count()).toBeGreaterThan(1);
+    expect(new Set(await lines.evaluateAll((all) => all.map((line) => getComputedStyle(line).opacity)))).toEqual(new Set(['1']));
     await small.locator('.list-menu [role="menuitem"]').first().click();
     const drawer = small.getByTestId('panel-drawer');
     await expect(drawer).toBeVisible();
@@ -9646,6 +9673,9 @@ test("a phone's width: nothing is wider than the window on the sign-in card, the
     const lanes = await small.locator('.runs-lane').evaluateAll((all) => all.map((lane) => Math.round(lane.getBoundingClientRect().left)));
     expect(lanes.length).toBe(4);
     expect(new Set(lanes).size).toBe(1);
+    // What waits for the owner is the first of them here.
+    const fromTop = await small.locator('.runs-lane').evaluateAll((all) => all.map((lane) => [lane.getAttribute('data-lane'), lane.getBoundingClientRect().top] as const).sort((one, other) => one[1] - other[1]).map(([name]) => name));
+    expect(fromTop[0]).toBe('you');
     await small.getByTestId('runs-tab-workflow').click();
     await fits(small, 'Runs by step');
 
@@ -9684,6 +9714,8 @@ test("a phone's width: nothing is wider than the window on the sign-in card, the
       expect(await across(open), column).toEqual({ left: 0, width: 390 });
       for (const other of Object.values(columns)) if (other !== testid) await expect(small.getByTestId(other)).toHaveCount(0);
       for (const id of toggles) await inside(small.getByTestId(id), id);
+      // The keys under the terminal are put away while something lies over it.
+      await expect(small.getByTestId('phone-keys')).toBeHidden();
     }
     await small.getByTestId('focus-note-toggle').click();
     await expect(small.getByTestId('focus-note')).toHaveCount(0);
@@ -9693,6 +9725,9 @@ test("a phone's width: nothing is wider than the window on the sign-in card, the
     const keys = small.getByTestId('phone-keys');
     await inside(keys, 'the keys under the terminal');
     for (const key of ['Escape', 'Tab', 'Ctrl+C', 'Up', 'Down', 'Enter']) await inside(small.getByTestId(`phone-key-${key}`), key);
+    // A finger's size: the keys, the line and its button are the taller control, and the line is a field of 16px.
+    expect(await Promise.all(['phone-key-Enter', 'phone-line-text', 'phone-line-send'].map((id) => small.getByTestId(id).evaluate((el) => (el as HTMLElement).offsetHeight)))).toEqual([40, 40, 40]);
+    expect(await small.getByTestId('phone-line-text').evaluate((el) => getComputedStyle(el).fontSize)).toBe('16px');
     const typed = small.waitForResponse((answer) => answer.url().endsWith(`/v1/sessions/${waiting}/input`) && answer.request().method() === 'POST');
     await small.getByTestId('phone-line-text').fill('echo from-a-phone');
     await small.getByTestId('phone-line-send').click();
@@ -9704,6 +9739,25 @@ test("a phone's width: nothing is wider than the window on the sign-in card, the
     await small.getByTestId('terminal-page-list').click();
     await expect(small.getByTestId('side-panel')).toBeVisible();
     await expect(rows.first()).toBeVisible();
+
+    // 11. The same page made as wide as a desk lists the canvas it shows and nothing else: what a phone's width
+    // lists was never written into what is remembered. (A new canvas there lists none of the demo's terminals.)
+    await small.setViewportSize({ width: 1280, height: 800 });
+    // At a desk the panel is folded until it is opened.
+    await small.getByTestId('panel-fold').click();
+    await expect(small.getByTestId('list-scope-chip')).toHaveAttribute('data-scope', 'canvas');
+    const here = await small.evaluate(() => location.pathname.split('/c/')[1]?.split('/')[0] ?? '');
+    const onIt = await small.evaluate(async (canvasId) => {
+      const state = (await (await fetch('/api/v1/state')).json()) as { state: { sessions: { id: string; state: string }[]; canvases: { id: string; layout: { nodes: { sessionId: string }[] } }[] } };
+      // A parked terminal is listed with the canvas it was parked from, or with every canvas: it is on none.
+      const parked = state.state.sessions.filter((session) => session.state === 'parked').map((session) => session.id);
+      return [...(state.state.canvases.find((canvas) => canvas.id === canvasId)?.layout.nodes ?? []).map((node) => node.sessionId), ...parked];
+    }, here);
+    const listed = await rows.evaluateAll((all) => all.map((one) => one.getAttribute('data-session') ?? ''));
+    expect(listed.length).toBeGreaterThan(0);
+    expect(listed.filter((id) => !onIt.includes(id)), 'terminals listed that are not on the canvas shown').toEqual([]);
+    await small.setViewportSize({ width: 390, height: 844 });
+    await expect(small.getByTestId('list-scope-chip')).toHaveCount(0);
   } finally {
     await context.close();
     await stranger.close();
