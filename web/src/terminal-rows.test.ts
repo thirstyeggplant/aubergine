@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NO_ATTENTION, NO_STATUS, applyEvent, parseTemplate, renderTemplate, createInitialState, newCanvas, newId, type AppState, type LayoutNode, type Session } from '@aubergine/shared';
 import { SCOPE_FILTER, listFilters, registerFilter, unregisterFilter } from './list-filters';
 import {
@@ -24,7 +24,9 @@ import {
   filterRows,
   measureItems,
   navigationOrder,
+  loadView,
   parseView,
+  viewShown,
   rowFacts,
   rowState,
   sortRows,
@@ -158,9 +160,11 @@ describe('filters', () => {
     expect(filterRows(rows, view(), main.id)).toBe(rows);
   });
 
-  it('narrow to the canvas being looked at, keeping the parked ones that belong to no canvas', () => {
-    expect(pass({ filters: [SCOPE_FILTER] })).toEqual(['api', 'db', 'web', 'old']);
-    expect(pass({ filters: [SCOPE_FILTER] }, deploys.id)).toEqual(['builder', 'old']);
+  it('narrow to the canvas being looked at, without the parked ones that belong to no canvas', () => {
+    expect(pass({ filters: [SCOPE_FILTER] })).toEqual(['api', 'db', 'web']);
+    expect(pass({ filters: [SCOPE_FILTER] }, deploys.id)).toEqual(['builder']);
+    // A canvas that was just made lists nothing.
+    expect(pass({ filters: [SCOPE_FILTER] }, newId())).toEqual([]);
   });
 
   it('list a parked terminal with the canvas it was parked from, and nowhere else', () => {
@@ -169,14 +173,15 @@ describe('filters', () => {
     const orphan = session('orphan', { state: 'parked', parkedFrom: from(newId()) });
     const withParked: AppState = { ...app, sessions: [...app.sessions, mine, orphan] };
     const listed = (canvasId: string) => names(filterRows(createRowSelector()(withParked), view({ filters: [SCOPE_FILTER] }), canvasId));
-    // One whose canvas is gone, like one that never had a place, is listed with every canvas: it must stay in reach.
-    expect(listed(main.id)).toEqual(['api', 'db', 'web', 'old', 'orphan']);
-    expect(listed(deploys.id)).toEqual(['builder', 'old', 'mine', 'orphan']);
+    // One whose canvas is gone, like one that never had a place, is listed with no canvas: a new canvas begins empty.
+    expect(listed(main.id)).toEqual(['api', 'db', 'web']);
+    expect(listed(deploys.id)).toEqual(['builder', 'mine']);
+    // It stays in reach: the Parked list of every canvas offers it.
     expect(parkedAt(withParked, main.id).map((s) => s.name)).toEqual(['old', 'orphan']);
     expect(parkedAt(withParked, deploys.id).map((s) => s.name)).toEqual(['old', 'mine', 'orphan']);
     expect(parkedAt(null, main.id)).toEqual([]);
     // With every canvas in scope each of them is listed.
-    expect(names(filterRows(createRowSelector()(withParked), view(), main.id))).toContain('mine');
+    expect(names(filterRows(createRowSelector()(withParked), view(), main.id))).toEqual(expect.arrayContaining(['mine', 'orphan', 'old']));
   });
 
   it('each test one thing', () => {
@@ -301,7 +306,11 @@ describe('grouping and sorting', () => {
 
   it('leaves the canvas heading out when only one canvas is in scope', () => {
     const scoped = view({ filters: [SCOPE_FILTER] });
-    expect(shape(buildItems(filterRows(rows, scoped, main.id), scoped))).toEqual(['(Backend)', 'api', 'db', 'web', '[Parked 1]', 'old']);
+    expect(shape(buildItems(filterRows(rows, scoped, main.id), scoped))).toEqual(['(Backend)', 'api', 'db', 'web']);
+    // A terminal parked from that canvas stands under Parked there.
+    const mine = session('mine', { state: 'parked', parkedFrom: { canvasId: main.id, rect: { x: 0, y: 0, width: 100, height: 60 }, color: 'none' } });
+    const withMine = createRowSelector()({ ...app, sessions: [...app.sessions, mine] });
+    expect(shape(buildItems(filterRows(withMine, scoped, main.id), scoped))).toEqual(['(Backend)', 'api', 'db', 'web', '[Parked 1]', 'mine']);
   });
 
   it('folds a group away, keeping its heading and counts', () => {
@@ -343,6 +352,46 @@ describe('grouping and sorting', () => {
 });
 
 describe('a saved view', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  /** A stand-in for the browser's storage. */
+  const storageOf = (stored: Record<string, string>): void => {
+    vi.stubGlobal('localStorage', { getItem: (key: string) => stored[key] ?? null, setItem: (key: string, value: string) => void (stored[key] = value) });
+  };
+
+  it("at a phone's width lists every canvas, and leaves what is remembered as it was", () => {
+    const remembered = view({ filters: [SCOPE_FILTER, 'waiting'] });
+    // At a desk the view is the remembered one, the very object.
+    expect(viewShown(remembered, false)).toBe(remembered);
+    const shown = viewShown(remembered, true);
+    expect(shown.filters).toEqual(['waiting']);
+    expect(remembered.filters).toEqual([SCOPE_FILTER, 'waiting']);
+    // The same view and width give the same object: the list is not worked out again for nothing.
+    expect(viewShown(remembered, true)).toBe(shown);
+    // A view of every canvas is the same at both widths.
+    const every = view({ filters: [] });
+    expect(viewShown(every, true)).toBe(every);
+  });
+
+  it('that lists every canvas is put back to this canvas once for a browser, and never again', () => {
+    const stored: Record<string, string> = { 'aubergine.list.view': JSON.stringify({ ...DEFAULT_VIEW, filters: ['waiting'] }) };
+    storageOf(stored);
+    expect(loadView().filters).toEqual([SCOPE_FILTER, 'waiting']);
+    expect(JSON.parse(stored['aubergine.list.view'] ?? '{}').filters).toEqual([SCOPE_FILTER, 'waiting']);
+    // Every canvas chosen after that stays chosen.
+    stored['aubergine.list.view'] = JSON.stringify({ ...DEFAULT_VIEW, filters: [] });
+    expect(loadView().filters).toEqual([]);
+  });
+
+  it('of every project is left alone by that, and so is a browser that remembers nothing', () => {
+    const stored: Record<string, string> = { 'aubergine.list.view': JSON.stringify({ ...DEFAULT_VIEW, filters: [], everyProject: true }) };
+    storageOf(stored);
+    expect(loadView()).toMatchObject({ filters: [], everyProject: true });
+    const empty: Record<string, string> = {};
+    storageOf(empty);
+    expect(loadView()).toEqual(DEFAULT_VIEW);
+    expect(empty['aubergine.list.view']).toBeUndefined();
+  });
+
   it('is read back, and anything odd in it falls to the default', () => {
     expect(parseView(null)).toEqual(DEFAULT_VIEW);
     expect(parseView('nonsense')).toEqual(DEFAULT_VIEW);

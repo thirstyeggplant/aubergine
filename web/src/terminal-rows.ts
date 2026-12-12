@@ -128,8 +128,9 @@ export function parkedPlace(app: Pick<AppState, 'canvases'>, session: Session): 
 }
 
 /**
- * The parked sessions that are listed with a canvas: the ones parked from it, and the ones that belong to no canvas
- * (theirs is gone), which are listed with every canvas so that none is out of reach.
+ * The parked sessions that can be restored from a canvas's Parked list: the ones parked from it, and the ones that
+ * belong to no canvas (theirs is gone), which are offered at every canvas so that none is out of reach. The list of
+ * terminals is narrower: under "this canvas" it holds only the ones parked from it (the scope filter).
  */
 export function parkedAt(app: Pick<AppState, 'canvases' | 'sessions'> | null | undefined, canvasId: string | null): Session[] {
   if (!app) return [];
@@ -261,12 +262,42 @@ export function parseView(saved: unknown): ListView {
   };
 }
 
+/**
+ * For a while a page at a phone's width wrote its own default (every canvas) into the view this browser remembers,
+ * so the same browser at a desk's width went on listing every canvas. Once for a browser, a remembered view that
+ * lists every canvas of the project is put back to the canvas being looked at; whoever chose every canvas presses
+ * the pill once more.
+ */
+const MENDED_KEY = 'aubergine.list.view.mended';
+function mendedOnce(view: ListView): ListView {
+  if (localStorage.getItem(MENDED_KEY) !== null) return view;
+  localStorage.setItem(MENDED_KEY, '1');
+  if (view.filters.includes(SCOPE_FILTER) || view.everyProject) return view;
+  const mended = { ...view, filters: [SCOPE_FILTER, ...view.filters] };
+  saveView(mended);
+  return mended;
+}
+
 export function loadView(): ListView {
   try {
-    return parseView(JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null'));
+    return mendedOnce(parseView(JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null')));
   } catch {
     return DEFAULT_VIEW;
   }
+}
+
+/**
+ * The view the list is worked out from. At a phone's width no canvas is shown, so "this canvas" says nothing
+ * there: the list is of every canvas of the project, whatever is remembered, and what is remembered is left as it
+ * is for a wider window. The same view and width give the same object, so the list's memory holds.
+ */
+let lastShown: { view: ListView; narrow: boolean; shown: ListView } | null = null;
+export function viewShown(view: ListView, narrow: boolean): ListView {
+  if (!narrow || !view.filters.includes(SCOPE_FILTER)) return view;
+  if (lastShown && lastShown.view === view && lastShown.narrow === narrow) return lastShown.shown;
+  const shown = { ...view, filters: view.filters.filter((id) => id !== SCOPE_FILTER) };
+  lastShown = { view, narrow, shown };
+  return shown;
 }
 
 export function saveView(view: ListView): void {

@@ -327,7 +327,7 @@ export const useApp = create<AppStore>((set, get) => ({
   parkedHere: [],
   side: loadPanelPrefs(),
   // At a phone's width there are no canvas tabs to choose by: the list begins with the terminals of every canvas.
-  listView: narrowPage() ? { ...loadView(), filters: loadView().filters.filter((id) => id !== 'scope') } : loadView(),
+  listView: loadView(),
   drawer: null,
   show: null,
   settleUntil: 0,
